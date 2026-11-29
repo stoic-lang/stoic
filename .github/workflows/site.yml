@@ -1,0 +1,78 @@
+name: Site
+
+# The website is a Stoic spec (site/spec/site.stoic). Every change is built,
+# its examples compiled by the stoic built here, and verified against
+# site/stoic.lock. Pull requests verify against the lock on the base branch,
+# so a PR can't loosen one of the site's promises without review.
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', 'src/**', 'README.md', 'docs/WRITING.md', 'docs/REFERENCE.md', '.github/workflows/site.yml']
+  pull_request:
+    paths: ['site/**', 'src/**', 'README.md', 'docs/WRITING.md', 'docs/REFERENCE.md', '.github/workflows/site.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Build and verify the site
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build stoic
+        working-directory: .
+        run: cargo build --release
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: site/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: site/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Build, test and verify
+        env:
+          STOIC_BIN: ${{ github.workspace }}/target/release/stoic
+        run: |
+          export PATH="$GITHUB_WORKSPACE/target/release:$PATH"
+          pnpm build
+          BASE="${{ github.event.pull_request.base.sha }}"
+          if [ -n "$BASE" ] && git cat-file -e "$BASE:site/stoic.lock" 2>/dev/null; then
+            stoic verify results.txt --run "node test/site.test.mjs" --strict --against "$BASE"
+          else
+            stoic verify results.txt --run "node test/site.test.mjs" --strict
+          fi
+          node scripts/stamp.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: site/dist
+
+  deploy:
+    name: Deploy (Cloudflare)
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_SITE == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: site/package.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site/dist
+      - name: Deploy the verified build
+        working-directory: site
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm dlx wrangler@4 deploy
