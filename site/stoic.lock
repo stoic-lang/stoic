@@ -6,7 +6,7 @@
   "files": [
     {
       "path": "spec/site.stoic",
-      "spec": "ba2f55aa0c1b1da3db9b13a3baa5739b0cc37482e49287989ec4d71b050d7e2b",
+      "spec": "ca1e997ea1bbcbb0d2b4a79d2bd59b54553a31e71713100bb9817988071a7d66",
       "rest": "29950a961ed6e75930418c5007296006bb220aef452500fd6fa127d90af9a645"
     }
   ],
@@ -14,7 +14,7 @@
     {
       "name": "web",
       "file": "spec/site.stoic",
-      "hash": "764c796a860c6cab0d673407557536ad2729bb5f590c36c371c94a69ee6e46bf"
+      "hash": "f905e0ba9315a20257b9f80a40d3f709a1b7c908d5eb2382766fe94ac34af8b2"
     },
     {
       "name": "tokens",
@@ -80,7 +80,7 @@
       "name": "domain",
       "file": "spec/site.stoic",
       "top": "web",
-      "hash": "c1fb464bb3e71c8ca2c7b53b6ac2652847782b5d2cfb8aaedb5c86d3e2a4b6ee"
+      "hash": "a733b22ed484eca46d070a1910e1144888edbec26ad87c5eb04ff5d162019c1d"
     },
     {
       "name": "weight",
@@ -1026,7 +1026,7 @@
       "id": "one_h1",
       "file": "spec/site.stoic",
       "target": "web",
-      "hash": "0f596940e89dac6c8b5cf38f05a7f8a87e49a54a0b14b7da60d50ebd62be80f6",
+      "hash": "af8c6137ee3bdfe725719039b01133eb33f670a5bbdc99b1eb77e41ca98bb1fd",
       "own": "bea4af72fb5b33e5ffa299d53ff7adb8e35901943c82653a3fbca06620da0066",
       "skeleton": "8432398768ac5902c497d50666b99c1971e39162e3b94c9b3957f3df3808782c",
       "summary": "test of `web`: given nothing; on audit; expect `offenders` exactly \"[]\" (reported back and compared); expect \"each page has exactly one h1\" (not checked)",
@@ -1041,7 +1041,7 @@
       "id": "lang_set",
       "file": "spec/site.stoic",
       "target": "web",
-      "hash": "b38c21c29ab1e53288a14b3d0f79f8cf7d52f7ac3bb443a01164d2290c69a6a4",
+      "hash": "043fb6748d95aa4ded5edb1ef814330ef4adfc708f60f48a271c36d0f3671ca6",
       "own": "bf31662d3eacb10cbd00613d6251854867821055fa2dd4f7ec542c5d60093b66",
       "skeleton": "834ebc667996739e261514951cbe7cb3d339bf0d827c5e67cd423d8167f184d2",
       "summary": "test of `web`: given nothing; on audit; expect `offenders` exactly \"[]\" (reported back and compared); expect \"<html lang=en dir=ltr> on every page\" (not checked)",
@@ -1056,7 +1056,7 @@
       "id": "titled_and_described",
       "file": "spec/site.stoic",
       "target": "web",
-      "hash": "820ab22e6406625094279a88623e5267989a90994cb83d7f166d524c31e0052d",
+      "hash": "94fd0bb11a0b96729b2bd723a10d95014626cf697e8700e388a62994992ff724",
       "own": "5bc078c57ff6d3b1c00c7c7bdc3c6babee3bb3247a810f8d80e3d7c9f8a90c58",
       "skeleton": "15c05f5dedaecf09f26cc4a0e1e225849efa6d842783e0d5fdc0c21468629208",
       "summary": "test of `web`: given nothing; on audit; expect `untitled` exactly \"[]\" (reported back and compared); expect `undescribed` exactly \"[]\" (reported back and compared)",
@@ -1075,7 +1075,7 @@
       "id": "images_have_alt",
       "file": "spec/site.stoic",
       "target": "web",
-      "hash": "434490b2abeb47abecf219f5eac7ced56062430ec761d74876e2e1fc602e0e07",
+      "hash": "4d8ac1bd1a275e436ac5e7087c92cf7a02af342ee8c6dfea517f5ea346039782",
       "own": "0613cc81656f25cee83634dcb147eac3ff5b8af9b04255dc15ea69497aa6b3a4",
       "skeleton": "7aadb9482c2c424fbae74b78d393f188600e5e31c523b0e50161e7081a06e5c3",
       "summary": "test of `web`: given nothing; on audit; expect `offenders` exactly \"[]\" (reported back and compared)",
@@ -1090,7 +1090,7 @@
       "id": "skip_link",
       "file": "spec/site.stoic",
       "target": "web",
-      "hash": "980b410aab662e73f2fafb7f50589b82374936e0ce2f1037939cc71cf77a8a9b",
+      "hash": "2aa3d6ef6955eee758edd17ebc90f41efdb763faf1ea07658a1463c87b25065a",
       "own": "5df047b538d6c2bca6e394ea8109cb7707c389802206c46f965998b7edff4d08",
       "skeleton": "a1a285a77f890f6333d1ff6441c162fadcfca047561ce54412cc54822f3ad73c",
       "summary": "test of `web`: given nothing; on audit; expect `offenders` exactly \"[]\" (reported back and compared); expect \"the first focusable element skips to #main\" (not checked)",
@@ -1105,7 +1105,7 @@
       "id": "reduced_motion",
       "file": "spec/site.stoic",
       "target": "web",
-      "hash": "edead6d5b81c8a87557ce6d7a6426928cd3c4a7164663ad3b7aeb3cc7cb32f8a",
+      "hash": "35639d409f4f264d4a7cc16918f0f9f4946936d562bf58e7ca25c7ec6d5e7bee",
       "own": "f84fa7c1b445087eac1faa16114c030387877751bb95fc7cd00f77a8328176e3",
       "skeleton": "60eea0b1544cbbb8f35be252330cddc7250011921a0575bc1e8759f577852964",
       "summary": "test of `web`: given nothing; on measure; expect `respected` exactly \"true\" (reported back and compared); expect \"the CSS has a prefers-reduced-motion block that stops animation\" (not checked)",
@@ -1120,7 +1120,7 @@
       "id": "animations_pausable",
       "file": "spec/site.stoic",
       "target": "web",
-      "hash": "34a6bafc11a6f7198340f8a3df473897848bf6784b36b914a4612288f49e1189",
+      "hash": "d13b31ee6886506079aaec705b8f571bd78f1f18bc52667cd6434c474720ba97",
       "own": "f15cf6ff3f27798792ba313760f8032dafaa95beca1aa6c8b9f58149ed1f29e5",
       "skeleton": "826e6f55f917a4b8bdb364ff08775d4d119e4890f8ec374d25c0170a3f1912b7",
       "summary": "test of `web`: given nothing; on audit with \"the landing page\"; expect `pause_control` exactly \"true\" (reported back and compared); expect \"the hero sequence runs over 5 seconds, so it has a pause button (WCAG 2.2.2)\" (not checked)",
@@ -1135,7 +1135,7 @@
       "id": "links_resolve",
       "file": "spec/site.stoic",
       "target": "web",
-      "hash": "19dd6744dafe449e9bdb66c8b2b2e9955cd2644a8ead31aac3d6e093b9040236",
+      "hash": "6ad67b2a23d2a760ac0e2a4d26fb3d381663d39b157565ef96d74c7eaa6c204e",
       "own": "d16a03ae7792922a6a69592ef5ba05e37e7a0e4af2edaa0777e0bc0aa1518aea",
       "skeleton": "68269aae98c1f9e6790fc57a01244a3c715b91a6c3378327826b1110ca524aea",
       "summary": "test of `web`: given nothing; on audit with \"every internal href and anchor\"; expect `broken` exactly \"[]\" (reported back and compared)",
@@ -1150,7 +1150,7 @@
       "id": "examples_compiled",
       "file": "spec/site.stoic",
       "target": "web",
-      "hash": "e03972d1d3680a5c09754138d3017004b5d0ab0db666813d4748dfc8479683e1",
+      "hash": "1aeab5e124e9042b75a0866f854cdb7dbcaeccda693c88aa41f050e25d42873b",
       "own": "4f6cb94472a7aa63c2676820814386c14f7b3b51f9b21f53fc277dcee8b54da8",
       "skeleton": "9b895ae5fc30b7c732e978107b9f0e8945b731c57ce6936cc785016997c585f5",
       "summary": "test of `web`: given nothing; on audit with \"every Stoic example block\"; expect `uncompiled` exactly \"[]\" (reported back and compared); expect \"each one carries the compiler's own prose\" (not checked)",
@@ -1165,7 +1165,7 @@
       "id": "markdown_twins",
       "file": "spec/site.stoic",
       "target": "web",
-      "hash": "b3184d10e81ca5ffbb11512916e0ce8d77a08d5d98def8d0dbc6b4986d8a4891",
+      "hash": "ca1a914f3b400a8a9d0d789db9cb16b8d6efc834e9a97bc0288caf82cc7048dd",
       "own": "50c6f87f2f8f19275f5bb7e25a6b03903b762f5d384b2d47ca0e7828a7bf71c6",
       "skeleton": "f5d374e838ac0a34f6b353afda2701cb5abc98dda3783979ee71943ae9ac7bae",
       "summary": "test of `web`: given nothing; on audit with \"every /docs/ page has /docs/<slug>.md beside it\"; expect `missing` exactly \"[]\" (reported back and compared)",
@@ -1180,7 +1180,7 @@
       "id": "llms_txt",
       "file": "spec/site.stoic",
       "target": "web",
-      "hash": "5baed7862f420107001ea770f9c2c664b0a09ed599add11b94b130dcb96d9337",
+      "hash": "93c93b152ba67355f533cafa68341e6fe549c7bfe2d069302c1381d8585e5c6b",
       "own": "407a66b0d59d9e9a083ab0a590e894c72b36581188301186c5f16ed25d4ac68f",
       "skeleton": "e04046e9add2fbfcff9f3f04722aedaa93b317413cca6dd92d25bd8d009e817d",
       "summary": "test of `web`: given nothing; on audit with \"/llms.txt\"; expect `unlisted` exactly \"[]\" (reported back and compared); expect \"every docs page is listed\" (not checked)",
@@ -1195,7 +1195,7 @@
       "id": "sitemap",
       "file": "spec/site.stoic",
       "target": "web",
-      "hash": "183760ae51757452f94238e4c9078b17d547938bd997bd93d92b7293c49e5f42",
+      "hash": "d4ecd0f4cc19232c70f71813ceb8db9f9d585faf906ab1d82188b40d304e7858",
       "own": "cbaad36264381aaaaf9cec59455be8587865abae7c6ab51af61e27351cb0fc41",
       "skeleton": "aca648e041f03a0d699f4d140141cec2c772a8cc91467a381e3ae82398037336",
       "summary": "test of `web`: given nothing; on audit with \"/sitemap.xml\"; expect `unlisted` exactly \"[]\" (reported back and compared)",
@@ -1210,7 +1210,7 @@
       "id": "structured_data",
       "file": "spec/site.stoic",
       "target": "web",
-      "hash": "39cd0e68458310041a828954e71d9959d53565435680abbc96b8d383154e743d",
+      "hash": "812f074f51b1e1c4aff2648da3aa3acccd97771f2a21eb0bfe7493f97ff5075a",
       "own": "7ccb5c5c3778790bf92a6157e31e88103ab5ecdb70f1bf590bb91763286d19fc",
       "skeleton": "6a9e900dcec7bd73376301aabafea7a7d35b755b5c19f2d9ff196f9716f43e0a",
       "summary": "test of `web`: given nothing; on audit with \"the landing page\"; expect `type` exactly \"'SoftwareSourceCode'\" (reported back and compared)",
@@ -1301,7 +1301,7 @@
       "id": "canonical_domain",
       "file": "spec/site.stoic",
       "target": "domain",
-      "hash": "dfd53dab4055743a60e7815eda2e33fc09c8ec4ad1665f23372014709e549345",
+      "hash": "c933366a6a779e47ef1933fae199a1e719cd2f7d94877cf8f25ac01175450e73",
       "own": "9bad3f42dce3d2178d179325306b0896485d88596fbc79d30a5c183a1fdbaa3b",
       "skeleton": "4c877f6007833bebb83d87936bff0316069133c53b2e8331a801c54a9c492b00",
       "summary": "test of `domain`: given nothing; on audit with \"every page's canonical link, the sitemap and /llms.txt\"; expect `offsite` exactly \"[]\" (reported back and compared); expect \"each is a URL of this site that isn't on https://stoic-lang.org\" (not checked)",
@@ -1316,7 +1316,7 @@
       "id": "one_contact",
       "file": "spec/site.stoic",
       "target": "domain",
-      "hash": "3f351eedf34b3d9d1a741f0c719afd2a186895fe436d7e1d3dd503351744bd5b",
+      "hash": "e253fb578cfbfc7ced702af8b14c9d9b56339bdd07eede1624c42bd236518daf",
       "own": "dd69a1553c0c4b489627ca0dff9cc9f1fb2676c3402cdb8bdb888cf2ed4b1b3e",
       "skeleton": "43ad4b68a1d26404ed9d714983ae501094e3b85a8525681c3cae14ab3dab899c",
       "summary": "test of `domain`: given nothing; on audit with \"/sponsor/, then the text of every file in dist outside code\"; expect `support` exactly \"'emir@stoic-lang.org'\" (reported back and compared); expect `others` exactly \"[]\" (reported back and compared); expect \"support: the mailto address on /sponsor/; others: any other email address in the build\" (not checked)",
@@ -1327,6 +1327,21 @@
         },
         {
           "label": "others",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "no_borrowed_accounts",
+      "file": "spec/site.stoic",
+      "target": "domain",
+      "hash": "c4b2b137513b8b1ca4bb0384beea4bf8184d707d249274439bbc9401c21169f0",
+      "own": "1668b4294265a9dae66cadfed84fc0d34a28424ccfd7ea4e82027aeae60ba160",
+      "skeleton": "3ce5ede29e807d5f32b4697980b709e60a7f0b3a77b9177b48fd677010f7391f",
+      "summary": "test of `domain`: given nothing; on audit with \"every href in the built pages and every target in _redirects\"; expect `platforms` exactly \"[]\" (reported back and compared); expect \"each is a link to a sponsorship or donation platform: GitHub Sponsors, Open Collective, Patreon, Ko-fi, Liberapay, Buy Me a Coffee\" (not checked)",
+      "checks": [
+        {
+          "label": "platforms",
           "value": "[]"
         }
       ]
@@ -1365,7 +1380,7 @@
       "id": "no_third_party",
       "file": "spec/site.stoic",
       "target": "web",
-      "hash": "2c02b68ee1cba556a9a9ed1340724ce25da404bbd440c016f9453d5241ae2406",
+      "hash": "1beaed6b2df356dd4ad25b8022e258268695b9c2351f060cc84594feb9312137",
       "own": "4dd3700bb9625ff8747e9737f167cbeeb005a501b80cc677af6b08c343458d6f",
       "skeleton": "0ad06899afb70eabfa03799d0296de9a4366027e9dab328be1129568a23c711d",
       "summary": "test of `web`: given nothing; on audit with \"every src and stylesheet href\"; expect `hosts` exactly \"[]\" (reported back and compared); expect \"analytics is opt-in at deploy time and not part of the build\" (not checked)",

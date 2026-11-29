@@ -283,6 +283,18 @@ run('one_contact', () => {
   }
   observe('one_contact', 'others', [...others].sort());
 });
+run('no_borrowed_accounts', () => {
+  const platform = /^https?:\/\/(?:www\.)?(?:github\.com\/sponsors\/|opencollective\.com\/|patreon\.com\/|ko-fi\.com\/|liberapay\.com\/|buymeacoffee\.com\/)/i;
+  const targets = pages.flatMap((p) => [...p.html.matchAll(/\bhref="([^"]+)"/g)].map((m) => m[1]));
+  const redirects = path.join(dist, '_redirects');
+  if (existsSync(redirects)) {
+    for (const line of readFileSync(redirects, 'utf8').split('\n')) {
+      const target = line.trim().startsWith('#') ? undefined : line.trim().split(/\s+/)[1];
+      if (target) targets.push(target);
+    }
+  }
+  observe('no_borrowed_accounts', 'platforms', [...new Set(targets.filter((t) => platform.test(t)))].sort());
+});
 run('structured_data', () => {
   const ld = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(landing.html)[1]);
   observe('structured_data', 'type', ld['@type']);

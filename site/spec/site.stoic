@@ -136,6 +136,7 @@
   <home:domain
     #url="https://stoic-lang.org"
     #contact"the address on the support page, and the only email address on the site outside code examples"="emir@stoic-lang.org"
+    #accounts"the site links to no sponsorship or donation account until Stoic has one of its own"="none yet"
     @audit="read every built page and text file"
   />
 
@@ -443,6 +444,12 @@
   =>support="'emir@stoic-lang.org'"
   =>others="[]"
   =>"support: the mailto address on /sponsor/; others: any other email address in the build"
+/>
+
+<test:no_borrowed_accounts=domain
+  @audit="every href in the built pages and every target in _redirects"
+  =>platforms="[]"
+  =>"each is a link to a sponsorship or donation platform: GitHub Sponsors, Open Collective, Patreon, Ko-fi, Liberapay, Buy Me a Coffee"
 />
 
 <!-- speed -->
