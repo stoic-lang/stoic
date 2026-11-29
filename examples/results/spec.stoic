@@ -1,0 +1,5 @@
+<!-- A tiny spec. Its three tests are what every example in this folder implements:
+     signup_username_accepts_ada, signup_username_rejects_a_b and ada_signs_up. -->
+<form:signup=accounts #username(>=3, !" ", +"ada", -"a b") @submit="create account" />
+
+<test:ada_signs_up=signup #username="ada" @submit =>"account exists" />
