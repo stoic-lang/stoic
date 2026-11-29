@@ -319,9 +319,25 @@ const MARK = `(async () => {
   const baseline = probe.getBoundingClientRect().top;
   probe.remove();
   const cs = getComputedStyle(word);
-  const ctx = document.createElement('canvas').getContext('2d');
+  // The cap height: the top of an H (flat, no overshoot) as the font draws it. Drawn at 16x the
+  // scale (same font size, so the same optical size), so a renderer that snaps the glyph to whole
+  // pixels (Linux hints it, and measureText reports the snapped box) moves it by 1/32px at most.
+  const K = 16, size = parseFloat(cs.fontSize), at = size * 1.5;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = Math.ceil(size * 2 * K);
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.scale(K, K);
   ctx.font = cs.fontStyle + ' ' + cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
-  const capTop = baseline - ctx.measureText('H').actualBoundingBoxAscent; // H: flat top, no overshoot
+  ctx.fillText('H', size * 0.25, at);
+  const px = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+  let ascent = 0;
+  for (let y = 0; y < canvas.height && !ascent; y++) {
+    let ink = 0; // the row's most-covered pixel: its alpha is how much of the row the edge fills
+    for (let x = 0; x < canvas.width; x++) ink = Math.max(ink, px[(y * canvas.width + x) * 4 + 3]);
+    if (ink) ascent = at - (y + 1 - ink / 255) / K;
+  }
+  if (!ascent) throw new Error('the H drew nothing');
+  const capTop = baseline - ascent;
   return { top: Math.round(mark.top - capTop), bottom: Math.round(mark.bottom - baseline) };
 })()`;
 try {

@@ -3,7 +3,8 @@
 // WebSocket). If Chrome isn't there, the caller's test fails; it never skips.
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, statSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -48,7 +49,7 @@ export async function withBrowser(dist, fn) {
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const origin = `http://127.0.0.1:${server.address().port}`;
   const profile = mkdtempSync(path.join(tmpdir(), 'stoic-site-chrome-'));
-  const chrome = spawn(chromePath(), ['--headless=new', '--disable-gpu', '--no-sandbox', '--hide-scrollbars', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const chrome = spawn(chromePath(), ['--headless=new', '--disable-gpu', '--no-sandbox', '--hide-scrollbars', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'], detached: process.platform !== 'win32' });
   try {
     // Chrome prints the DevTools endpoint on stderr.
     const wsUrl = await new Promise((resolve, reject) => {
@@ -161,10 +162,39 @@ export async function withBrowser(dist, fn) {
     ws.close();
     return out;
   } finally {
-    const exited = new Promise((r) => (chrome.exitCode !== null ? r() : chrome.once('exit', r)));
-    chrome.kill();
-    await exited;
+    await stop(chrome);
     server.close();
-    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    await removeProfile(profile);
   }
+}
+
+/** Stop Chrome and its helpers, and wait until Chrome has exited. */
+async function stop(chrome) {
+  if (!chrome.pid || chrome.exitCode !== null || chrome.signalCode !== null) return;
+  const exited = new Promise((r) => chrome.once('exit', r));
+  const signal = (s) => {
+    try {
+      // The whole group (Chrome was started as its leader), so its helpers stop writing to the profile too.
+      process.platform === 'win32' ? chrome.kill(s) : process.kill(-chrome.pid, s);
+    } catch {}
+  };
+  signal('SIGTERM');
+  const timer = setTimeout(() => signal('SIGKILL'), 5000);
+  await exited;
+  clearTimeout(timer);
+  if (process.platform !== 'win32') signal('SIGKILL'); // any helper still in the group
+}
+
+/** Remove Chrome's profile. Its helpers can still be writing as Chrome exits, so retry; and a
+ * folder left in the temp dir is never a test's failure, so give up quietly after a few seconds. */
+async function removeProfile(profile) {
+  for (let i = 0; i < 20; i++) {
+    try {
+      await rm(profile, { recursive: true, force: true, maxRetries: 3, retryDelay: 100 });
+      return;
+    } catch {
+      await sleep(200);
+    }
+  }
+  console.error(`note: left Chrome's profile ${profile} behind`);
 }
