@@ -1,0 +1,32 @@
+[package]
+name = "stoic"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+description = "A spec language for AI coding agents: compiles specs to English, locks the tests they define, and verifies the results"
+authors = ["Emirhan Enler <emir@stoic-lang.org>"]
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/stoic-lang/stoic"
+homepage = "https://stoic-lang.org"
+readme = "README.md"
+keywords = ["spec", "ai-agents", "testing", "llm", "cli"]
+categories = ["command-line-utilities", "development-tools::testing", "compilers"]
+exclude = ["/site", "/editors/vscode", "/editors/nvim", "/editors/tree-sitter-stoic", "/editors/Makefile", "/docs/assets", "/.github"]
+
+[dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+
+# Measured on a 13k-test workload (benches/REPORT.md): ~4% less CPU and a
+# 21% smaller binary than the defaults; thin LTO gains the speed but not
+# the size. panic stays unwind and symbols stay (panics read as before).
+[profile.release]
+lto = "fat"
+codegen-units = 1
+
+# File and line tables only, not variables and types: clean test builds
+# ~7% faster and 13% less in target/ (docs/research/05-optimization/
+# toolchain.md); backtraces keep their lines. For a debugger's locals:
+# CARGO_PROFILE_DEV_DEBUG=full cargo build
+[profile.dev]
+debug = "line-tables-only"
