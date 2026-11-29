@@ -50,3 +50,8 @@ codegen-units = 1
 # CARGO_PROFILE_DEV_DEBUG=full cargo build
 [profile.dev]
 debug = "line-tables-only"
+
+# What dist (cargo-dist, dist-workspace.toml) builds release binaries with:
+# the release profile as it is, fat LTO included.
+[profile.dist]
+inherits = "release"

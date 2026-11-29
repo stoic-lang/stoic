@@ -1,0 +1,35 @@
+# cargo-dist (the `dist` tool): builds stoic for each target below when a
+# version tag (v0.1.0, ...) is pushed, and publishes the GitHub release with
+# the archives, their checksums and the installers. `dist generate` rewrites
+# .github/workflows/release.yml from this file; `dist plan` lists what a
+# release would contain. The tag comes from release-plz (release-plz.toml).
+[workspace]
+members = ["cargo:."]
+
+[dist]
+# The dist version CI uses (Cargo.toml SemVer syntax)
+cargo-dist-version = "0.34.0"
+ci = "github"
+hosting = "github"
+targets = [
+  "aarch64-apple-darwin",
+  "x86_64-apple-darwin",
+  "aarch64-unknown-linux-gnu",
+  "x86_64-unknown-linux-gnu",
+  "x86_64-unknown-linux-musl",
+  "x86_64-pc-windows-msvc",
+]
+# curl ... | sh, irm ... | iex, and a Homebrew formula
+installers = ["shell", "powershell", "homebrew"]
+# The formula is pushed to github.com/stoic-lang/homebrew-tap (needs the
+# HOMEBREW_TAP_TOKEN secret), so `brew install stoic-lang/tap/stoic`.
+tap = "stoic-lang/homebrew-tap"
+formula = "stoic"
+publish-jobs = ["homebrew"]
+checksum = "sha256"
+# The installers put stoic in $CARGO_HOME/bin (~/.cargo/bin), where
+# `cargo install` puts it too.
+install-path = "CARGO_HOME"
+install-updater = false
+# On pull requests, only plan the release (no builds).
+pr-run-mode = "plan"
