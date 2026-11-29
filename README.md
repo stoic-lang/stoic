@@ -63,8 +63,16 @@ says:
 > A test `fee600` of `fee`: on call with "600", expect `fee` exactly "52"
 > (reported back and compared) and expect "52.5 rounds to the even 52".
 
-Lock it, give the work to an agent (`stoic brief` prints the whole job), and
-check what comes back:
+Lock it, and give the work to an agent (`stoic brief` prints the whole job).
+The tests it writes report what they saw, through the small reporter that
+`stoic harness --lang node --out stoic-results.cjs` prints:
+
+```js
+const { observe } = require('./stoic-results.cjs');
+observe('fee600', 'fee', fee(600).fee); // appends `pass fee600 fee = 52` to results.txt
+```
+
+Then check what comes back:
 
 ```text
 $ stoic lock fees.stoic
