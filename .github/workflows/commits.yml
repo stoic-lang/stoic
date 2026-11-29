@@ -3,7 +3,7 @@ name: Commits
 # Every commit a pull request adds, and its title (what a squash merge
 # commits), must be a Conventional Commits message that credits no AI agent:
 # the same check as the commit-msg hook (scripts/hooks/commit-msg), which
-# release-please's changelog depends on.
+# release-plz's changelog depends on.
 on:
   pull_request:
     types: [opened, edited, reopened, synchronize]
