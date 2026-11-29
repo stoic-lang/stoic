@@ -4,6 +4,11 @@ Stoic specifies itself (README, "Stoic specifies itself"): `spec/*.stoic`, locke
 `spec/stoic.lock`, each locked test a function in `tests/self_spec/<file>.rs`. Implementation
 code is what `spec/stoic.code` lists (`src/**`).
 
+The `stoic` commands below need this checkout's binary on PATH: `cargo install --path .`
+(again after a change to `src/`), or run them as `cargo run --release -- …`. Diff coverage
+needs cargo-llvm-cov: `cargo install cargo-llvm-cov --locked` and `rustup component add
+llvm-tools`.
+
 Before you call a change done:
 
 ```sh

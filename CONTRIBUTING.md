@@ -15,6 +15,10 @@ cargo fmt --check
 cargo clippy --all-targets -- -D warnings
 ```
 
+The `stoic` commands on this page run the binary you built, so put it on your PATH with
+`cargo install --path .` (and again after you change `src/`), or run them as
+`cargo run --release -- …` instead.
+
 The editor integrations have their own tests: `npm ci && npm test` in `editors/vscode`,
 `npx tree-sitter test` in `editors/tree-sitter-stoic`, and `make -C editors test-nvim`.
 
@@ -47,6 +51,8 @@ Every line of `src/` a pull request changes must be run by a locked test. CI che
 to check locally:
 
 ```sh
+cargo install cargo-llvm-cov --locked   # once
+rustup component add llvm-tools         # once
 cargo llvm-cov --test self_spec --lcov --output-path lcov.info
 stoic verify target/self-spec/results.txt --lock spec/stoic.lock --strict \
   --against main --coverage lcov.info
