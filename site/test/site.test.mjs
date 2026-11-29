@@ -1077,12 +1077,22 @@ try {
       // frames through the act, then the same tile still hovered once the act is over:
       // the hover's own background is in both, so only the act can tell them apart
       await page.move(box.cx, box.cy);
+      // Let the hover's own transitions settle, then hold the act's animations still and
+      // step them through their own timelines, so the frames don't depend on how fast this
+      // machine takes screenshots (a slow runner used to miss a short act entirely).
+      await new Promise((r) => setTimeout(r, 400));
+      const sel = JSON.stringify(`.tile[data-id='${id}'] a`);
+      await page.eval(`(() => { const a = document.querySelector(${sel});
+        window.__act = a.getAnimations({ subtree: true }).filter((x) => x instanceof CSSAnimation && isFinite(x.effect.getComputedTiming().endTime));
+        for (const x of window.__act) x.pause(); return window.__act.length; })()`);
       const frames = [];
-      for (const t of [350, 250, 250, 250, 250]) {
-        await new Promise((r) => setTimeout(r, t));
+      for (const at of [0.1, 0.2, 0.3, 0.45, 0.6, 0.8]) {
+        await page.eval(`(() => { for (const x of window.__act) x.currentTime = x.effect.getComputedTiming().endTime * ${at}; return 1; })()`);
+        await new Promise((r) => setTimeout(r, 60));
         frames.push(await shot());
       }
-      await new Promise((r) => setTimeout(r, 1600));
+      await page.eval(`(() => { for (const x of window.__act) x.finish(); window.__act = []; return 1; })()`);
+      await new Promise((r) => setTimeout(r, 150));
       const after = await shot();
       // how much visibly differs (a channel moves by more than a fifth), as a share of the
       // glyph's ink: an edge
