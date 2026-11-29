@@ -1,0 +1,11 @@
+test/**
+*.vsix
+.gitignore
+.vscode/**
+.vscode-test/**
+**/*.map
+**/*.ts
+scripts/**
+node_modules/**
+extension.js
+package-lock.json

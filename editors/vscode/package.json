@@ -1,0 +1,82 @@
+{
+  "name": "stoic",
+  "displayName": "Stoic",
+  "description": "Syntax highlighting and language server (diagnostics, hover, completion, go to definition, outline) for .stoic specs",
+  "version": "0.1.0",
+  "private": true,
+  "publisher": "stoic",
+  "license": "MIT OR Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/stoic-lang/stoic",
+    "directory": "editors/vscode"
+  },
+  "homepage": "https://stoic-lang.org",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "keywords": [
+    "stoic",
+    "specs",
+    "lsp"
+  ],
+  "main": "./dist/extension.js",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "build": "node scripts/build.js",
+    "vscode:prepublish": "node scripts/build.js",
+    "prepackage": "node scripts/build.js && node scripts/check-package.js",
+    "package": "vsce package --no-dependencies --skip-license"
+  },
+  "activationEvents": [
+    "onLanguage:stoic"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "stoic",
+        "aliases": [
+          "Stoic"
+        ],
+        "extensions": [
+          ".stoic"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "stoic",
+        "scopeName": "source.stoic",
+        "path": "./syntaxes/stoic.tmLanguage.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "stoic.restartServer",
+        "title": "Restart Server",
+        "category": "Stoic"
+      }
+    ],
+    "configuration": {
+      "title": "Stoic",
+      "properties": {
+        "stoic.serverPath": {
+          "type": "string",
+          "default": "stoic",
+          "description": "Path to the stoic binary (run as `stoic lsp`)."
+        }
+      }
+    }
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "vscode-languageclient": "^9.0.1",
+    "vscode-oniguruma": "^2.0.1",
+    "vscode-textmate": "^9.3.2"
+  }
+}

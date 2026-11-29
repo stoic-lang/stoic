@@ -1,0 +1,1352 @@
+================================================================================
+Button with handler and wildcard
+================================================================================
+
+<button @click="increment" @* />
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name)
+      (event
+        (event_name)
+        (string))
+      (event
+        (wildcard)))))
+
+================================================================================
+Table with columns, actions and animated rows
+================================================================================
+
+<table="employees" #id(sort, filter) #more([add, remove, update])>
+  <row @~hover @~+click/>
+</table>
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name)
+      (binding
+        (element_ref
+          (element_name)))
+      (field
+        (field_name)
+        (arguments
+          (capability)
+          (capability)))
+      (field
+        (field_name)
+        (arguments
+          (actions
+            (action)
+            (action)
+            (action)))))
+    (element
+      (open_tag
+        (tag_name)
+        (event
+          (animation)
+          (event_name))
+        (event
+          (animation)
+          (event_name))))
+    (close_tag
+      (tag_name))))
+
+================================================================================
+Form with rules, transform and inheritance
+================================================================================
+
+<form #firstname(>1, <=32, !" ")->"lowercased + sanitized" #lastname->firstname #email("email") />
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name)
+      (field
+        (field_name)
+        (arguments
+          (length_rule
+            (number))
+          (length_rule
+            (number))
+          (not_contains
+            (string)))
+        (string))
+      (field
+        (field_name)
+        (field_ref))
+      (field
+        (field_name)
+        (arguments
+          (format
+            (string)))))))
+
+================================================================================
+Shared state through bare bindings
+================================================================================
+
+<!-- a counter -->
+<button @click="increment x" @blur=reset />
+<text=x />
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (comment)
+  (element
+    (open_tag
+      (tag_name)
+      (event
+        (event_name)
+        (string))
+      (event
+        (event_name)
+        (word))))
+  (element
+    (open_tag
+      (tag_name)
+      (binding
+        (element_ref
+          (element_name))))))
+
+================================================================================
+Named elements and reuse across files
+================================================================================
+
+<button:like @~+click="like photo" />
+<button:share->ui.buttons.like=photos @tap />
+<button->like />
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name)
+      (element_name)
+      (event
+        (animation)
+        (event_name)
+        (string))))
+  (element
+    (open_tag
+      (tag_name)
+      (element_name)
+      (element_ref
+        (file_part)
+        (file_part)
+        (element_name))
+      (binding
+        (element_ref
+          (element_name)))
+      (event
+        (event_name))))
+  (element
+    (open_tag
+      (tag_name)
+      (element_ref
+        (element_name)))))
+
+================================================================================
+File names with dashes and quotes
+================================================================================
+
+<button->my-ui."buttons v2".2024-set.like />
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name)
+      (element_ref
+        (file_part)
+        (file_part)
+        (file_part)
+        (element_name)))))
+
+================================================================================
+Repeated children and field references
+================================================================================
+
+<table:orders=postgres #user=users(index) #image="ghcr.io/acme/api">
+  <row* @update="notify user" />
+</table>
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name)
+      (element_name)
+      (binding
+        (element_ref
+          (element_name)))
+      (field
+        (field_name)
+        (element_ref
+          (element_name))
+        (arguments
+          (capability)))
+      (field
+        (field_name)
+        (element_ref
+          (element_name))))
+    (element
+      (open_tag
+        (tag_name)
+        (repeat)
+        (event
+          (event_name)
+          (string))))
+    (close_tag
+      (tag_name))))
+
+================================================================================
+Background and animation modifiers
+================================================================================
+
+<step @&run="cargo clippy" @&~+done @~-hover />
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name)
+      (event
+        (background)
+        (event_name)
+        (string))
+      (event
+        (background)
+        (animation)
+        (event_name))
+      (event
+        (animation)
+        (event_name)))))
+
+================================================================================
+Field values before or after arguments
+================================================================================
+
+<dependencies #react="^19" #prisma="^6"(orm) #vitest(dev)="^3" />
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name)
+      (field
+        (field_name)
+        (element_ref
+          (element_name)))
+      (field
+        (field_name)
+        (element_ref
+          (element_name))
+        (arguments
+          (capability)))
+      (field
+        (field_name)
+        (arguments
+          (capability))
+        (element_ref
+          (element_name))))))
+
+================================================================================
+Notes touching what they describe
+================================================================================
+
+<button"pill shaped" @~+click"debounce 300ms"="save" #email"work only"("email") #c(sort"newest", [refund"needs approval", view])>
+  <row*"zebra" />
+</button>
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name)
+      (note)
+      (event
+        (animation)
+        (event_name)
+        (note)
+        (string))
+      (field
+        (field_name)
+        (note)
+        (arguments
+          (format
+            (string))))
+      (field
+        (field_name)
+        (arguments
+          (capability)
+          (note)
+          (actions
+            (action)
+            (note)
+            (action)))))
+    (element
+      (open_tag
+        (tag_name)
+        (repeat)
+        (note)))
+    (close_tag
+      (tag_name))))
+
+================================================================================
+Examples and tests
+================================================================================
+
+<form:signup #username(>=3, +"ada", -"a b") @submit />
+<test:ada_signs_up=signup #username="ada" @submit =>"account exists" =>!"error shown" />
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name)
+      (element_name)
+      (field
+        (field_name)
+        (arguments
+          (length_rule
+            (number))
+          (example
+            (string))
+          (example
+            (string))))
+      (event
+        (event_name))))
+  (element
+    (open_tag
+      (tag_name)
+      (element_name)
+      (binding
+        (element_ref
+          (element_name)))
+      (field
+        (field_name)
+        (element_ref
+          (element_name)))
+      (event
+        (event_name))
+      (expect
+        (string))
+      (expect
+        (string)))))
+
+================================================================================
+Open tag left unclosed at end of file
+================================================================================
+
+<button @click="save" />
+<form #firstname(>1) #email("email")
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name)
+      (event
+        (event_name)
+        (string))))
+  (element
+    (open_tag
+      (tag_name)
+      (field
+        (field_name)
+        (arguments
+          (length_rule
+            (number))))
+      (field
+        (field_name)
+        (arguments
+          (format
+            (string)))))))
+
+================================================================================
+Closing tags missing at end of file
+================================================================================
+
+<table="employees">
+  <row @~hover/>
+  <form>
+    <input #email("email")
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name)
+      (binding
+        (element_ref
+          (element_name))))
+    (element
+      (open_tag
+        (tag_name)
+        (event
+          (animation)
+          (event_name))))
+    (element
+      (open_tag
+        (tag_name))
+      (element
+        (open_tag
+          (tag_name)
+          (field
+            (field_name)
+            (arguments
+              (format
+                (string)))))))))
+
+================================================================================
+Closed elements followed by a trailing comment
+================================================================================
+
+<table>
+  <row/>
+</table>
+<button @click="save" />
+<!-- the end -->
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name))
+    (element
+      (open_tag
+        (tag_name)))
+    (close_tag
+      (tag_name)))
+  (element
+    (open_tag
+      (tag_name)
+      (event
+        (event_name)
+        (string))))
+  (comment))
+
+================================================================================
+Unclosed open tag in the middle of the file is still an error
+================================================================================
+
+<form #email
+<button/>
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name)
+      (field
+        (field_name)))
+    (MISSING "/>"))
+  (element
+    (open_tag
+      (tag_name))))
+
+================================================================================
+Unclosed element followed by a comment at end of file
+================================================================================
+
+<table>
+  <row/>
+<!-- still open -->
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name))
+    (element
+      (open_tag
+        (tag_name))))
+  (comment))
+
+================================================================================
+Removing inherited fields and events
+================================================================================
+
+<service:worker->api #-database @-crash #replicas(>=1) />
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name)
+      (element_name)
+      (element_ref
+        (element_name))
+      (field_removal
+        (field_name))
+      (event_removal
+        (event_name))
+      (field
+        (field_name)
+        (arguments
+          (length_rule
+            (number)))))))
+
+================================================================================
+Removing an inherited wildcard event
+================================================================================
+
+<button->ui.buttons.like @-* @-click #-count />
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name)
+      (element_ref
+        (file_part)
+        (file_part)
+        (element_name))
+      (event_removal
+        (wildcard))
+      (event_removal
+        (event_name))
+      (field_removal
+        (field_name)))))
+
+================================================================================
+Slow animation is not a removal
+================================================================================
+
+<button->like @~-hover @-hover @~+click />
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name)
+      (element_ref
+        (element_name))
+      (event
+        (animation)
+        (event_name))
+      (event_removal
+        (event_name))
+      (event
+        (animation)
+        (event_name)))))
+
+================================================================================
+A spaced dash is not a removal
+:error
+================================================================================
+
+<s->api # -db />
+
+--------------------------------------------------------------------------------
+
+
+
+================================================================================
+A reference word cannot start with digits glued to letters
+:error
+================================================================================
+
+<a #x=1x/>
+
+--------------------------------------------------------------------------------
+
+
+
+================================================================================
+A binding cannot start with digits glued to letters
+:error
+================================================================================
+
+<a=2024ui/>
+
+--------------------------------------------------------------------------------
+
+
+
+================================================================================
+Reference pieces may be digit runs joined by dashes
+================================================================================
+
+<a=2024-ui #x=1 #y=v2-3 />
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name)
+      (binding
+        (element_ref
+          (element_name)))
+      (field
+        (field_name)
+        (element_ref
+          (element_name)))
+      (field
+        (field_name)
+        (element_ref
+          (element_name))))))
+
+================================================================================
+Only one note after the tag and the name
+:error
+================================================================================
+
+<b"x":n"y"/>
+
+--------------------------------------------------------------------------------
+
+
+
+================================================================================
+Only one note after the tag and the repeat marker
+:error
+================================================================================
+
+<b"x"*"y"/>
+
+--------------------------------------------------------------------------------
+
+
+
+================================================================================
+Only one note after the repeat marker and the name
+:error
+================================================================================
+
+<b*"x":n"y"/>
+
+--------------------------------------------------------------------------------
+
+
+
+================================================================================
+A note in each of its places
+================================================================================
+
+<b"x"*:n/>
+<b*"x":n/>
+<b*:n"x"/>
+<b:n"x"/>
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name)
+      (note)
+      (repeat)
+      (element_name)))
+  (element
+    (open_tag
+      (tag_name)
+      (repeat)
+      (note)
+      (element_name)))
+  (element
+    (open_tag
+      (tag_name)
+      (repeat)
+      (element_name)
+      (note)))
+  (element
+    (open_tag
+      (tag_name)
+      (element_name)
+      (note))))
+
+================================================================================
+A field value before and after the arguments
+:error
+================================================================================
+
+<deps #v="x"(dev)="y" />
+
+--------------------------------------------------------------------------------
+
+
+
+================================================================================
+A trailing comma in actions
+================================================================================
+
+<m #m([add,]) #n([add, remove,], sort) #o([]) />
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name)
+      (field
+        (field_name)
+        (arguments
+          (actions
+            (action))))
+      (field
+        (field_name)
+        (arguments
+          (actions
+            (action)
+            (action))
+          (capability)))
+      (field
+        (field_name)
+        (arguments
+          (actions))))))
+
+================================================================================
+A trailing comma in arguments
+:error
+================================================================================
+
+<m #m(sort,) />
+
+--------------------------------------------------------------------------------
+
+
+
+================================================================================
+A lone comma in actions
+:error
+================================================================================
+
+<m #m([,]) />
+
+--------------------------------------------------------------------------------
+
+
+
+================================================================================
+Animation speed separated from the tilde
+================================================================================
+
+<row @~ -hover @~ +click @& ~ tap />
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name)
+      (event
+        (animation)
+        (event_name))
+      (event
+        (animation)
+        (event_name))
+      (event
+        (background)
+        (animation)
+        (event_name)))))
+
+================================================================================
+Identifiers with combining marks, letter numbers and other digits
+================================================================================
+
+<कि:Ⅻ #a٣->b٣ @é=x٣ />
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name)
+      (element_name)
+      (field
+        (field_name)
+        (field_ref))
+      (event
+        (event_name)
+        (word)))))
+
+================================================================================
+A combining mark that is not alphabetic
+:error
+================================================================================
+
+<नमस्ते/>
+
+--------------------------------------------------------------------------------
+
+
+
+================================================================================
+Unicode whitespace between tokens
+================================================================================
+
+<a @x #y　/> <form #z 
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name)
+      (event
+        (event_name))
+      (field
+        (field_name))))
+  (element
+    (open_tag
+      (tag_name)
+      (field
+        (field_name)))))
+
+================================================================================
+A comment needs its own closing -->
+:error
+================================================================================
+
+<!--->
+<a/>
+
+--------------------------------------------------------------------------------
+
+
+
+================================================================================
+Comments with dashes inside
+================================================================================
+
+<!---->
+<!-- a->b -- c --->
+<a/>
+<!-- x -->
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (comment)
+  (comment)
+  (element
+    (open_tag
+      (tag_name)))
+  (comment))
+
+================================================================================
+Kept comments are their own node, anywhere a comment can be
+================================================================================
+
+<!--! left open: whether emails are trimmed -->
+
+<form:signup <!--! in the tag --> #email>
+  <!-- private -->
+  <!--!
+    each test uses
+    a fresh form
+  -->
+  <input />
+</form>
+<!-- ! a space: ordinary -->
+<!--!-->
+<!--! x->y -- z --->
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (kept_comment)
+  (element
+    (open_tag
+      (tag_name)
+      (element_name)
+      (kept_comment)
+      (field
+        (field_name)))
+    (comment)
+    (kept_comment)
+    (element
+      (open_tag
+        (tag_name)))
+    (close_tag
+      (tag_name)))
+  (comment)
+  (kept_comment)
+  (kept_comment))
+
+================================================================================
+A closing tag must match its element
+:error
+================================================================================
+
+<a></b>
+
+--------------------------------------------------------------------------------
+
+
+
+================================================================================
+A closing tag cannot skip an open element
+:error
+================================================================================
+
+<a><b></a>
+
+--------------------------------------------------------------------------------
+
+
+
+================================================================================
+A closing tag after a self-closing sibling
+:error
+================================================================================
+
+<a><b/></b>
+
+--------------------------------------------------------------------------------
+
+
+
+================================================================================
+Nested closing tags match, with spaces and comments
+================================================================================
+
+<a>
+  <b/>
+  <कि:x>
+    <c *></c>
+  </कि>
+  < d ></ <!-- the d --> d >
+</a>
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name))
+    (element
+      (open_tag
+        (tag_name)))
+    (element
+      (open_tag
+        (tag_name)
+        (element_name))
+      (element
+        (open_tag
+          (tag_name)
+          (repeat))
+        (close_tag
+          (tag_name)))
+      (close_tag
+        (tag_name)))
+    (element
+      (open_tag
+        (tag_name))
+      (close_tag
+        (comment)
+        (tag_name)))
+    (close_tag
+      (tag_name))))
+
+================================================================================
+A backslash does not continue a string onto the next line
+:error
+================================================================================
+
+<a @x="a\
+b" />
+
+--------------------------------------------------------------------------------
+
+
+
+================================================================================
+A number too large for the compiler is still a number
+================================================================================
+
+<n #n(>99999999999) />
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name)
+      (field
+        (field_name)
+        (arguments
+          (length_rule
+            (number)))))))
+
+================================================================================
+Strictness markers on tags, fields and events
+================================================================================
+
+<form!:signup @submit!="create account" @~hover? #email!"work only"("email", !"+") #bio?(<=500)>
+  <row?* #x />
+</form>
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name)
+      (strictness)
+      (element_name)
+      (event
+        (event_name)
+        (strictness)
+        (string))
+      (event
+        (animation)
+        (event_name)
+        (strictness))
+      (field
+        (field_name)
+        (strictness)
+        (note)
+        (arguments
+          (format
+            (string))
+          (not_contains
+            (string))))
+      (field
+        (field_name)
+        (strictness)
+        (arguments
+          (length_rule
+            (number)))))
+    (element
+      (open_tag
+        (tag_name)
+        (strictness)
+        (repeat)
+        (field
+          (field_name))))
+    (close_tag
+      (tag_name))))
+
+================================================================================
+Strictness marker with a note on a tag and a wildcard
+================================================================================
+
+<form?"short" @*! />
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name)
+      (strictness)
+      (note)
+      (event
+        (wildcard)
+        (strictness)))))
+
+================================================================================
+A strictness marker must touch the name
+================================================================================
+
+<form #email !("email") />
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name)
+      (field
+        (field_name)
+        (ERROR)
+        (arguments
+          (format
+            (string)))))))
+
+================================================================================
+Given steps and action arguments on a test
+================================================================================
+
+<test:taken"unique names"=accounts ^"ada signed up" ^ 'then bob' #username="ADA"
+  @add="'c', 199" =>"error taken" />
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name)
+      (element_name)
+      (note)
+      (binding
+        (element_ref
+          (element_name)))
+      (given
+        (string))
+      (given
+        (string))
+      (field
+        (field_name)
+        (element_ref
+          (element_name)))
+      (event
+        (event_name)
+        (string))
+      (expect
+        (string)))))
+
+================================================================================
+A given step needs a quoted step
+:error
+================================================================================
+
+<test:t=a ^step @go =>"ok" />
+
+--------------------------------------------------------------------------------
+
+================================================================================
+Literal examples and given steps on a field
+================================================================================
+
+<cart:c #qty(^"on a fresh cart, add('penny', value)", >=1, +=1, -=-1, -=1.5, -=1e3, -=+2, -=NaN, -=-Infinity, +=null, +"1", ^'then checkout') #-x />
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name)
+      (element_name)
+      (field
+        (field_name)
+        (arguments
+          (field_given
+            (string))
+          (length_rule
+            (number))
+          (literal_example
+            (literal))
+          (literal_example
+            (literal))
+          (literal_example
+            (literal))
+          (literal_example
+            (literal))
+          (literal_example
+            (literal))
+          (literal_example
+            (literal))
+          (literal_example
+            (literal))
+          (literal_example
+            (literal))
+          (example
+            (string))
+          (field_given
+            (string))))
+      (field_removal
+        (field_name)))))
+
+================================================================================
+Or-values: a value the field takes whatever its limits say
+================================================================================
+
+<m #d(>=1, |null, +=null, |0,|-1.5) />
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name)
+      (field
+        (field_name)
+        (arguments
+          (length_rule
+            (number))
+          (or_value
+            (literal))
+          (literal_example
+            (literal))
+          (or_value
+            (literal))
+          (or_value
+            (literal)))))))
+
+================================================================================
+An or-value's value touches the |
+:error
+================================================================================
+
+<m #d(| null) />
+
+--------------------------------------------------------------------------------
+
+
+
+================================================================================
+An or-value is a value, not text
+:error
+================================================================================
+
+<m #d(|"none") />
+
+--------------------------------------------------------------------------------
+
+
+
+================================================================================
+An or-value is a number or a keyword
+:error
+================================================================================
+
+<m #d(|nil) />
+
+--------------------------------------------------------------------------------
+
+
+
+================================================================================
+A literal example takes no quotes
+:error
+================================================================================
+
+<f #n(+="1") />
+
+--------------------------------------------------------------------------------
+
+
+
+================================================================================
+A literal example's value touches the =
+:error
+================================================================================
+
+<f #n(-= 1) />
+
+--------------------------------------------------------------------------------
+
+
+
+================================================================================
+A literal example is a number or a keyword
+:error
+================================================================================
+
+<f #n(+=abc) />
+
+--------------------------------------------------------------------------------
+
+
+
+================================================================================
+A field given step needs a quoted step
+:error
+================================================================================
+
+<f #n(^, +"1") />
+
+--------------------------------------------------------------------------------
+
+================================================================================
+Checked expectations, unlabelled and labelled
+================================================================================
+
+<test:t=add @call =>"saved" =>="{ ok: false, error: 'QTY' }"
+  =>total="1800" => cycles = '2' =>!"error" />
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name)
+      (element_name)
+      (binding
+        (element_ref
+          (element_name)))
+      (event
+        (event_name))
+      (expect
+        (string))
+      (checked_expect
+        (string))
+      (checked_expect
+        (expect_label)
+        (string))
+      (checked_expect
+        (expect_label)
+        (string))
+      (expect
+        (string)))))
+
+================================================================================
+A checked expectation needs a quoted value
+:error
+================================================================================
+
+<test:t=add @call =>total= />
+
+--------------------------------------------------------------------------------
+
+================================================================================
+A checked expectation can't be negated
+:error
+================================================================================
+
+<test:t=add @call =>!="1" />
+
+--------------------------------------------------------------------------------
+
+
+
+================================================================================
+Verdicts: what a field's examples report
+================================================================================
+
+<m #q(>=1, +=1, -=0, -=1.5=>="V", +"x"=>="Y", +=>="{ ok: true }", -=>= 'no') />
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (element
+    (open_tag
+      (tag_name)
+      (field
+        (field_name)
+        (arguments
+          (length_rule
+            (number))
+          (literal_example
+            (literal))
+          (literal_example
+            (literal))
+          (literal_example
+            (literal)
+            (reports
+              (string)))
+          (example
+            (string)
+            (reports
+              (string)))
+          (verdict
+            (string))
+          (verdict
+            (string)))))))
