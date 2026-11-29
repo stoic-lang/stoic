@@ -26,6 +26,7 @@ The build looks for the compiler at `$STOIC_BIN`, then `../target/release/stoic`
 | `scripts/fonts.mjs` | runs first in `pnpm build`: cuts each variable font to the characters and axis ranges the site uses (`src/fonts/`, generated), and writes the coverage the tests check |
 | `src/lib/stoic.ts` | the tokenizer behind the highlighting and the syntax animations, and the bridge to the compiler |
 | `src/lib/docs.ts` | Markdown rendering: each ` ```stoic ` fence is compiled at build time (` ```stoic error ` must fail, ` ```stoic source ` isn't compiled) |
+| `src/lib/install.ts` | the install box, a tab per way to install that opens on the visitor's system: a ` ```install ` fence in the docs, the final call to action, and the hero's one command; the Markdown twin lists every command |
 | `src/lib/demo.ts` | the hero's session, run for real at build time |
 | `content/docs/*.md`, `content/pages/*.md` | the docs and essays; `../docs/WRITING.md` is rendered too, and the reference is `../docs/REFERENCE.md` (or `../README.md` while there is no REFERENCE.md) |
 | `src/i18n/en.ts` | every interface string |
@@ -36,7 +37,7 @@ To change a locked token: edit `spec/site.stoic`, run `stoic check spec`, relock
 
 ## Configuration
 
-`src/config.ts` holds what changes between deployments: the domain (`https://stoic-lang.org`, or `SITE_URL` at build time), the repository (`github.com/stoic-lang/stoic`, which also sets the install command), and the contact address. `scripts/postbuild.mjs` repeats the repository URL for `_redirects`. The support page links to no sponsorship account until Stoic has one of its own (spec: `no_borrowed_accounts`).
+`src/config.ts` holds what changes between deployments: the domain (`https://stoic-lang.org`, or `SITE_URL` at build time), the repository (`github.com/stoic-lang/stoic`), the install commands (one per tab of the install box) and the contact address. `scripts/postbuild.mjs` repeats the repository URL for `_redirects`. The support page, `/support/` (the old `/sponsor/` redirects there), links to no sponsorship account until Stoic has one of its own (spec: `no_borrowed_accounts`).
 
 ## Analytics
 

@@ -12,6 +12,7 @@ import { strings } from '../i18n';
 import { site } from '../config';
 import { highlight } from '../lib/stoic';
 import { terminalHtml } from '../lib/docs';
+import { installHtml } from '../lib/install';
 
 const t = strings(Astro.currentLocale);
 
@@ -160,10 +161,10 @@ const jsonLd = {
         <h2 id="open-title" class="h-1" data-split><Split text={t.open.title} /></h2>
         <p class="lede" data-reveal>{t.open.body}</p>
       </div>
-      <aside class="o-sponsor" data-reveal aria-labelledby="sponsor-title">
-        <h3 id="sponsor-title" class="h-3">{t.open.sponsorTitle}</h3>
-        <p>{t.open.sponsorBody}</p>
-        <a class="btn btn-solid" href="/sponsor/" data-track="landing-sponsor">{t.open.sponsorCta}<span class="arrow" aria-hidden="true">→</span></a>
+      <aside class="o-support" data-reveal aria-labelledby="support-title">
+        <h3 id="support-title" class="h-3">{t.open.supportTitle}</h3>
+        <p>{t.open.supportBody}</p>
+        <a class="btn btn-solid" href="/support/" data-track="landing-support">{t.open.supportCta}<span class="arrow" aria-hidden="true">→</span></a>
       </aside>
     </div>
   </section>
@@ -175,10 +176,7 @@ const jsonLd = {
         <Split text={t.final.title[0]} /> <span class="ok"><Split text={t.final.title[1]} start={3} /></span>
       </h2>
       <div class="final-row" data-reveal style="--delay:200">
-        <div class="copy">
-          <code>{site.install}</code>
-          <button type="button" class="swap" data-copy={site.install} data-track="copy-install-final"><span data-when="idle">{t.ui.copy}</span><span data-when="done">{t.ui.copied}</span></button>
-        </div>
+        <Fragment set:html={installHtml('final')} />
         <a class="btn btn-solid" href="/docs/" data-track="final-start" data-magnetic>{t.final.cta}<span class="arrow" aria-hidden="true">→</span></a>
       </div>
     </div>
@@ -253,21 +251,22 @@ const jsonLd = {
   /* open */
   .o-main { grid-column: 1 / span 7; }
   .o-main .lede { margin-top: var(--space-m); max-width: 40ch; }
-  .o-sponsor { grid-column: 9 / -1; align-self: end; display: grid; gap: var(--space-s); justify-items: start; padding: var(--space-m); border: var(--hairline) solid var(--rule-strong); border-radius: var(--r-3); }
-  .o-sponsor p { color: var(--fg-2); font-size: var(--step-n1); }
+  .o-support { grid-column: 9 / -1; align-self: end; display: grid; gap: var(--space-s); justify-items: start; padding: var(--space-m); border: var(--hairline) solid var(--rule-strong); border-radius: var(--r-3); }
+  .o-support p { color: var(--fg-2); font-size: var(--step-n1); }
 
   /* close */
   .final { padding-bottom: var(--space-3xl); }
   .final { position: relative; overflow: clip; }
   .final .display { font-size: var(--step-6); letter-spacing: var(--track-6); max-width: 12ch; }
-  .final-row { display: flex; flex-wrap: wrap; gap: var(--space-s); margin-top: var(--space-xl); align-items: center; }
+  .final-row { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--space-l); margin-top: var(--space-xl); }
+  .final-row :global(.install) { max-width: 100%; }
 
   @media (max-width: 63.99em) {
-    .split > :first-child, .split > .lede, .problem .title, .problem .body, .s-head, .s-body, .o-main, .o-sponsor { grid-column: 1 / -1; }
+    .split > :first-child, .split > .lede, .problem .title, .problem .body, .s-head, .s-body, .o-main, .o-support { grid-column: 1 / -1; }
     .problem .body { margin-top: var(--space-m); }
     .verbs { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--space-xl); }
     .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .c-table, .s-body, .o-sponsor { margin-top: var(--space-xl); }
+    .c-table, .s-body, .o-support { margin-top: var(--space-xl); }
   }
   @media (max-width: 47.99em) {
     .verbs, .cards, .guarantees { grid-template-columns: minmax(0, 1fr); }

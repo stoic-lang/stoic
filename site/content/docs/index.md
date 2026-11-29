@@ -10,14 +10,12 @@ An agent that can change the code can change the tests too, so a suite can stay 
 
 ## Install
 
-Stoic is a single binary, written in Rust, for macOS, Linux and Windows, and you don't need Rust to install it. Nothing runs in the background and nothing phones home. On macOS and Linux:
+Stoic is a single binary, written in Rust, for macOS, Linux and Windows, and you don't need Rust to install it. Nothing runs in the background and nothing phones home.
 
-```sh
-$ curl -LsSf https://stoic-lang.org/install.sh | sh
-$ stoic --version
+```install
 ```
 
-On Windows, in PowerShell, `powershell -c "irm https://stoic-lang.org/install.ps1 | iex"`. With Homebrew, `brew install stoic-lang/tap/stoic`; with Rust, `cargo install stoic-lang` (the crate is `stoic-lang`, the command `stoic`). These work once the first release is published; until then, `cargo install --git https://github.com/stoic-lang/stoic stoic-lang` builds it from the repository.
+Then `stoic --version` checks it is on your PATH. With Cargo, the crate is `stoic-lang` and the command `stoic`.
 
 To start a project with an example spec, a CI workflow and a merge rule for the lock, run `stoic init`. To have your agent's tools refuse implementation code until its spec change is locked, and give them the skill that teaches the loop, run `stoic gate --install all`.
 

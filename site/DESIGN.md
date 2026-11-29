@@ -94,6 +94,8 @@ The order is a sequence of feelings, each answering the one before:
 
 CTAs repeat at the top and bottom only. In between, the page argues; it doesn't sell.
 
+Installing is one box wherever it appears: a tab per way (macOS & Linux, Windows, Homebrew, Cargo), one command each with a Copy control, opening on the visitor's system, and one quiet line on building from the repository until the first release. The hero keeps only the visitor's command, with a link to the others; the close and the docs show the whole box. Without scripts every command shows, each under its name (`install_per_os`).
+
 ## 7. For agents as well as humans
 
 - Most people will meet Stoic through a coding agent, so there is one path for that: [Start with an agent](/docs/start-with-an-agent/), one prompt to paste into any agent (install, `stoic init`, `stoic gate --install all git`, the spec first, a read-back the person confirms, then lock and the loop), with notes for each tool. The hero links to it above the fold, and so does the agents section. `agent_start` checks that every `stoic` command and flag in the prompt is in the binary's own help, so the prompt can't drift from the tool.
@@ -113,5 +115,5 @@ The site is English-only, but structured for more: every interface string lives 
 - **Found:** canonical URLs, an XML sitemap, Open Graph and Twitter cards with a generated 1200×630 image, structured data, Markdown twins and llms.txt for AI search.
 - **Fast:** a first visit to the landing page is about 150 KB over the wire: 20 KB of HTML, 13 KB of CSS, 4 KB of JavaScript and 113 KB of fonts, each under a locked budget. Static HTML from a CDN, immutable cached assets, fonts preloaded and sent as Early Hints, pages prefetched on hover via Speculation Rules, and cross-document view transitions, with no client framework.
 - **Tried and left out:** `content-visibility: auto` on offscreen sections. It made the footer jump 493px when a reader jumped to the bottom of the page, which `no_layout_shift` caught; the rendering it saves isn't worth that on a page of ten sections.
-- **Measured, without surveillance:** analytics is off by default. Set `PUBLIC_CF_BEACON_TOKEN` (Cloudflare Web Analytics) or `PUBLIC_PLAUSIBLE_DOMAIN` (Plausible) at build time; both are cookieless, so no consent banner. CTAs carry `data-track` names (`hero-start`, `copy-install`, `landing-sponsor`, …) that become events in Plausible.
-- **Controlled:** `_redirects` holds the short links (`/gh`, `/install`, `/syntax`), so a URL printed in a talk or a README never has to change. `_headers` sets a strict CSP (with hashes of the exact inline scripts the build produced), HSTS and caching.
+- **Measured, without surveillance:** analytics is off by default. Set `PUBLIC_CF_BEACON_TOKEN` (Cloudflare Web Analytics) or `PUBLIC_PLAUSIBLE_DOMAIN` (Plausible) at build time; both are cookieless, so no consent banner. CTAs carry `data-track` names (`hero-start`, `copy-install-hero-unix`, `landing-support`, …) that become events in Plausible.
+- **Controlled:** `_redirects` holds the short links (`/gh`, `/install`, `/syntax`) and the moved pages (`/sponsor` is now `/support/`), so a URL printed in a talk or a README never has to change. `_headers` sets a strict CSP (with hashes of the exact inline scripts the build produced), HSTS and caching.

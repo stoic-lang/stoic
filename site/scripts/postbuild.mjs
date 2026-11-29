@@ -99,6 +99,8 @@ writeFileSync(
 /syntax        /docs/glyphs/  301
 /evidence      /why/  301
 /evidence/     /why/  301
+/sponsor       /support/  301
+/sponsor/      /support/  301
 /docs/syntax   /docs/glyphs/  301
 /guide         /docs/writing/  301
 /readme        /docs/reference/  301

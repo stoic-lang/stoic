@@ -15,7 +15,7 @@ export const en = {
     docs: 'Docs',
     glyphs: 'Glyphs',
     why: 'Why',
-    sponsor: 'Support',
+    support: 'Support',
     source: 'Source',
     theme: 'Colour theme',
     themes: { system: 'System', light: 'Light', dark: 'Dark' },
@@ -52,6 +52,15 @@ export const en = {
     steps: ['Write', 'Read back', 'Lock', 'Another agent’s change', 'Verify'],
     consoleLabel:
       'An animated session: a fee rule written in Stoic, read back by the compiler, locked, then another agent changes the rounding, and stoic verify reports the fee as WRONG.',
+  },
+  install: {
+    label: 'Install Stoic',
+    tabs: { unix: 'macOS & Linux', windows: 'Windows', brew: 'Homebrew', cargo: 'Cargo' },
+    // the Markdown twin's names, where there are no tabs to say what each line is for
+    plain: { unix: 'macOS and Linux', windows: 'Windows, in PowerShell', brew: 'Homebrew', cargo: 'Cargo' },
+    // the pre-release line under the box, around the command that builds from the repository
+    note: ['These work once the first release is published. Until then,', 'builds it from the repository.'],
+    more: 'Other ways',
   },
   problem: {
     kicker: 'The problem',
@@ -138,10 +147,10 @@ export const en = {
     title: 'Free. Open. Yours.',
     body:
       'Stoic is free to use, for anything, forever. No account, no telemetry, no server: a single binary and a file in your repository. If it stops being useful, delete the file.',
-    sponsorTitle: 'Supporting the work',
-    sponsorBody:
+    supportTitle: 'Supporting the work',
+    supportBody:
       'Stoic is made independently, in the time its author can give it, and has no sponsors yet. If it’s useful or interesting to you, the help that counts today is using it, saying where it broke, and sending in what you fixed. Support will never buy a say in the language.',
-    sponsorCta: 'How to help',
+    supportCta: 'How to help',
   },
   final: {
     title: ['Say what you mean.', 'Then hold it.'],
