@@ -24,7 +24,10 @@ test: $(TS_DIR)/src/parser.c
 test-nvim:
 	nvim --headless --clean -i NONE --cmd "set rtp^=$(CURDIR)/nvim" -l nvim/test/lsp.lua
 
+test-nvim-icons:
+	nvim --headless --clean -i NONE --cmd "set rtp^=$(CURDIR)/nvim" -l nvim/test/icons.lua
+
 clean:
 	rm -f $(SO)
 
-.PHONY: all test test-nvim clean
+.PHONY: all test test-nvim test-nvim-icons clean

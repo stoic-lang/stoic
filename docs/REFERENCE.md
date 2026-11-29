@@ -2039,7 +2039,9 @@ npm install && npm run package && code --install-extension stoic-*.vsix
 
 It highlights every construct (notes, modifiers, examples, `|null`, expectations, `#-`/`@-`
 removals; kept comments as `comment.block.documentation.stoic`, apart from
-private ones) and starts `stoic lsp` for `.stoic` files. Set `stoic.serverPath` if
+private ones), gives `.stoic` files the Stoic mark as their icon (a file icon
+theme that has its own icon for them takes precedence), and starts
+`stoic lsp` for `.stoic` files. Set `stoic.serverPath` if
 `stoic` isn't on your `PATH` (`~` is your home folder; a relative path such as
 `target/debug/stoic` is relative to the first workspace folder); if the binary
 can't be found you get an error with
@@ -2074,7 +2076,9 @@ compile `parser.c` and `scanner.c` into `editors/nvim/parser/stoic.so`, and
 
 **Neovim** (0.11+): `editors/nvim` is a runtime folder with filetype detection,
 Tree-sitter highlighting and folds (falling back to `syntax/stoic.vim` when the
-parser isn't built), and `lsp/stoic.lua`. With lazy.nvim:
+parser isn't built), `lsp/stoic.lua`, and a `.stoic` file icon for
+nvim-web-devicons or mini.icons when either is installed (a Nerd Font column,
+in Stoic's verdigris). With lazy.nvim:
 
 ```lua
 { dir = "~/src/stoic/editors/nvim", lazy = false },

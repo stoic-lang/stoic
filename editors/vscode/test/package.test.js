@@ -68,6 +68,8 @@ test("vsce packages the bundle and nothing else that runs", () => {
   assert.deepEqual(listPackaged().sort(), [
     "dist/extension.js",
     "images/icon.png",
+    "images/stoic-file-dark.svg",
+    "images/stoic-file-light.svg",
     "language-configuration.json",
     "package.json",
     "syntaxes/stoic.tmLanguage.json",
