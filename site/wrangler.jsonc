@@ -3,6 +3,10 @@
 {
   "name": "stoic-site",
   "compatibility_date": "2026-11-01",
+  "routes": [
+    { "pattern": "stoic-lang.org", "custom_domain": true },
+    { "pattern": "www.stoic-lang.org", "custom_domain": true }
+  ],
   "assets": {
     "directory": "./dist",
     "not_found_handling": "404-page",
