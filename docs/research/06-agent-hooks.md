@@ -88,11 +88,11 @@ denied, not waved through. Any other tool's event (a shell command, a read) is
 allowed silently, because the gate can't see what a shell command writes; git's
 pre-commit hook and CI catch those writes.
 
-**Not generated, for now:** Cursor, Copilot, Devin/Windsurf, Kiro, Qwen Code and
+**Not generated:** Cursor, Copilot, Devin/Windsurf, Kiro, Qwen Code and
 Augment. Each has a blocking hook, but the field that names the written file isn't
 documented for its write tools. Antigravity's exit codes aren't documented. Cline
 has no Windows support and a string-map payload. Junie ignores project hooks by
-default. OpenHands' editor argument names aren't documented. Each of these is a
+default. OpenHands' editor argument names aren't documented. Each of these would be a
 small translator in `src/hooks.rs` once its payload is confirmed, ideally from a
 captured real event. Aider, Zed and Roo Code can't block a write at all, so for
 those tools the only gate is git's hook and CI.

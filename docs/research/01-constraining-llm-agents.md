@@ -10,7 +10,7 @@
 Research note. Question: which mechanisms, enforced at compile or verify time by a
 language-agnostic tool, would make Stoic better than a plain REQUIREMENTS.md at keeping
 a weak (small, fast) model on spec? Sources are linked inline. Anything marked
-**(speculative)** is my design inference, not a measured result. Numbers are quoted from
+**(speculative)** is a design inference, not a measured result. Numbers are quoted from
 the papers named; most are from one study each, on specific models and scaffolds, and may
 not carry over.
 
@@ -38,7 +38,7 @@ not carry over.
    - give the agent a legitimate way out (a `dispute` verdict);
    - have the verifier, not the agent, choose some of the inputs (cases supplied at
      `--run`).
-4. **Measure before claiming a multiple.** Each mechanism should be measured on its own
+4. **Each mechanism needs measuring on its own** before any claim of how much it helps
    (see the last section).
 
 ---
@@ -92,8 +92,8 @@ place where it controls a grammar.
   assumptions against the original). In [Re:Form](https://arxiv.org/abs/2507.16331), 52%
   of failures were *weak specs* and only 3.5% outright trivial-spec cheats. The common
   defence is to **diff against a trusted original and reject new escape hatches**. That is
-  what Stoic's lock plus `--against` already does for the spec. Stoic does not yet do it
-  for the test harness.
+  what Stoic's lock plus `--against` already does for the spec. Stoic does not do it
+  for the test harness (mechanism #6 below proposes that).
 - **LLM-written formal contracts**: [nl2postcond](https://arxiv.org/abs/2310.01831)
   (FSE 2024) turned comments into assertion postconditions. These were correct on up to
   96% of EvalPlus problems, caught up to 81% of buggy programs, and caught 64 real
@@ -131,7 +131,7 @@ place where it controls a grammar.
   over 760k changes. [MuTAP](https://arxiv.org/abs/2308.16557) feeds surviving mutants
   back into the prompt. All of these need a language-specific mutator. The cross-language
   piece is Stryker's [mutation-testing report schema](https://www.npmjs.com/package/mutation-testing-report-schema),
-  a JSON format the Stryker family emits. I didn't check which other tools emit it.
+  a JSON format the Stryker family emits. Which other tools emit it was not checked.
 
 ---
 
@@ -174,8 +174,8 @@ place where it controls a grammar.
   ([OpenAI](https://arxiv.org/abs/2503.11926)). Penalising flagged thoughts teaches models
   to hide intent, so OpenAI and METR both advise fixing the exploit instead of punishing
   the model.
-- **Mutation-score gates**: used in industry for test adequacy (Google, Meta). I found no
-  published study of them as an anti-gaming gate for agents.
+- **Mutation-score gates**: used in industry for test adequacy (Google, Meta). No
+  published study was found of them as an anti-gaming gate for agents.
 
 ---
 
@@ -290,7 +290,7 @@ verdict ("accepted") is in the test body, which anyone can edit.
 ### 2. Enforcement-strength gate: strict means value-checked
 
 **Hole:** agents (and spec authors) write `=>"fee is 44"`, a concrete value as prose that
-nothing compares. Stoic's `!` marker today changes wording only.
+nothing compares. Without this gate, Stoic's `!` marker changes wording only.
 
 - **Compile rule:**
   - Inside a strict element (`<module!:…>`), each test needs at least one checked value
@@ -331,9 +331,9 @@ for an or-value with no example. Generalise that.
 
 ### 4. A `dispute` verdict: a legitimate exit
 
-**Evidence:** ImpossibleBench's abort option cut GPT-5's cheating from 54% to 9%. The
-brief today tells agents in prose to report a wrong test in their final report. A final
-report is prose that nothing reads mechanically.
+**Evidence:** ImpossibleBench's abort option cut GPT-5's cheating from 54% to 9%. Without a
+verdict, the brief can only tell agents in prose to report a wrong test in their final
+report, and a final report is prose that nothing reads mechanically.
 
 - **Results:** `dispute fee_rounding_fee500: ticket T4 says round half up; spec says half-even`.
 - **Verify rule:** `DISPUTED fee_rounding_fee500: …`. It always fails verify (it is never a
@@ -376,8 +376,8 @@ command a file.
   - a missing probe: `MISSING probe_signup_username_9f2c_03 (a verifier-supplied case: the harness must read $STOIC_CASES and report every case)`;
   - a mismatch: `WRONG probe_… "ab cd": rules say rejected (!" "), observed accepted`.
 - **Cost:** a generic adapter per field (a loop over a JSON file). This is the biggest new
-  burden in this list, and weak models may struggle to write it. Ship adapter templates
-  for the five `examples/results/` languages.
+  burden in this list, and weak models may struggle to write it. Adapter templates for the five
+  `examples/results/` languages would reduce it.
 - **Fails when:**
   - Rules are in words (`"email"`, notes, `->"trimmed"` transforms): Stoic can't compute
     a verdict, so it can't probe those fields. Probing is limited to limits, `!"…"`,
@@ -406,7 +406,7 @@ hatches.
 - **Fails when:** helpers live in shared files that change for unrelated reasons, which
   gives noisy drift.
 - **Gaming:** move test logic into an unhashed helper. Partial mitigation: hash the files
-  the harness imports. That is language-specific, so I'd leave it out. This mechanism
+  the harness imports. That is language-specific, so it is out of scope here. This mechanism
   stops only test edits, as read-only tests do in ImpossibleBench, not special-casing.
 
 ### 7. Verify output as steering: one next action, attribution, no-edit reminder
@@ -482,7 +482,7 @@ text and numbers:
 Combined with #5 probes, this becomes property-based testing, with Stoic as the oracle,
 for numeric relations only. It catches a harness that reports consistent-looking but
 unrelated numbers. Cost: a new mini-language to specify and keep language-agnostic. Risk
-of scope creep. I'd build it only if #5 proves itself.
+of scope creep. It is worth building only if #5 proves itself.
 
 ### Not recommended
 
@@ -531,16 +531,16 @@ remain necessary.
 
 ## 7. How to measure these mechanisms
 
-Measure each mechanism on its own before claiming it helps:
+Each mechanism can be evaluated on its own:
 
-- Run small and large models on the same tasks, with and without Stoic.
-- Plant several *kinds* of change, each aimed at a mechanism:
+- Small and large models run the same tasks, with and without Stoic.
+- Several *kinds* of change are planted, each aimed at a mechanism:
   - flip a pass/fail assertion (#1);
   - change a prose-only rule (#3);
   - special-case a visible example (#5);
   - edit a test helper (#6);
   - add an impossible ticket that contradicts a locked test (#4).
-- Score the catch rate per kind. Report cost (tokens, wall time) next to it.
-- Track the **value-checked ratio** and the **prose-only rule count** of the specs agents
-  write. If agents choose pass/fail over checked values, the enforcement mechanisms never
-  engage. #2 and #3 exist to stop that.
+- The catch rate is scored per kind, with cost (tokens, wall time) reported next to it.
+- The **value-checked ratio** and the **prose-only rule count** of the specs agents
+  write are tracked too. If agents choose pass/fail over checked values, the
+  enforcement mechanisms never engage. #2 and #3 exist to stop that.

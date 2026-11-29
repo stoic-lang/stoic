@@ -12,9 +12,9 @@
 > the built version settled what §7 left open.
 
 Research note. Sources are linked inline and listed at the end. For
-most papers I read the abstract, a summary or the relevant section, not the
-whole paper; the primary pages I read directly are marked (read). Anything
-marked **[speculation]** is my inference, not a finding. One fact was checked
+most papers the abstract, a summary or the relevant section was read, not the
+whole paper; primary pages read directly are marked (read). Anything
+marked **[speculation]** is an inference, not a finding. One fact was checked
 by experiment here: what git does when `.gitattributes` names a merge driver
 that isn't configured (section 4.1).
 
@@ -263,7 +263,7 @@ misses the reply, so it embeds a GUID in the name
   silently. Linux's open-file-description locks (`F_OFD_SETLK`) fix this
   ([fcntl_locking(2)](https://man7.org/linux/man-pages/man2/F_SETLK.2const.html),
   [glibc](https://www.gnu.org/software/libc/manual/2.30/html_node/Open-File-Description-Locks.html)).
-  macOS has no OFD locks, as far as I know **[unverified]**, which is a
+  macOS appears to have no OFD locks **[unverified]**, which is a
   reason to keep using `flock`, as Stoic does.
 - **`O_EXCL` lockfiles** are atomic locally. On NFS they were broken before
   NFSv3 on Linux 2.6. The portable trick is `link()` of a unique file plus a
@@ -401,7 +401,7 @@ the rename) and put claims in git.
   conflicting implicit decisions. The 2026 follow-up says the systems that
   work keep writes single-threaded
   ([2025](https://cognition.ai/blog/dont-build-multi-agents),
-  [2026](https://cognition.com/blog/multi-agents-working)). I read these via
+  [2026](https://cognition.com/blog/multi-agents-working)). These were read via
   summaries.
 - **MAST** classifies 1,600+ multi-agent traces into 14 failure modes; one of
   three categories is inter-agent misalignment, including "ignored other
@@ -621,7 +621,7 @@ segments don't invalidate anyone.
 
 ### 4.4 Lock rules (`stoic lock --as NAME`)
 
-1. Compile as today. Compute the new `defs` and `tests`. Diff against the
+1. Compile as usual. Compute the new `defs` and `tests`. Diff against the
    current lock (read under the existing guard).
 2. Map every changed definition and test to a segment, using `target` and
    the segments file.
@@ -634,13 +634,13 @@ segments don't invalidate anyone.
    freezing B's work in progress.
 5. Write: entries of NAME's segments recomputed, all others copied from the
    current lock, and `fences[seg]` set to the claim token. The write is
-   atomic under the guard as today.
+   atomic under the guard, as before.
 6. Check the claim live on the claims branch (local ref, plus a fetch when
    online). If it can't be checked offline, warn, because CI will check it.
 
 ### 4.5 Verify rules (with `stoic.segments` and `--against REF`)
 
-On top of today's checks:
+On top of the existing checks:
 
 - **STALE (fails).** A segment changed relative to REF whose fence isn't
   higher than REF's, or doesn't match the live claim's token. An expired but
@@ -655,7 +655,7 @@ On top of today's checks:
   line gets `(segment billing, held by agent-b)`. When `--as NAME` is given,
   the verdict line splits counts into "yours" and "others'".
 
-CI recipe, as today plus segments:
+CI recipe: the existing one, plus segments:
 
 - Run on the merge-queue branch (`merge_group` trigger) with `--run` and
   `--against <base sha>`.
@@ -724,12 +724,12 @@ changed. Naming the owner tells it the failing test is not its own to "fix".
 | agent crashes holding a claim | the claim stays until expiry | Expiry lets the coordinator `--take-over` without `--force`. The fence makes the dead agent's late PR harmless. Release on merge is done by CI, not the agent. |
 | clock skew | `expires` is judged by the reader's clock, and commit times are forgeable anyway | Expiry only gates takeover convenience. Safety is the fence, which uses no clock. Don't add lock-delay, since there are no servers that can't check fences. |
 | agent ignores claims and edits a spec | nothing local can stop it | SCOPE/STALE fail in CI. The brief warns up front. |
-| agent relocks without `--as`, or with an old stoic | refused when the segments file exists. An old stoic rewrites the lock *without* `defs`/`fences`, since it drops unknown fields on write. | Verify treats a missing fence as unfenced, so SCOPE fails safe. Bump the README's "don't mix versions" warning. |
+| agent relocks without `--as`, or with an old stoic | refused when the segments file exists. An old stoic rewrites the lock *without* `defs`/`fences`, since it drops unknown fields on write. | Verify treats a missing fence as unfenced, so SCOPE fails safe. Everyone sharing a lock should run the same stoic version. |
 | agent forges `--as other` or steals a claim on the branch | not prevented, because identities aren't authenticated | Audit: CI can check that each `stoic-claims` commit changes one claim and increments `seq`. Real prevention needs per-agent credentials (signed commits, per-agent tokens). Out of scope; the threat model is mistakes. |
 | two agents in one worktree | the scoped relock keeps their entries apart (rule 4.4.5); results files can still clash | Keep the worktree-per-agent advice. |
 | push race on the claims branch | non-ff rejection | Retry once, then fail. Never wait in a loop (no herd, no livelock). |
 | push succeeded but the reply was lost | the retry sees its own claim | The nonce. |
-| merge driver not installed in a clone | `merge=binary` from the versioned attributes, as today | Driver only via `.git/info/attributes`. |
+| merge driver not installed in a clone | `merge=binary` from the versioned attributes, as before | Driver only via `.git/info/attributes`. |
 | merge driver runs while `.stoic` files are still conflicted | the driver merges entries by key without compiling | Verify recomputes after resolution, so the driver result is only a starting point. |
 | network filesystem | the guard caveats in the README still apply | Claims don't use file locks at all. |
 | shallow CI checkout | the claims branch is missing | Same error style as `--against`: `git fetch origin stoic-claims`. |
@@ -812,8 +812,8 @@ changed. Naming the owner tells it the failing test is not its own to "fix".
    With fences, CI may not need identity at all, since the fence names the
    holder and the token proves currency.
 3. **Cross-segment policy.** Is the strict default (refuse, then coordinator
-   grants `--affects`) too rigid in practice? Measure how often reuse edges
-   cross segments in real specs (`spec/` here, and other projects').
+   grants `--affects`) too rigid in practice? How often reuse edges cross
+   segments in real specs (`spec/` here, and other projects') would settle it.
 4. **Review.** Should a relock inside a valid claim still need a person?
    Before this design, any relock failed `--against`. Perhaps a per-segment policy
    (`billing: … review=owner`), but that weakens the main guarantee.
