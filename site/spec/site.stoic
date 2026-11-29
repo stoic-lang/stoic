@@ -128,6 +128,7 @@
     #prompt"one prompt to paste into any coding agent; every stoic command and flag in it is in the binary's own help"="one, real"
     #lead"the hero links to the page, and it is the first link in /llms.txt"="first"
     #copy"every docs page and essay has a control that copies the page as Markdown, its twin"="copy page"
+    #install"the landing page's install lines show and copy one command, the released binary's shell installer, which needs no Rust"="the installer"
     @audit="read the built pages, /llms.txt and the stoic binary's help"
   />
 
@@ -414,6 +415,13 @@
   =>prompts="1"
   =>unknown="[]"
   =>"hero_link: the hero links to the page; prompts: the prompts on the page with a copy control; unknown: stoic commands or flags in the prompt that the binary's help doesn't list"
+/>
+<test:install_line=start
+  @audit="the landing page"
+  =>commands="1"
+  =>downloads="['https://github.com/stoic-lang/stoic/releases/latest/download/stoic-lang-installer.sh']"
+  =>cargo="false"
+  =>"commands: how many distinct commands the landing page's install lines show or copy; downloads: the URLs those commands fetch; cargo: whether any of them runs cargo"
 />
 <test:llms_txt_leads=start
   @audit="/llms.txt"
