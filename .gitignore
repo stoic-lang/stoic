@@ -1,0 +1,30 @@
+# Rust
+/target
+lcov.info
+*.profraw
+*.profdata
+
+# Node (editors/, site/)
+node_modules/
+dist/
+.astro/
+*.vsix
+editors/nvim/parser/*.so
+
+# Results files written by test runs
+results.txt
+
+# Python
+__pycache__/
+
+# Local tool state
+.claude/
+.env
+.env.*
+
+# OS and editor junk
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.idea/
