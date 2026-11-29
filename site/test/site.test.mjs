@@ -495,8 +495,15 @@ try {
       await page.sleep(500);
       const after = await page.eval(layout);
       const id = await page.eval(`document.querySelector(${JSON.stringify(sel)}).dataset.id`);
-      await page.sleep(400); // the longest acts run 1.5s
-      const act = await page.eval(`(() => { window.__gs.on = false; const rest = [...document.querySelectorAll(${JSON.stringify(sel + ' .c')})].every((c) => { const cs = getComputedStyle(c); return ['none', 'matrix(1, 0, 0, 1, 0, 0)'].includes(cs.transform) && cs.translate === 'none' && cs.rotate === 'none' && cs.scale === 'none' && cs.opacity === '1'; }); return { min: window.__gs.min, jump: window.__gs.jump, rest, escaped: window.__gs.escaped, tech: window.__gs.tech }; })()`);
+      // Read the rest once the act is over, not after a guess at how long it takes: every
+      // finite animation in the glyph has finished (a slow runner starts them late), then a
+      // frame has drawn its end.
+      const act = await page.eval(`(async () => {
+        const g = document.querySelector(${JSON.stringify(sel + ' .g')});
+        const acts = document.getAnimations().filter((a) => a.effect && a.effect.target && g.contains(a.effect.target) && a.effect.getComputedTiming().endTime !== Infinity);
+        await Promise.all(acts.map((a) => a.finished.catch(() => {})));
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        window.__gs.on = false; const rest = [...document.querySelectorAll(${JSON.stringify(sel + ' .c')})].every((c) => { const cs = getComputedStyle(c); return ['none', 'matrix(1, 0, 0, 1, 0, 0)'].includes(cs.transform) && cs.translate === 'none' && cs.rotate === 'none' && cs.scale === 'none' && cs.opacity === '1'; }); return { min: window.__gs.min, jump: window.__gs.jump, rest, escaped: window.__gs.escaped, tech: window.__gs.tech }; })()`);
       for (const t of act.tech) techniques.add(t);
       if (act.escaped) escaped.push(id);
       if (!act.rest) unsettled.push(id);
