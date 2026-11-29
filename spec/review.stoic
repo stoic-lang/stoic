@@ -74,7 +74,7 @@
   ^"the registry, then the engineer's edit, and stoic lock spec L --as engineer (refused)"
   @approve="review --as product L --approve, then O and verify results.txt L"
   =>"the engineer's relock exits 1; review exits 0, and spec/stoic.lock is then what stoic lock spec L --as product writes, with product's fence; verify exits 0"
-  =>value="  value yanked_listed: [{ version: '1.0.0', yanked: true }] -> [{ version: '1.0.0', yanked: true, deprecated: null }] (rules.stoic:2)"
+  =>value="  value yanked_listed: [{ version: '1.0.0', yanked: true }] -> [{ version: '1.0.0', yanked: true, deprecated: null }] (spec/rules.stoic:2)"
   =>relocked="relocked segment rules as product; every other entry is copied from spec/stoic.lock"
   =>next="next: approved as product; rerun the tests, then stoic verify RESULTS --lock spec/stoic.lock."
   =>fences="{ rules: { holder: 'product' } }"
