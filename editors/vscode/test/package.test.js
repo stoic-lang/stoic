@@ -67,6 +67,7 @@ test("vsce packages the bundle and nothing else that runs", () => {
   const { listPackaged } = require(CHECK);
   assert.deepEqual(listPackaged().sort(), [
     "dist/extension.js",
+    "images/icon.png",
     "language-configuration.json",
     "package.json",
     "syntaxes/stoic.tmLanguage.json",
