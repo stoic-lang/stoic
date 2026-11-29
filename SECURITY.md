@@ -12,4 +12,5 @@ escapes the project root, or code execution from a spec or a lock file.
 
 ## Supported versions
 
-Stoic is not yet released in versions; fixes go to the `main` branch.
+The latest release and the `main` branch are supported. Fixes land on `main` and ship in
+the next release; older releases don't get backports.
