@@ -1,0 +1,7 @@
+# Review is required from the owner for every change; the spec and its lock
+# decide what the code must do, so they are listed on their own as well.
+*                       @enleremir
+/spec/                  @enleremir
+/spec/stoic.lock        @enleremir
+/spec/stoic.segments    @enleremir
+/spec/stoic.code        @enleremir
