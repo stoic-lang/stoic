@@ -11,8 +11,10 @@ struct Example {
     dir: &'static str,
     /// A command that succeeds when the toolchain is installed.
     probe: &'static [&'static str],
-    /// The test command, run from the copy's root. `{bin}` is a temporary
-    /// folder outside the copy, for compiled output.
+    /// The test command, run from the copy's root (by `sh -c`, or `cmd /S /C`
+    /// on Windows, so it quotes with `"`, which both take). `{exe}` is a
+    /// compiled program's path, in a temporary folder outside the copy, with
+    /// the platform's separators and suffix (`.exe` on Windows).
     run: &'static str,
 }
 
@@ -29,7 +31,7 @@ const PYTHON: Example = Example {
 const RUST: Example = Example {
     dir: "rust",
     probe: &["rustc", "--version"],
-    run: "rustc rust/test.rs -o '{bin}/test-bin' && '{bin}/test-bin'",
+    run: "rustc rust/test.rs -o \"{exe}\" && \"{exe}\"",
 };
 const GO: Example = Example {
     dir: "go",
@@ -99,7 +101,8 @@ fn check(ex: &Example) {
     let lock = stoic(&root, &["lock", "spec.stoic"]);
     assert!(lock.status.success(), "{}", text(&lock));
 
-    let run = ex.run.replace("{bin}", &bin.to_string_lossy());
+    let exe = bin.join(format!("test-bin{}", std::env::consts::EXE_SUFFIX));
+    let run = ex.run.replace("{exe}", &exe.to_string_lossy());
     // TODO(enforcement migration): without --strict, since these examples
     // assert and report plain `pass ID` lines; --strict now fails a test
     // that checks no value and examples that report no verdict. Migrate
