@@ -1,0 +1,144 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    name: Rust (fmt, clippy, test) on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      # Golden fixtures and specs are compared byte for byte: keep LF on
+      # Windows instead of letting git convert to CRLF on checkout.
+      - name: Keep LF line endings
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Format
+        run: cargo fmt --check
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Test
+        run: cargo test
+      - name: A CRLF checkout checks against the same lock
+        # What git gives a Windows clone by default (core.autocrlf=true):
+        # every line of every spec ends in \r\n. Hashes, fmt --check and
+        # drift must read it as the LF checkout the lock was written from.
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          git -c core.autocrlf=true clone --quiet . "$RUNNER_TEMP/crlf"
+          grep -q $'\r$' "$RUNNER_TEMP/crlf/spec/lock.stoic"
+          cargo run --quiet -- check "$RUNNER_TEMP/crlf/spec" --lock "$RUNNER_TEMP/crlf/spec/stoic.lock"
+
+  self-spec:
+    name: Self-spec (stoic verifies stoic against spec/stoic.lock)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Full history, so the spec/stoic.lock at the base commit can be read.
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Self-spec tests and stoic verify
+        # Runs every test spec/stoic.lock locks (tests/self_spec.rs): the one
+        # lock of every spec/*.stoic file, so no spec file is gated on its own.
+        # Writes target/self-spec/results.txt (with the observed value of each
+        # checked expectation), then runs `stoic verify
+        # target/self-spec/results.txt --lock spec/stoic.lock --strict` and
+        # requires it to fail on exactly the tests listed in KNOWN_GAPS, with
+        # no WRONG value, drift, missing or unknown test.
+        #
+        # On pull requests it verifies against the spec/stoic.lock committed on
+        # the base, pinned by SHA as in editors/ci/stoic-verify.yml, so a pull
+        # request can't loosen a self-spec test by relocking in the same change.
+        # On pushes, the branch's own lock is used.
+        env:
+          STOIC_SELF_SPEC_AGAINST: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
+        run: cargo test --test self_spec -- --nocapture
+
+  diff-coverage:
+    name: Diff coverage (code a pull request changes, run by a locked test)
+    # On pull requests only. `--against` reads the lock committed in the base,
+    # so on a push to main, after a reviewed merge that relocked, verifying
+    # against the previous commit would report that relock as drift; the self-spec
+    # job above checks pushes.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Full history: git diff and the lock at the base commit must be readable.
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools-preview
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov
+      - name: Locked tests, with coverage
+        # Only the self-spec, the tests spec/stoic.lock locks: unit and other
+        # tests aren't locked, so code only they run is unspecified. The spawned
+        # stoic binary is instrumented too, and cargo-llvm-cov collects its
+        # profiles (LLVM_PROFILE_FILE), so src/main.rs counts. Writes
+        # target/self-spec/results.txt and lcov.info.
+        run: cargo llvm-cov --test self_spec --lcov --output-path lcov.info
+      - name: stoic verify --coverage against the base
+        # Every implementation line (spec/stoic.code) the pull request adds or
+        # changes must be run by a locked test, or it is UNSPECIFIED and --strict
+        # fails. The base is pinned by SHA, as in the self-spec job.
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: >-
+          cargo run --quiet -- verify target/self-spec/results.txt
+          --lock spec/stoic.lock --strict --against "$BASE" --coverage lcov.info
+
+  tree-sitter:
+    name: Tree-sitter grammar (corpus)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: editors/tree-sitter-stoic
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: editors/tree-sitter-stoic/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Corpus tests
+        run: npx tree-sitter test
+
+  vscode:
+    name: VS Code extension (grammar, client, bundle)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: editors/vscode
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: editors/vscode/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Tests (the TextMate grammar, extension.js, the esbuild bundle and what vsce packages)
+        run: npm test
