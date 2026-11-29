@@ -1,0 +1,3 @@
+# stoic gate --refactor: code may change without a spec change since this commit.
+against f4b54002e2a443dd2ee69029e2f47477fa14cb86
+why a comment in src/lsp pointed at benches/REPORT.md, which leaves the repository; behaviour is unchanged

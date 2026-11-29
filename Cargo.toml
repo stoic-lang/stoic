@@ -37,7 +37,7 @@ path = "src/main.rs"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 
-# Measured on a 13k-test workload (benches/REPORT.md): ~4% less CPU and a
+# Measured on a 13k-test workload (scripts/bench.sh): ~4% less CPU and a
 # 21% smaller binary than the defaults; thin LTO gains the speed but not
 # the size. panic stays unwind and symbols stay (panics read as before).
 [profile.release]
@@ -45,9 +45,8 @@ lto = "fat"
 codegen-units = 1
 
 # File and line tables only, not variables and types: clean test builds
-# ~7% faster and 13% less in target/ (docs/research/05-optimization/
-# toolchain.md); backtraces keep their lines. For a debugger's locals:
-# CARGO_PROFILE_DEV_DEBUG=full cargo build
+# ~7% faster and 13% less in target/; backtraces keep their lines. For a
+# debugger's locals: CARGO_PROFILE_DEV_DEBUG=full cargo build
 [profile.dev]
 debug = "line-tables-only"
 

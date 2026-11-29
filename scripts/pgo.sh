@@ -1,6 +1,6 @@
 #!/bin/sh
 # Build a profile-guided (PGO) release binary of stoic. Optional: normal
-# builds never depend on it. See docs/research/05-optimization/toolchain.md.
+# builds never depend on it.
 #
 #   rustup component add llvm-tools   # once: provides llvm-profdata
 #   scripts/pgo.sh                    # -> target/pgo/stoic

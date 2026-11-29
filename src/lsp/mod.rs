@@ -6,7 +6,7 @@
 //!
 //! Sync is incremental, positions are utf-8 or utf-16 as agreed at
 //! `initialize` (`text.rs`), and [`run`] queues what arrives while the server
-//! is busy, so a burst of edits is checked once (see benches/REPORT.md).
+//! is busy, so a burst of edits is checked once (scripts/bench.sh measures it).
 
 mod features;
 mod text;
