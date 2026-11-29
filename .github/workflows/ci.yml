@@ -42,7 +42,14 @@ jobs:
         shell: bash
         run: |
           git -c core.autocrlf=true clone --quiet . "$RUNNER_TEMP/crlf"
-          grep -q $'\r$' "$RUNNER_TEMP/crlf/spec/lock.stoic"
+          # Ask git what the clone's file holds: Git Bash's grep reads text
+          # files with \r\n as \n, so `grep $'\r$'` never matches there.
+          eol=$(git -C "$RUNNER_TEMP/crlf" ls-files --eol spec/lock.stoic)
+          echo "$eol"
+          case $eol in
+            *w/crlf*) ;;
+            *) echo "error: the clone's spec/lock.stoic doesn't end its lines in \\r\\n" >&2; exit 1 ;;
+          esac
           cargo run --quiet -- check "$RUNNER_TEMP/crlf/spec" --lock "$RUNNER_TEMP/crlf/spec/stoic.lock"
 
   self-spec:
