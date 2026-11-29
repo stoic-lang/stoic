@@ -1,0 +1,5 @@
+<!-- Reuse from another file (lib/buttons.stoic) and within this one -->
+<button:share->lib.buttons.like @~+click="share photo" />
+<button:big->share @~-hover />
+<button->lib.buttons.close />
+<text=count />

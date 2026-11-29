@@ -1,0 +1,12 @@
+<!-- Orders dashboard: a search box drives the table -->
+<input=query @input="filter orders by query" />
+<select=status @change="filter orders by status" />
+<table=orders
+  #id(sort, copy)
+  #customer(sort, filter, search)
+  #total(sort, filter)
+  #placed(sort, group)
+  #more([view, update, export])>
+  <row* @~-hover @click="open order" @contextmenu="show order menu" />
+</table>
+<text=revenue />

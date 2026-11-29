@@ -1,0 +1,26 @@
+- button
+  - events
+    - click: does "toggle playing", animation
+- button
+  - events
+    - click: does "skip track", quick animation
+- slider (data: volume)
+  - events
+    - input: does "set volume"
+- text (data: track)
+- image (data: cover)
+  - events
+    - load: does "fade in cover"
+    - error: does "show placeholder"
+- list (data: queue)
+  - fields
+    - title
+      - capabilities: reorder
+    - artist
+      - capabilities: search
+    - more
+      - actions: remove
+  - item (one per entry)
+    - events
+      - hover: animation
+      - dblclick: does "play track"

@@ -1,0 +1,60 @@
+- service `accounts`
+  - events
+    - signup: does "create the account"
+    - rename: handled
+  - fields
+    - username
+      - limits: >= 3, <= 20
+      - must not contain: " "
+      - transform: trimmed + lowercased
+      - accepts: "  ada  "
+      - accepts: "bob"
+      - rejects: "a b"
+    - display
+      - limits: >= 3
+      - transform: trimmed
+      - rejects: "  a  "
+    - email
+      - matches: "email"
+      - accepts: "ada@acme.com"
+      - rejects: "ada"
+- test `taken` of accounts ("usernames are unique, ignoring case")
+  - given "ada signed up with ada@acme.com"
+  - given "then bob signed up with bob@acme.com"
+  - given username: "ADA"
+  - given email: "ada2@acme.com"
+  - on signup
+  - expect "error taken"
+  - must not: "account created"
+- test `rename_frees_name` of accounts
+  - given "ada signed up"
+  - given "ada renamed herself to ann"
+  - given username: "ada"
+  - given email: "new@acme.com"
+  - on signup
+  - expect "account created"
+- test `rename_frees_name_twice` of accounts
+  - given "ada signed up"
+  - given "ada renamed herself to ann"
+  - given "ann renamed herself to ada"
+  - given username: "ann"
+  - given email: "new@acme.com"
+  - on signup
+  - expect "account created"
+- board `kanban`
+  - events
+    - move: does "move a card to a column"
+    - add: handled
+  - fields
+    - title
+      - limits: >= 1
+- test `wip_limit` of kanban
+  - given "cards c1, c2 and c3 in doing"
+  - given "the doing column has a limit of 3"
+  - on move with "'c4', 'doing'"
+  - expect "error over limit"
+  - must not: "c4 in doing"
+- test `add_card` of kanban ("an empty board")
+  - given title: "write docs"
+  - on add with "'c', 199"
+  - expect "one card in todo"

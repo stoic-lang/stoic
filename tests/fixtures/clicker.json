@@ -1,0 +1,49 @@
+{
+  "elements": [
+    {
+      "tag": "button",
+      "events": [
+        {
+          "name": "click",
+          "handler": "increment score",
+          "animation": "fast"
+        },
+        {
+          "name": "*",
+          "handler": "play sound"
+        }
+      ]
+    },
+    {
+      "tag": "counter",
+      "binding": "score"
+    },
+    {
+      "tag": "button",
+      "events": [
+        {
+          "name": "click",
+          "handler": "buy upgrade with score"
+        },
+        {
+          "name": "hover",
+          "animation": "normal"
+        }
+      ]
+    },
+    {
+      "tag": "text",
+      "binding": "multiplier"
+    },
+    {
+      "tag": "button",
+      "events": [
+        {
+          "name": "click",
+          "handler": "reset score",
+          "animation": "slow"
+        }
+      ]
+    }
+  ]
+}

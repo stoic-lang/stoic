@@ -1,0 +1,18 @@
+- button `share` (like lib.buttons.like)
+  - events
+    - click: does "share photo", quick animation
+    - hover: animation
+  - fields
+    - count
+      - capabilities: sort
+- button `big` (like share)
+  - events
+    - click: does "share photo", quick animation
+    - hover: slow animation
+  - fields
+    - count
+      - capabilities: sort
+- button (like lib.buttons.close)
+  - events
+    - click: does "close"
+- text (data: count)

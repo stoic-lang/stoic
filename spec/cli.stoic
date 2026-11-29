@@ -1,0 +1,417 @@
+<!--! Shorthand. "stoic ARGS": the stoic binary under test, run with ARGS. "a temp project": a fresh empty folder outside any git repository, where every command of the test runs. "F": the two lines <form:f #u(>=3, +"ada", -"x") @go /> and <test:t1=f #u="ada" @go =>"done" />. "formatting S": `stoic fmt -` with S on stdin, written as shown with the line breaks it names. "the usage": the help text `stoic --help` prints, which starts 'stoic: compile specs to natural language, and lock and verify the tests they define'. "the repository's X": the file X in the stoic source tree the binary was built from. "exit N": the process exits with status N. -->
+
+<!--! Left open: the wording of usage errors beyond the quoted first line. -->
+
+<tool!:cli>
+  <command:fmt
+    @run="stoic fmt [--check] PATH... | stoic fmt [--check] -: rewrite each file (folders: every .stoic file under them, skipping hidden folders, target and node_modules) in the canonical layout, printing `formatted PATH` for each one that changed; `-` reads stdin and writes stdout. --check writes nothing, prints each file that would change and exits 1 if any would, with `N file(s) would be reformatted; run `stoic fmt` on them` on stderr. A file with syntax errors is never touched: its diagnostics are printed, exit 1. A file whose first line ends in \\r\\n (a Windows checkout) is formatted as if its lines ended in \\n, and written with \\r\\n: formatting never changes a file's line endings."
+    #input"a spec"(^"formatting it, then formatting the output again", "accepted: both runs exit 0 and the second prints exactly what it was given", +=>="{ exits: [0, 0], lines_changed_by_second: 0 }", +"<a @go />", +"<b>\n  <c />\n</b>")
+    #paths"files and folders"
+  />
+  <command:init
+    @run="stoic init [DIR] [--force]: write spec.stoic, .gitattributes, CODEOWNERS.stoic.example and .github/workflows/stoic-verify.yml into DIR (default the current folder), creating folders as needed; print `created    PATH`, `overwrote  PATH` or `skipped    PATH (it already exists; --force overwrites it)` for each, then the next steps. Existing files are skipped unless --force."
+    #dir"DIR"
+  />
+  <command:guide
+    @run="stoic guide: print the guide to writing a spec, the repository's docs/WRITING.md, exactly. stoic guide --skill prints the agent skill instead (skill.stoic)."
+  />
+  <command:help
+    @run="stoic --help, stoic -h or stoic help: print the usage on stdout, exit 0. stoic help COMMAND, or --help or -h after COMMAND: print just that command's help on stdout, exit 0: its synopsis (the first line, starting 'stoic COMMAND'), what it does, and its options. stoic help with anything but one command name is a usage error."
+    #word"what follows stoic help"
+  />
+  <command:usage
+    @run="any command given bad arguments (an unknown option, an option without its value, a missing PATH or RESULTS, too many inputs, contradicting options): print 'error: WHAT', a blank line and that command's help (what stoic COMMAND --help prints; the usage for stoic [PATH...] and stoic help) on stderr, exit 2. Exit 1 means errors in the input (or a failed verify) and 0 success."
+    #args"the arguments"
+  />
+  <command:options
+    @run="every command takes only its own options, the ones its help lists, and -h or --help: one it doesn't take (another command's) is a usage error, 'error: NAME doesn't take OPTION; it takes A, B', with the command named as its synopsis names it (stoic [PATH...] when compiling) and every option it takes in its help's order, or 'it takes no options'. Nothing runs, so nothing is written. guide and lsp take no arguments either."
+    #args"the arguments"
+  />
+  <command:formats
+    @run="--format (or -f, or --format=V) takes prose, spec or json when compiling, and prose or json for tests and brief, prose being what they print without it: tests' list, brief's Markdown. A format the command doesn't print is a usage error, 'error: NAME doesn't take --format V; it takes --format prose or json', and a value that's no format at all is 'error: unknown format `V` (expected …)', listing what the command takes."
+    #args"the arguments"
+  />
+  <command:check
+    @run="stoic check PATH... [--lock LOCK]: in one call, everything to check before relocking. It compiles every file given and every .stoic file under each folder given (their diagnostics on stderr), checks each is formatted as stoic fmt would write it, and compares them with LOCK (default stoic.lock) as stoic verify /dev/null --no-against does, without a line per locked test. stdout has the ERROR, DRIFT, VALUE and WARNING lines verify would print, then `FORMAT   PATH: not formatted (stoic fmt PATH)` per file that would change, then one summary line, `checked N file(s): ` followed by `they compile, are formatted and match LOCK` (exit 0) or by what's wrong, joined by `, `: `K don't compile` (`1 doesn't compile`), `F not formatted`, `E error(s)`, `C change(s) since LOCK` with verify's `(tests: …)` breakdown, or `LOCK doesn't exist yet (stoic lock writes it)`, exit 1. With changes and every file compiling, it ends `; review them, then relock: COMMAND`, COMMAND the stoic lock command that covers what the lock covers."
+    #paths"files and folders"
+    #lock_path"LOCK"
+  />
+  <command:version
+    @run="stoic --version or stoic -V: print `stoic VERSION` on stdout, VERSION being the version in the repository's Cargo.toml, exit 0."
+  />
+  <command:no_against
+    @run="stoic verify RESULTS... --no-against: check against the working copy's lock, exactly as without --against; it says so explicitly, as in `stoic verify /dev/null --no-against`, which docs/WRITING.md has writers run before relocking. --against REF with --no-against, for verify or brief, is a usage error: 'error: --against and --no-against contradict each other'."
+  />
+</tool>
+
+<test:cli_fmt_spacing=fmt
+  #input="<a @~+click = \"x\" #y( >= 3 ) =>! \"z\" />"
+  @run="-"
+  =>"stdout is exactly the line '<a @~+click=\"x\" #y(>=3) =>!\"z\" />'"
+  =>"exit 0"
+  =>stdout="['<a @~+click=\"x\" #y(>=3) =>!\"z\" />']"
+/>
+<test:cli_fmt_quotes=fmt
+  #input="<a #n=\"007\" #m='x' #k=\"word\" #j=word #s=\"q\\\"uote\" #t=\"back\\\\slash\" />"
+  @run="-"
+  =>"stdout is exactly the line '<a #n=\"007\" #m=\"x\" #k=\"word\" #j=word #s=\"q\\\"uote\" #t=\"back\\\\slash\" />': single quotes become double, quoted and bare values stay as written"
+  =>"exit 0"
+  =>stdout="['<a #n=\"007\" #m=\"x\" #k=\"word\" #j=word #s=\"q\\\\\"uote\" #t=\"back\\\\\\\\slash\" />']"
+/>
+<test:cli_fmt_long_tag=fmt
+  #input="<a @click=\"this is a long handler text that goes on and on\" #field(>=1, <=2000000) @other=\"and more text here\" />"
+  @run="-"
+  =>"stdout is exactly the lines '<a', '  @click=\"this is a long handler text that goes on and on\"', '  #field(>=1, <=2000000)', '  @other=\"and more text here\"' and '/>'"
+  =>"the attributes keep their order"
+  =>stdout="['<a', '  @click=\"this is a long handler text that goes on and on\"', '  #field(>=1, <=2000000)', '  @other=\"and more text here\"', '/>']"
+/>
+<test:cli_fmt_elements=fmt
+  #input="<a></a><b>, a line break, <c #x(>=1,<=2) />, then nothing more"
+  @run="-"
+  =>"stdout is exactly the lines '<a />', '<b>', '  <c #x(>=1, <=2) />' and '</b>': empty elements self-close, one element per line, children indented two spaces, an element left open closed"
+  =>stdout="['<a />', '<b>', '  <c #x(>=1, <=2) />', '</b>']"
+/>
+<test:cli_fmt_tag_markers=fmt
+  #input="<row\"zebra\"*:line /> on one line, then <form!:pay\"x\" />"
+  @run="-"
+  =>"stdout is exactly the lines '<row*:line\"zebra\" />' and '<form!:pay\"x\" />'"
+  =>stdout="['<row*:line\"zebra\" />', '<form!:pay\"x\" />']"
+/>
+<test:cli_fmt_comments=fmt
+  #input="<!-- own line -->, then <a /> <!-- trailing -->, then <b, a line break, <!-- inside -->, a line break, @go />, then <c, a line break, <!-- in name -->:n />"
+  @run="-"
+  =>"stdout is exactly the lines '<!-- own line -->', '<a /> <!-- trailing -->', '<b', '  <!-- inside -->', '  @go', '/>', '<!-- in name -->' and '<c:n />'"
+  =>stdout="['<!-- own line -->', '<a /> <!-- trailing -->', '<b', '  <!-- inside -->', '  @go', '/>', '<!-- in name -->', '<c:n />']"
+/>
+<test:cli_fmt_mid_line_comment=fmt
+  #input="<a /> <!-- about a --> <b />, a line break, <!-- y --> <c />, a line break, then <d /> <!--! for e --> <e:n />"
+  @run="-"
+  =>"stdout is exactly the lines '<a /> <!-- about a -->', '<b />', '<!-- y -->', '<c />', '<d /> <!--! for e -->' and '<e:n />': a comment after something on its line stays at the end of that line, and what followed it starts the next line"
+  =>"the kept comment still belongs to e: input and output compile to the same spec, with 'note: for e' under e"
+  =>stdout="['<a /> <!-- about a -->', '<b />', '<!-- y -->', '<c />', '<d /> <!--! for e -->', '<e:n />']"
+  =>e="['- e `n`', '  - note: for e']"
+/>
+<test:cli_fmt_blank_lines=fmt
+  #input="<a />, four line breaks, <b />, three line breaks"
+  @run="-"
+  =>"stdout is exactly '<a />', a newline, a newline, '<b />' and one newline"
+  =>stdout="'<a />\\n\\n<b />\\n'"
+/>
+<test:cli_fmt_keeps_meaning=fmt
+  ^"every .stoic file in the repository's tests/fixtures, each copied with the files it uses"
+  @run="each file, in place"
+  =>"each formats with exit 0, and formatting it again changes nothing"
+  =>"each compiles to the same prose, spec and json before and after"
+  =>unstable="[]"
+  =>meaning_changed="[]"
+/>
+<test:cli_fmt_files=fmt
+  ^"a temp project with messy a.stoic holding <a   @go/>, tidy b.stoic holding <a @go /> and a newline, and messy copies at .hidden/c.stoic, target/d.stoic and node_modules/e.stoic"
+  @run="."
+  =>"stdout is exactly the line 'formatted ./a.stoic'"
+  =>"a.stoic then holds '<a @go />' and a newline"
+  =>!"any file but a.stoic changes"
+  =>"exit 0"
+  =>stdout="['formatted ./a.stoic']"
+  =>changed="['a.stoic']"
+  =>a="'<a @go />\\n'"
+/>
+<test:cli_fmt_check=fmt
+  ^"a temp project with messy a.stoic holding <a   @go/> and tidy b.stoic holding <a @go /> and a newline"
+  @run="--check a.stoic b.stoic, then --check b.stoic"
+  =>"the first prints exactly 'a.stoic' on stdout and '1 file(s) would be reformatted; run `stoic fmt` on them' on stderr, exit 1"
+  =>"the second prints nothing, exit 0"
+  =>!"any file changes"
+  =>first="{ exit: 1, stdout: ['a.stoic'], stderr: ['1 file(s) would be reformatted; run `stoic fmt` on them'] }"
+  =>second="{ exit: 0, stdout: [], stderr: [] }"
+  =>a="'<a   @go/>'"
+/>
+<test:cli_fmt_line_endings"a Windows checkout, where git writes each line ending as \\r\\n, must read as formatted, and formatting it must keep its line endings"=fmt
+  ^"a temp project with tidy a.stoic holding <b>, <c /> indented two spaces and </b>, and messy m.stoic holding <a   @go/> and <b />, every line of both ending in \\r\\n"
+  @run="--check a.stoic, then m.stoic"
+  =>"the first prints nothing, exit 0"
+  =>"m.stoic then holds '<a @go />' and '<b />', each line ending in \\r\\n"
+  =>check="{ exit: 0, stdout: [], stderr: [] }"
+  =>m="'<a @go />\\u000d\\n<b />\\u000d\\n'"
+/>
+<test:cli_fmt_syntax_error=fmt
+  ^"a temp project with a.stoic holding <a></b>"
+  @run="a.stoic, then - with that text"
+  =>"stderr has 'error: mismatched closing tag: expected `</a>`, found `</b>`' and, for the file, 'error: a.stoic has syntax errors; left unchanged'"
+  =>"exit 1 both times"
+  =>!"a.stoic changes"
+  =>file_errors="['error: mismatched closing tag: expected `</a>`, found `</b>`', 'error: a.stoic has syntax errors; left unchanged']"
+  =>a="'<a></b>'"
+  =>stdin_errors="['error: mismatched closing tag: expected `</a>`, found `</b>`']"
+  =>exits="[1, 1]"
+/>
+<test:cli_fmt_conflict_markers=fmt
+  ^"a temp project with a.stoic holding <a:x @go />, then <<<<<<< HEAD, <b:y />, =======, <b:y @z /> and >>>>>>> other, one per line"
+  @run="a.stoic"
+  =>"stderr has 'error: unresolved git conflict (lines 2–6): resolve it, then relock'"
+  =>"exit 1"
+  =>!"a.stoic changes"
+  =>errors="['error: unresolved git conflict (lines 2–6): resolve it, then relock', 'error: a.stoic has syntax errors; left unchanged']"
+  =>exit="1"
+  =>unchanged="true"
+/>
+
+<test:cli_init=init
+  ^"a temp project"
+  #dir="proj"
+  @run="proj"
+  =>"stdout starts with the lines 'created    proj/spec.stoic', 'created    proj/.gitattributes', 'created    proj/CODEOWNERS.stoic.example' and 'created    proj/.github/workflows/stoic-verify.yml', then '', 'Next steps:' and '  cd proj'"
+  =>"the next steps mention 'stoic spec.stoic', 'stoic lock .' and 'stoic verify results.txt --run \"<your test command>\" --strict', the gate CI runs, and 'stoic gate --install all', which writes the agent tools' hooks and the agent skill"
+  =>"exit 0"
+  =>first_lines="['created    proj/spec.stoic', 'created    proj/.gitattributes', 'created    proj/CODEOWNERS.stoic.example', 'created    proj/.github/workflows/stoic-verify.yml', '', 'Next steps:', '  cd proj']"
+  =>exit="0"
+/>
+<test:cli_init_files=init
+  ^"a temp project"
+  @run="nothing: the current folder"
+  =>".gitattributes has the line 'stoic.lock merge=binary'"
+  =>"CODEOWNERS.stoic.example's non-comment lines name *.stoic, stoic.lock, stoic.segments, stoic.code, stoic.refactor and .github/workflows/stoic-verify.yml: stoic.segments says who owns what, stoic.code what the gate holds back and coverage measures, and stoic.refactor lets code change without a spec change, so a change to any needs a review like the lock's"
+  =>".github/workflows/stoic-verify.yml is byte for byte the repository's editors/ci/stoic-verify.yml"
+  =>"spec.stoic compiles with nothing on stderr, and stoic lock . then locks its tests, exit 0 (below, N is how many stoic tests spec.stoic lists)"
+  =>"the output has no 'cd' step"
+  =>gitattributes="['stoic.lock merge=binary']"
+  =>owned="['*.stoic', 'stoic.lock', 'stoic.segments', 'stoic.code', 'stoic.refactor', '.github/workflows/stoic-verify.yml']"
+  =>lock="locked N tests from 1 file(s) into stoic.lock"
+/>
+<test:cli_init_installs_from_the_repository"the workflow init writes installs stoic from its public repository, not from a placeholder"=init
+  ^"a temp project"
+  @run="nothing: the current folder"
+  =>"the run: line of .github/workflows/stoic-verify.yml's 'Install stoic' step installs with cargo from the repository's URL, and the file has no '<' placeholder"
+  =>install="cargo install --locked --git https://github.com/stoic-lang/stoic stoic"
+/>
+<test:cli_init_skips_existing=init
+  ^"a temp project where stoic init has run, and spec.stoic then emptied"
+  @run="nothing, then --force"
+  =>"without --force every line reads 'skipped    PATH (it already exists; --force overwrites it)' and spec.stoic stays empty"
+  =>"with --force every line reads 'overwrote  PATH' and spec.stoic holds the example again"
+  =>without_force="['skipped    spec.stoic (it already exists; --force overwrites it)', 'skipped    .gitattributes (it already exists; --force overwrites it)', 'skipped    CODEOWNERS.stoic.example (it already exists; --force overwrites it)', 'skipped    .github/workflows/stoic-verify.yml (it already exists; --force overwrites it)']"
+  =>with_force="['overwrote  spec.stoic', 'overwrote  .gitattributes', 'overwrote  CODEOWNERS.stoic.example', 'overwrote  .github/workflows/stoic-verify.yml']"
+/>
+<test:cli_init_example_verifies=init
+  ^"a temp project where stoic init has run, then stoic lock ., then stoic harness --lang sh --out stoic-results.sh"
+  @run="a sh script that sources stoic-results.sh and reports, with observe_text, 'account created' for each accepted example of spec.stoic, its field's message for each rejected one ('invalid username', 'invalid email' or 'password too short'), and 'ada' as ada_signs_up's account; then stoic verify results.txt --strict"
+  =>"the example's checked values are quoted text, so a string a reporter writes matches them, as it would from any implementation of the example"
+  =>!"a WRONG line saying the expected value isn't a Stoic value"
+  =>verdict="verified: 9/9 locked tests passed (9 checked, 0 asserted only, 0 examples)"
+/>
+<test:cli_guide=guide
+  @run="nothing"
+  =>"stdout is byte for byte the repository's docs/WRITING.md"
+  =>"exit 0"
+  =>first_line="# Writing a Stoic spec"
+  =>exit="0"
+/>
+<test:cli_guide_reference=guide
+  @run="help guide, then guide"
+  =>"the help and the guide both point to docs/REFERENCE.md for the whole language, and neither says the README has it"
+  =>help="docs/REFERENCE.md"
+  =>guide="docs/REFERENCE.md"
+/>
+<test:cli_help_usage=help
+  @run="--help, -h and help"
+  =>"each prints the same usage on stdout, starting with the line 'stoic: compile specs to natural language, and lock and verify the tests they define', exit 0"
+  =>"the usage names every command (tests, lock, verify, check, gate, segments, claim, release, review, merge-lock, brief, harness, fmt, init, guide, lsp and help) and every option: --format, --lock, --run, --force-unlock, --strict, --against, --no-against, --watch, --per-test, --check, --install, --role, --lang, --out, --force, --stdio, --as, --ttl, --take-over, --approve, --reject, --accept-observed, --results, --staged, --hook, --refactor, --skill, --help and --version"
+  =>first_line="stoic: compile specs to natural language, and lock and verify the tests they define"
+  =>exits="[0, 0, 0]"
+/>
+<test:cli_help_command=help
+  @run="for each command C of tests, lock, verify, check, gate, segments, claim, release, review, merge-lock, brief, harness, fmt, init, guide, lsp and help: help C, C --help and C -h"
+  =>"the three print the same text on stdout, exit 0, and it isn't the usage: its first line starts 'stoic C', and it has a line 'OPTIONS:'"
+  =>"it names --help and exactly the options C takes, no other (verify's closing LCOV section, which quotes test runners' own options, left out): tests --format; lock --lock, --force-unlock, --per-test and --as; verify --run, --lock, --strict, --against, --no-against, --coverage, --watch, --per-test and --as; check --lock; gate --lock, --against, --results, --staged, --hook, --refactor, --install, --force and --format; segments --lock; claim --lock, --as, --ttl and --take-over; release --lock and --as; review --lock, --as, --approve, --reject and --accept-observed; merge-lock --check, --install and --lock; brief --format, --lock, --against, --no-against, --role and --as; harness --lang and --out; fmt --check; init --force; lsp --stdio; guide --skill; help none"
+  =>named="{ tests: ['--format', '--help'], lock: ['--as', '--force-unlock', '--help', '--lock', '--per-test'], verify: ['--against', '--as', '--coverage', '--help', '--lock', '--no-against', '--per-test', '--run', '--strict', '--watch'], brief: ['--against', '--as', '--format', '--help', '--lock', '--no-against', '--role'], check: ['--help', '--lock'], gate: ['--against', '--force', '--format', '--help', '--hook', '--install', '--lock', '--refactor', '--results', '--staged'], segments: ['--help', '--lock'], claim: ['--as', '--help', '--lock', '--take-over', '--ttl'], release: ['--as', '--help', '--lock'], review: ['--accept-observed', '--approve', '--as', '--help', '--lock', '--reject'], 'merge-lock': ['--check', '--help', '--install', '--lock'], harness: ['--help', '--lang', '--out'], fmt: ['--check', '--help'], init: ['--force', '--help'], guide: ['--help', '--skill'], lsp: ['--help', '--stdio'], help: ['--help'] }"
+/>
+<test:cli_help_option_texts"what the help says of an option is what it does now"=help
+  @run="help lock, help verify and --help"
+  =>"stoic help lock says of --force-unlock what the usage says of it after 'lock: ', as lock.stoic's guard does it: no pid is checked, a guard another host wrote goes once it's over 10 minutes old, and where the filesystem refuses file locks the file alone guards"
+  =>"stoic help verify says of --strict what the usage says of it after 'verify: ', as verify does it: also what verify can't enforce fails, and specs the lock's roots hold that it lacks"
+  =>force_unlock="remove a guard (LOCK.lock) another host wrote once it's over 10 minutes old, and where the filesystem refuses file locks, guard with the file alone (a guard a run holds is never removed)"
+  =>strict="also fail on reported tests that aren't in the lock, on what verify can't enforce in a locked file (a test that checks no value, examples that report no verdict, a rule no example tests), on specs under the lock's roots that it lacks or another lock locks, and on UNSPECIFIED lines (--coverage)"
+/>
+<test:cli_help_unknown=help
+  #word="nope"
+  @run="help nope, then help lock fmt"
+  =>"stderr starts, in turn, 'error: unknown command `nope`; the commands are tests, lock, verify, check, gate, segments, claim, release, review, merge-lock, brief, harness, fmt, init, guide, lsp and help' and 'error: stoic help takes at most one command'"
+  =>"exit 2 each time"
+  =>!"anything on stdout"
+  =>errors="['error: unknown command `nope`; the commands are tests, lock, verify, check, gate, segments, claim, release, review, merge-lock, brief, harness, fmt, init, guide, lsp and help', 'error: stoic help takes at most one command']"
+  =>exits="[2, 2]"
+/>
+<test:cli_unknown_option=usage
+  #args="tests a.stoic --nope"
+  @run="tests a.stoic --nope, then --nope, then help nope"
+  =>"stderr is, in turn, 'error: unknown option `--nope`', '' and the help stoic tests --help prints; 'error: unknown option `--nope`', '' and the usage; and 'error: unknown command `nope`; …', '' and the usage"
+  =>"exit 2 each time"
+  =>!"anything on stdout"
+  =>help_first_lines="['stoic tests PATH... [--format prose|json]', 'stoic: compile specs to natural language, and lock and verify the tests they define', 'stoic: compile specs to natural language, and lock and verify the tests they define']"
+  =>errors="['error: unknown option `--nope`', 'error: unknown option `--nope`', 'error: unknown command `nope`; the commands are tests, lock, verify, check, gate, segments, claim, release, review, merge-lock, brief, harness, fmt, init, guide, lsp and help']"
+  =>exits="[2, 2, 2]"
+/>
+<test:cli_mistyped_command=usage
+  ^"a temp project holding a.stoic with F"
+  @run="lokc a.stoic, then verfy results.txt, then nope a.stoic"
+  =>"a first word that isn't a command, an existing file or folder, or an option, and has no . or / in it, is a mistyped command: nothing is compiled or read, and stderr is 'error: unknown command `W`', then '; did you mean `stoic C`?' for the command C nearest W when it is within two letters' edits, else '; the commands are …' as stoic help W says, then a blank line and the usage"
+  =>"exit 2 each time"
+  =>!"anything on stdout"
+  =>errors="['error: unknown command `lokc`; did you mean `stoic lock`?', 'error: unknown command `verfy`; did you mean `stoic verify`?', 'error: unknown command `nope`; the commands are tests, lock, verify, check, gate, segments, claim, release, review, merge-lock, brief, harness, fmt, init, guide, lsp and help']"
+  =>exits="[2, 2, 2]"
+/>
+<test:cli_missing_value=usage
+  @run="each of: verify r.txt --run; verify r.txt --against; verify r.txt --lock; --format; - --format yaml"
+  =>"stderr starts, in turn, 'error: --run needs a command, like --run \"npm test\"', 'error: --against needs a git ref', 'error: --lock needs a path', 'error: --format needs a value' and 'error: unknown format `yaml` (expected prose, spec or json)'"
+  =>"exit 2 each time"
+  =>errors="['error: --run needs a command, like --run \"npm test\"', 'error: --against needs a git ref', 'error: --lock needs a path', 'error: --format needs a value', 'error: unknown format `yaml` (expected prose, spec or json)']"
+  =>exits="[2, 2, 2, 2, 2]"
+/>
+<test:cli_missing_inputs=usage
+  @run="each of: tests; lock; verify; check; brief; fmt; init a b; - a.stoic; fmt - a.stoic"
+  =>"stderr starts, in turn, 'error: stoic tests needs at least one .stoic file or folder', 'error: stoic lock needs at least one .stoic file or folder', 'error: stoic verify needs at least one results file', 'error: stoic check needs at least one .stoic file or folder', 'error: stoic brief needs at least one .stoic file or folder', 'error: stoic fmt needs at least one .stoic file or folder, or `-` for stdin', 'error: stoic init takes at most one folder', 'error: `stoic -` compiles stdin alone; give files separately' and 'error: `stoic fmt -` formats stdin alone; give files separately'"
+  =>"exit 2 each time"
+  =>errors="['error: stoic tests needs at least one .stoic file or folder', 'error: stoic lock needs at least one .stoic file or folder', 'error: stoic verify needs at least one results file', 'error: stoic check needs at least one .stoic file or folder', 'error: stoic brief needs at least one .stoic file or folder', 'error: stoic fmt needs at least one .stoic file or folder, or `-` for stdin', 'error: stoic init takes at most one folder', 'error: `stoic -` compiles stdin alone; give files separately', 'error: `stoic fmt -` formats stdin alone; give files separately']"
+  =>exits="[2, 2, 2, 2, 2, 2, 2, 2, 2]"
+/>
+<test:cli_errors_exit_one=usage
+  ^"a temp project with bad.stoic holding <a></b>"
+  @run="each of: bad.stoic; tests bad.stoic; lock bad.stoic; brief bad.stoic; fmt bad.stoic; nothing.stoic; tests empty-folder"
+  =>"exit 1 each time, with an 'error:' line on stderr"
+  =>errors="['error: mismatched closing tag: expected `</a>`, found `</b>`', 'error: mismatched closing tag: expected `</a>`, found `</b>`', 'error: mismatched closing tag: expected `</a>`, found `</b>`', 'error: mismatched closing tag: expected `</a>`, found `</b>`', 'error: mismatched closing tag: expected `</a>`, found `</b>`', 'error: reading nothing.stoic: No such file or directory (os error 2)', 'error: no .stoic files in empty-folder']"
+  =>exits="[1, 1, 1, 1, 1, 1, 1]"
+/>
+
+<test:cli_option_not_taken=options
+  ^"a temp project with messy a.stoic holding <a   @go/>"
+  #args="lock a.stoic --strict"
+  @run="each of: lock a.stoic --strict; fmt a.stoic --force; tests a.stoic --check; a.stoic --lock x; init --check; guide --watch"
+  =>"stderr starts, in turn, 'error: stoic lock doesn't take --strict; it takes --lock, --force-unlock, --per-test, --as', 'error: stoic fmt doesn't take --force; it takes --check', 'error: stoic tests doesn't take --check; it takes --format', 'error: stoic [PATH...] doesn't take --lock; it takes --format', 'error: stoic init doesn't take --check; it takes --force' and 'error: stoic guide doesn't take --watch; it takes --skill', then a blank line and that command's help"
+  =>"exit 2 each time, with nothing on stdout"
+  =>!"any file is written or changed: no stoic.lock, no spec.stoic, a.stoic as it was"
+  =>errors="['error: stoic lock doesn\\'t take --strict; it takes --lock, --force-unlock, --per-test, --as', 'error: stoic fmt doesn\\'t take --force; it takes --check', 'error: stoic tests doesn\\'t take --check; it takes --format', 'error: stoic [PATH...] doesn\\'t take --lock; it takes --format', 'error: stoic init doesn\\'t take --check; it takes --force', 'error: stoic guide doesn\\'t take --watch; it takes --skill']"
+  =>exits="[2, 2, 2, 2, 2, 2]"
+  =>files="['a.stoic']"
+  =>a="'<a   @go/>'"
+/>
+<test:cli_format_per_command=formats
+  ^"a temp project with a.stoic holding <form:f #u(>=3, +\"ada\") @go />"
+  #args="tests a.stoic --format spec"
+  @run="each of: tests a.stoic --format spec; brief a.stoic -f spec; tests a.stoic --format=yaml; brief a.stoic --format yaml"
+  =>"stderr starts, in turn, 'error: stoic tests doesn't take --format spec; it takes --format prose or json', 'error: stoic brief doesn't take --format spec; it takes --format prose or json', 'error: unknown format `yaml` (expected prose or json)' and the same again"
+  =>"exit 2 each time, with nothing on stdout"
+  =>errors="['error: stoic tests doesn\\'t take --format spec; it takes --format prose or json', 'error: stoic brief doesn\\'t take --format spec; it takes --format prose or json', 'error: unknown format `yaml` (expected prose or json)', 'error: unknown format `yaml` (expected prose or json)']"
+  =>exits="[2, 2, 2, 2]"
+/>
+<test:cli_format_prose=formats
+  ^"a temp project with a.stoic holding <form:f #u(>=3, +\"ada\") @go />"
+  @run="tests a.stoic and brief a.stoic, each with nothing, --format prose and -f json"
+  =>"--format prose prints exactly what nothing does, exit 0"
+  =>"-f json prints JSON: an array from tests, an object from brief, exit 0"
+  =>json_kinds="['array', 'object']"
+  =>prose_differs_for="[]"
+  =>exits="[0, 0, 0, 0, 0, 0]"
+/>
+<test:cli_verify_no_against=no_against
+  ^"a git project (a temp project made a git repository) with a.stoic holding <form:f #u(>=3, +\"ada\") @go />, locked with stoic lock a.stoic and committed, and results.txt holding pass f_u_accepts_ada"
+  @run="verify results.txt --no-against, and verify results.txt"
+  =>"the two print exactly the same, ending 'verified: 1/1 locked tests passed (0 checked, 0 asserted only, 1 example; 1 rule untested)', exit 0"
+  ^"then a.stoic gains the example +\"bob\", stoic lock a.stoic runs again (not committed), and results.txt also reports pass f_u_accepts_bob"
+  =>"verify results.txt --no-against and verify results.txt both print 'verified: 2/2 locked tests passed (0 checked, 0 asserted only, 2 examples; 1 rule untested)', exit 0: the working copy's lock, not HEAD's"
+  =>"verify results.txt --against HEAD is NOT verified, exit 1"
+  =>committed="verified: 1/1 locked tests passed (0 checked, 0 asserted only, 1 example; 1 rule untested)"
+  =>relocked="['verified: 2/2 locked tests passed (0 checked, 0 asserted only, 2 examples; 1 rule untested)', 'verified: 2/2 locked tests passed (0 checked, 0 asserted only, 2 examples; 1 rule untested)']"
+  =>against_head="NOT verified: 1/1 locked tests passed (0 checked, 0 asserted only, 1 example; 1 rule untested), 3 change(s) since the lock (tests: 0 changed, 0 only through their target, 1 added, 0 removed)"
+  =>against_head_exit="1"
+/>
+<test:cli_against_and_no_against=no_against
+  ^"a temp project"
+  @run="verify results.txt --against HEAD --no-against, then brief a.stoic --no-against --against HEAD"
+  =>"stderr starts 'error: --against and --no-against contradict each other' both times"
+  =>"exit 2 both times, with nothing on stdout"
+  =>errors="['error: --against and --no-against contradict each other', 'error: --against and --no-against contradict each other']"
+  =>exits="[2, 2]"
+/>
+<test:cli_options_table=options
+  @run="each option, with a value where it needs one (--format once with each of prose, spec and json, --lock L, --run CMD, --against REF, --coverage C, --role owner, --lang sh, --out O, --as agent-a, --ttl 2h, --accept-observed ID, --results R, --hook claude-code, --refactor why), given alone to each command and to stoic [PATH...], with arguments that otherwise fail with a different usage error before anything runs (no PATH or SEGMENT; - with a file; --staged with --refactor why for gate; two folders; an argument to guide, lsp, harness or segments; a spec given to review)"
+  =>"an option the command takes reaches that other error; one it doesn't is refused, naming in its 'it takes …' exactly the options the command takes; exit 2 both ways, and nothing else ever happens"
+  =>"each command's help names exactly --help and the options it takes"
+  =>compile="--format prose|spec|json"
+  =>tests="--format prose|json"
+  =>lock="--lock --force-unlock --per-test --as"
+  =>verify="--lock --run --strict --against --no-against --coverage --watch --per-test --as"
+  =>check="--lock"
+  =>gate="--format prose|json --lock --against --install --force --results --staged --hook --refactor"
+  =>segments="--lock"
+  =>claim="--lock --as --ttl --take-over"
+  =>release="--lock --as"
+  =>review="--lock --as --approve --reject --accept-observed"
+  =>brief="--format prose|json --lock --against --no-against --role --as"
+  =>harness="--lang --out"
+  =>fmt="--check"
+  =>init="--force"
+  =>guide="--skill"
+  =>lsp="--stdio"
+  =>help="none"
+/>
+<test:cli_lsp_stdio"editors' LSP clients pass --stdio by convention; it's the only transport, so it's accepted and changes nothing"=options
+  #args="lsp --stdio"
+  @run="lsp --stdio with stdin closed at once"
+  =>"exit 0, as plain lsp exits when its input ends"
+  =>!"a usage error on stderr"
+  =>run="{ exit: 0, stdout: '', stderr: '' }"
+/>
+<test:cli_no_arguments=options
+  #args="guide x"
+  @run="guide x, then lsp x"
+  =>"stderr starts, in turn, 'error: stoic guide takes no arguments' and 'error: stoic lsp takes no arguments'"
+  =>"exit 2 each time"
+  =>!"anything on stdout"
+  =>errors="['error: stoic guide takes no arguments', 'error: stoic lsp takes no arguments']"
+  =>exits="[2, 2]"
+/>
+
+<test:cli_compile_several"agents run stoic spec/*.stoic; it compiles each file instead of refusing"=syntax.compile
+  ^"a temp project with a.stoic holding <a:x @go /> and b.stoic holding <b:y @go />"
+  @run="a.stoic b.stoic, then the same after b.stoic becomes <b></c>"
+  =>"first: stdout is '==> a.stoic <==', exactly what stoic a.stoic prints, a blank line, '==> b.stoic <==' and exactly what stoic b.stoic prints, exit 0"
+  =>"then: stdout is '==> a.stoic <==' and a.stoic's prose alone, b.stoic's error is on stderr, exit 1"
+  =>first="['==> a.stoic <==', 'An a `x` that handles go.', '', '==> b.stoic <==', 'A b `y` that handles go.']"
+  =>then="['==> a.stoic <==', 'An a `x` that handles go.']"
+  =>exits="[0, 1]"
+/>
+<test:cli_compile_folder=syntax.compile
+  ^"a temp project with spec/b.stoic holding <b:y @go /> and spec/a/c.stoic holding <c:z @go />"
+  @run="spec, then spec --format json"
+  =>"the headers are, in order, '==> spec/a/c.stoic <==' and '==> spec/b.stoic <=='"
+  =>"json: stdout is one array, [{ file: spec/a/c.stoic, spec: what stoic spec/a/c.stoic --format json prints }, { file: spec/b.stoic, … }], exit 0"
+  =>headers="['==> spec/a/c.stoic <==', '==> spec/b.stoic <==']"
+  =>json_files="['spec/a/c.stoic', 'spec/b.stoic']"
+/>
+<test:cli_version"agents try stoic --version first"=version
+  @run="--version, then -V"
+  =>"both print the same one line, 'stoic ' and the version in the repository's Cargo.toml (written VERSION in what they print, below), exit 0"
+  =>stdout="['stoic VERSION\\n', 'stoic VERSION\\n']"
+  =>exits="[0, 0]"
+/>
+<test:cli_check_clean=check
+  ^"a temp project with a.stoic holding F, locked with stoic lock a.stoic"
+  @run="a.stoic"
+  =>"stdout is the summary alone, exit 0"
+  =>summary="checked 1 file(s): they compile, are formatted and match stoic.lock"
+/>
+<test:cli_check_drift"what stoic verify /dev/null --no-against shows, without a MISSING line per locked test"=check
+  ^"a temp project with a.stoic holding F, locked with stoic lock a.stoic, then t1's =>\"done\" changed to =>\"done!\""
+  @run="a.stoic"
+  =>"stdout is exactly 'DRIFT    a.stoic: the spec changed since it was locked', 'DRIFT    test `t1` changed since it was locked' and the summary, exit 1"
+  =>summary="checked 1 file(s): 2 change(s) since stoic.lock (tests: 1 changed, 0 only through their target, 0 added, 0 removed); review them, then relock: stoic lock a.stoic"
+/>
+<test:cli_check_compile_and_format=check
+  ^"a temp project with a.stoic holding <a   @go/>, b.stoic holding <a></b>, and no lock"
+  #paths="."
+  @run="."
+  =>"stderr has b.stoic's error, 'error: mismatched closing tag: expected `</a>`, found `</b>`'"
+  =>format="FORMAT   ./a.stoic: not formatted (stoic fmt ./a.stoic)"
+  =>summary="checked 2 file(s): 1 doesn't compile, 1 not formatted, stoic.lock doesn't exist yet (stoic lock writes it)"
+  =>"exit 1"
+/>

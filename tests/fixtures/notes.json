@@ -1,0 +1,138 @@
+{
+  "elements": [
+    {
+      "tag": "button",
+      "note": "pill shaped, brand color",
+      "events": [
+        {
+          "name": "click",
+          "handler": "save draft",
+          "animation": "fast",
+          "note": "debounce 300ms"
+        }
+      ]
+    },
+    {
+      "tag": "form",
+      "binding": "account",
+      "fields": [
+        {
+          "name": "email",
+          "note": "company domain only",
+          "own": {
+            "rules": [
+              {
+                "kind": "matches",
+                "value": "email"
+              }
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "matches",
+                "value": "email"
+              }
+            ]
+          }
+        },
+        {
+          "name": "password",
+          "note": "show a strength meter",
+          "own": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 12
+              },
+              {
+                "kind": "not_contains",
+                "value": " "
+              }
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 12
+              },
+              {
+                "kind": "not_contains",
+                "value": " "
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "tag": "table",
+      "binding": "orders",
+      "fields": [
+        {
+          "name": "created",
+          "own": {
+            "capabilities": [
+              "sort",
+              "filter"
+            ],
+            "notes": {
+              "sort": "newest first"
+            }
+          },
+          "resolved": {
+            "capabilities": [
+              "sort",
+              "filter"
+            ],
+            "notes": {
+              "sort": "newest first"
+            }
+          }
+        },
+        {
+          "name": "more",
+          "own": {
+            "actions": [
+              "refund",
+              "view"
+            ],
+            "notes": {
+              "refund": "needs manager approval"
+            }
+          },
+          "resolved": {
+            "actions": [
+              "refund",
+              "view"
+            ],
+            "notes": {
+              "refund": "needs manager approval"
+            }
+          }
+        }
+      ],
+      "children": [
+        {
+          "tag": "row",
+          "note": "zebra stripes",
+          "repeated": true,
+          "events": [
+            {
+              "name": "hover",
+              "animation": "normal",
+              "note": "subtle lift"
+            },
+            {
+              "name": "click",
+              "handler": "open order"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

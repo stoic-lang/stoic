@@ -1,0 +1,148 @@
+{
+  "elements": [
+    {
+      "tag": "module",
+      "comments": [
+        "Every method returns { ok: true, … } or exactly { ok: false, error }."
+      ],
+      "strictness": "strict",
+      "name": "cart",
+      "fields": [
+        {
+          "name": "file",
+          "strictness": "strict",
+          "own": {
+            "value": "cart.mjs"
+          },
+          "resolved": {
+            "value": "cart.mjs"
+          }
+        },
+        {
+          "name": "export",
+          "strictness": "strict",
+          "own": {
+            "value": "createCart(catalog)"
+          },
+          "resolved": {
+            "value": "createCart(catalog)"
+          }
+        }
+      ],
+      "children": [
+        {
+          "tag": "method",
+          "strictness": "strict",
+          "name": "add",
+          "events": [
+            {
+              "name": "call",
+              "handler": "add(sku, qty = 1): add qty to sku's line",
+              "strictness": "strict"
+            }
+          ],
+          "fields": [
+            {
+              "name": "qty",
+              "strictness": "strict",
+              "own": {
+                "rules": [
+                  {
+                    "kind": "limit",
+                    "cmp": ">=",
+                    "value": 1
+                  },
+                  {
+                    "kind": "limit",
+                    "cmp": "<=",
+                    "value": 99
+                  }
+                ]
+              },
+              "resolved": {
+                "rules": [
+                  {
+                    "kind": "limit",
+                    "cmp": ">=",
+                    "value": 1
+                  },
+                  {
+                    "kind": "limit",
+                    "cmp": "<=",
+                    "value": 99
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "tag": "method",
+          "strictness": "strict",
+          "name": "subscribe",
+          "events": [
+            {
+              "name": "call",
+              "handler": "subscribe(plan, coupon): start a subscription; a coupon discounts its first cycles",
+              "strictness": "strict"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "test",
+      "expects": [
+        {
+          "text": "{ ok: false, error: 'QTY' }",
+          "exact": true
+        },
+        {
+          "text": "the line changes",
+          "negated": true
+        }
+      ],
+      "givens": [
+        "apple in the catalog",
+        "add('apple', 98)"
+      ],
+      "name": "merge_cap",
+      "binding": "add",
+      "events": [
+        {
+          "name": "call",
+          "handler": "'apple', 2"
+        }
+      ]
+    },
+    {
+      "tag": "test",
+      "expects": [
+        {
+          "text": "returns ok"
+        },
+        {
+          "text": "500",
+          "exact": true,
+          "label": "total"
+        },
+        {
+          "text": "1",
+          "exact": true,
+          "label": "couponCyclesLeft"
+        }
+      ],
+      "givens": [
+        "plan monthly at 1000 cents"
+      ],
+      "name": "coupon_half",
+      "binding": "subscribe",
+      "events": [
+        {
+          "name": "call",
+          "handler": "'monthly', 'HALF2'"
+        }
+      ]
+    }
+  ]
+}

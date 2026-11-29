@@ -1,0 +1,39 @@
+- form `signup` (data: account)
+  - events
+    - submit: does "create account"
+  - fields
+    - username
+      - limits: >= 3, <= 20
+      - must not contain: " "
+      - transform: lowercased
+      - accepts: "ada"
+      - rejects: "a b"
+      - rejects: "x"
+    - email ("company domain only")
+      - matches: "email"
+      - accepts: "ada@acme.com"
+      - rejects: "ada@gmail.com"
+    - password
+      - limits: >= 12
+      - accepts: "correct horse battery"
+      - rejects: "short"
+- test `ada_signs_up` of signup
+  - given username: "ada"
+  - given email: "ada@acme.com"
+  - given password: "correct horse battery"
+  - on submit
+  - expect "account exists"
+  - expect "welcome email queued"
+- test `spaces_rejected` of signup
+  - given username: "a b"
+  - given email: "ada@acme.com"
+  - given password: "correct horse battery"
+  - on submit
+  - expect "shows 'no spaces'"
+  - must not: "account exists"
+- test `gmail_rejected` of signup
+  - given username: "ada"
+  - given email: "ada@gmail.com"
+  - given password: "correct horse battery"
+  - on submit
+  - must not: "account exists"

@@ -1,0 +1,224 @@
+<!--! Claims with fencing tokens: an agent claims a segment on the stoic-claims branch, each claim gets a token that only rises, a scoped relock stamps the token it relocked under into the lock, and stoic verify --against reports a change whose claim was taken over (STALE) or that no claim fences (SCOPE). Expiry only lets another agent take a claim over; it never decides what verifies (docs/design/ENFORCEMENT.md P3; docs/research/02-parallel-agents-and-locking.md §4). -->
+<!--! Shorthand. "stoic ARGS": the stoic binary under test, run with ARGS. "the claims shop": a fresh folder made a git repository (branch main) holding billing.stoic with <module:money #cents"whole cents" @add /> and <test:money_adds=money @add="1, 2" =>sum="3" />, cart.stoic with <module:cart->billing.money @checkout /> and <test:cart_total=cart @checkout =>total="3" />, tax.stoic with <module:tax @rate /> and <test:tax_rate=tax @rate =>rate="0.2" />, and stoic.segments with the lines 'billing: money', 'cart @agent-b: cart' and 'tax: tax', where `stoic lock .` has run and everything is committed. "the branch": stoic-claims in that repository; "claims/S.json" and "seq": those files in its tip. "TIME": a UTC time written `YYYY-MM-DDTHH:MM:SSZ`; a test writes TIME in its place before it compares. "R2": results.txt holding pass money_adds sum = 4, pass cart_total total = 3 and pass tax_rate rate = 0.2. "exit N": the process exits with status N. -->
+<!--! Left open: the commit messages and author of the branch's commits; how many times a claim retries beyond once; the order of a SCOPE line's items beyond definitions, then tests, then files. -->
+
+<tool!:claiming>
+  <file:claims_branch
+    #ref="refs/heads/stoic-claims in the git repository holding the lock's folder, which every worktree of it shares; where it doesn't exist, refs/remotes/origin/stoic-claims is read (a CI checkout's), and a claim made then starts from it"
+    #tree="claims/SEGMENT.json for each claimed segment, holding { segment, holder, token, claimed, expires } pretty-printed (times as TIME is written), and seq, the last token issued, a number on its own line"
+    @change="each claim, renewal, takeover and release is one commit on the branch whose parent is the tip it read, stored by compare-and-swap of the ref (git update-ref refs/heads/stoic-claims NEW OLD), so it lands only if no other change did meanwhile; when one did, it reads the branch again and retries once, then fails 'error: stoic-claims changed twice while this ran (other claims landing at once); run it again; nothing was claimed' (or released). A new claim's token is seq + 1, written in the same commit, so tokens only rise"
+  />
+  <command:claim
+    @run="stoic claim SEGMENT... --as NAME [--ttl DURATION] [--take-over] [--lock LOCK]: claim the segments of stoic.segments (beside LOCK, default stoic.lock) for the agent NAME (or STOIC_AGENT), all of them or none, never waiting. stdout has one line per segment, in the order given: `claimed S as NAME: claim T, until TIME` for a new claim, `renewed S as NAME: claim T, until TIME` when NAME holds it already (the token stays), or `took over S from H (claim U) as NAME: claim T, until TIME`; TIME is now plus DURATION (default 2h), and every new claim of one run has the same token T. Exit 0"
+    #ttl"DURATION: digits, then s, m, h or d, at most 100 years (36500d), so its expiry is always a time a claim can say and read back"(^"the claims shop, then stoic claim billing --as agent-a --ttl DURATION: the test reports the exit status", +"2h", +"30m", +"90s", +"1d", +"0s", +"36500d", -"2", -"h", -"-1h", -"2w", -"1.5h", -"36501d", -"3000000d", -"213503982334601d", +=>="0", -=>="2")
+    @refuse="when a segment is held by another agent H under claim T: nothing is claimed, exit 1, and stderr is 'error: S is claimed by H (claim T, until TIME). Don't edit S's elements (E, F) or their tests.' and 'Next: stop and report \"S is held by H (claim T)\".'; once that claim has expired, 'error: S is claimed by H (claim T), which expired at TIME; a coordinator may take it over: stoic claim S --as NAME --take-over (H's relocks of S then fail verify as STALE)', the command naming --lock LOCK after --take-over when LOCK isn't stoic.lock; with --take-over before it expires, 'error: S is claimed by H (claim T) until TIME; it can be taken over only once it expires.' and the Next line; then 'nothing was claimed'"
+    @needs="each an error, exit 1, its line ending '; nothing was claimed': no stoic.segments beside LOCK ('error: stoic claim needs stoic.segments beside stoic.lock, naming the segments'), a segment it doesn't have ('error: stoic.segments has no segment `S` (segments: A, B and C)'), one another agent owns there ('error: S is owned by O in stoic.segments; only O may claim it'), and a lock outside git ('error: claims live on the stoic-claims branch of a git repository, and DIR isn't in one'). No SEGMENT, and no NAME, are usage errors: 'error: stoic claim needs at least one segment' and 'error: stoic claim needs --as NAME (or STOIC_AGENT): the agent that holds the claim'; a bad DURATION is 'error: --ttl needs a duration like 30m, 2h or 1d, at most 36500d'"
+  />
+  <command:release
+    @run="stoic release SEGMENT... --as NAME [--lock LOCK]: end NAME's claims on the segments, all of them or none: stdout has `released S (claim T) as NAME` for each, exit 0. seq stays, so a later claim gets a higher token"
+    @refuse="nothing is released, exit 1, and stderr has 'error: S isn't claimed; nothing was released' or 'error: S is held by H (claim T), not NAME; nothing was released'; usage errors as for stoic claim, naming stoic release"
+  />
+  <file:fences
+    #field="fences in the lock, after defs: { SEGMENT: { token, holder } }, the claim each segment was last relocked under, or { holder } for its owner's relock without a claim (segments.stoic's owned); absent when there are none"
+    @lock_as="stoic lock --as NAME: for each segment S whose entries (its definitions, its tests and the rests of files in it) the relock changes, or whose fence in the lock has another token than NAME's claim on S, fences[S] becomes { token, holder } of NAME's claim; a segment of NAME's it changes without a claim gets its owner's fence, { holder: NAME } (segments.stoic's owned), and one it may change that no one holds loses its fence; every other fence is copied"
+    @lock="stoic lock without --as keeps the fence of every segment whose entries it doesn't change and drops the others: a change without --as, which can only be to what no one holds (segments.stoic's owned), is fenced by no claim"
+  />
+  <command:holders
+    @run="where the branch has a claim on a segment S, the claim's holder holds S instead of the owner stoic.segments names: stoic lock --as, verify --as and brief --as treat S as the holder's; S's part of an attribution suffix in verify and check reads `segment S, held by H` (`(segment billing, held by agent-a)`, `(segment billing, held by agent-a; segment cart)`); a refused relock and a brief name it `segment S, held by H, claim T`; and stoic segments ends S's line with `, held by H (claim T, until TIME)`, or `(claim T, expired TIME)`. An expired claim is still held: expiry only lets another agent take it over"
+    @lock_as="a relock --as NAME that would change a segment another agent H holds under claim T, one whose claim NAME held before it was taken over among them, is refused as segments.stoic's owned says, its last line for that segment 'this changes S, held by H (claim T): ask H (or report each test as `dispute ID: why`); don't relock it as someone else'"
+    @brief="stoic brief --as NAME, for NAME holding claims: its rule ends ' You hold S under claim T; if verify reports STALE for it, its claim was taken over: stop and report that.' (for several, `S under claim T and U under claim V` and `for one of them`)"
+  />
+  <command:fencing
+    @verify="stoic verify --against REF with stoic.segments (as REF has it, or else beside the lock), when claims are in use (the branch exists, or REF's lock or the working copy's has a claim's fence): every segment whose entries (definitions, tests, and the rests of files in it, a file's rest being in every segment its definitions and tests are in) differ between REF's lock and the working copy's, in stoic.segments' order and then no segment, needs a fence from its live claim, but a segment with an owner and no claim, which needs its owner's fence instead (segments.stoic's owned). One that lacks it gets a line after the DRIFT lines; each fails verify, and the verdict adds `, N stale` and `, M out of scope` after the other counts"
+    @stale="a fence its claim no longer backs: `STALE    segment S: relocked under claim T (H), but WHY; these S changes can't merge. Stop and report \"my claim T on S was taken over\".`, WHY `claim U (G) has taken S over` (the live claim has another token), `REF's lock is already at claim U (G)` (REF's fence for S is higher), or `S isn't claimed now (the claim was released)`, whose report is \"my claim T on S is gone\""
+    @scope="a change no new fence covers: `SCOPE    segment S: ITEMS changed since REF, but no claim on S fences them (it was relocked without one); undo the change, or stop and report \"S changed without a claim\".`, ITEMS each changed definition's name, test's ID and file (for its rest), comma-separated; for what no segment holds, `SCOPE    no segment: ITEMS changed since REF, and no claim can fence what no segment holds; undo the change, or stop and report \"ITEMS changed outside every segment\".`"
+    @missing="a lock with a claim's fence (one with a token) where the branch doesn't exist: the line 'ERROR    the lock has fences, but there is no stoic-claims branch to check them against (fetch it: git fetch origin stoic-claims)', and no STALE or SCOPE line of a claim's. An owner's fence ({ holder }) needs no branch"
+  />
+</tool>
+
+<!-- the claims branch -->
+<test:claims_claim=claim
+  ^"the claims shop"
+  @run="claim billing --as agent-a, then reading the branch"
+  =>"exit 0, with nothing on stderr; the branch has one commit"
+  =>stdout="claimed billing as agent-a: claim 1, until TIME"
+  =>claim="{ segment: 'billing', holder: 'agent-a', token: 1, claimed: 'TIME', expires: 'TIME' }"
+  =>ttl_seconds="7200"
+  =>seq="1"
+/>
+<test:claims_claim_several=claim
+  ^"the claims shop"
+  @run="claim billing tax --as agent-a --ttl 30m, then reading the branch"
+  =>"exit 0; one commit claims both"
+  =>stdout="claimed billing as agent-a: claim 1, until TIME | claimed tax as agent-a: claim 1, until TIME"
+  =>commits="1"
+  =>ttl_seconds="1800"
+/>
+<test:claims_renew=claim
+  ^"the claims shop, then stoic claim billing --as agent-a --ttl 1h"
+  @run="claim billing --as agent-a"
+  =>"exit 0; the token stays and the claim is extended"
+  =>stdout="renewed billing as agent-a: claim 1, until TIME"
+  =>ttl_seconds="7200"
+  =>seq="1"
+  =>commits="2"
+/>
+<test:claims_refused=claim
+  ^"the claims shop, then stoic claim billing --as agent-a"
+  @run="claim billing tax --as agent-b"
+  =>"exit 1, nothing on stdout, the branch unchanged (no claim on tax), and stderr is exactly these lines"
+  =>head="error: billing is claimed by agent-a (claim 1, until TIME). Don't edit billing's elements (money) or their tests."
+  =>next="Next: stop and report \"billing is held by agent-a (claim 1)\"."
+  =>end="nothing was claimed"
+/>
+<test:claims_take_over=claim
+  ^"the claims shop, then stoic claim billing --as agent-a --ttl 0s (expired at once)"
+  @run="claim billing --as agent-b, then claim billing --as agent-b --take-over"
+  =>"exit 1, then 0"
+  =>refused="error: billing is claimed by agent-a (claim 1), which expired at TIME; a coordinator may take it over: stoic claim billing --as agent-b --take-over (agent-a's relocks of billing then fail verify as STALE)"
+  =>took="took over billing from agent-a (claim 1) as agent-b: claim 2, until TIME"
+  =>seq="2"
+/>
+<test:claims_take_over_too_soon=claim
+  ^"the claims shop, then stoic claim billing --as agent-a"
+  @run="claim billing --as agent-b --take-over"
+  =>"exit 1, the branch unchanged, and stderr is exactly these lines"
+  =>head="error: billing is claimed by agent-a (claim 1) until TIME; it can be taken over only once it expires."
+  =>next="Next: stop and report \"billing is held by agent-a (claim 1)\"."
+  =>end="nothing was claimed"
+/>
+<test:claims_needs=claim
+  ^"the claims shop; and a temp project, outside git, holding the same files locked"
+  @run="in the claims shop: claim nope --as agent-a, claim cart --as agent-a, then without stoic.segments claim billing --as agent-a; outside git: claim billing --as agent-a; then claim --as agent-a, and claim billing"
+  =>"exit 1, 1, 1, 1, then 2 and 2, and nothing is claimed"
+  =>unknown="error: stoic.segments has no segment `nope` (segments: billing, cart and tax); nothing was claimed"
+  =>owned="error: cart is owned by agent-b in stoic.segments; only agent-b may claim it; nothing was claimed"
+  =>no_file="error: stoic claim needs stoic.segments beside stoic.lock, naming the segments; nothing was claimed"
+  =>no_git="error: claims live on the stoic-claims branch of a git repository, and . isn't in one; nothing was claimed"
+  =>no_segment="error: stoic claim needs at least one segment"
+  =>no_name="error: stoic claim needs --as NAME (or STOIC_AGENT): the agent that holds the claim"
+/>
+<test:claims_one_winner"of agents claiming one segment at the same moment, exactly one gets it"=claims_branch
+  ^"the claims shop"
+  @change="six processes run claim billing --as agent-1 … agent-6 at once"
+  =>"exactly one exits 0, every other exits 1, and the branch's claim is the winner's, with token 1"
+  =>winners="1"
+  =>seq="1"
+/>
+<test:claims_from_origin=claims_branch
+  ^"the claims shop, then stoic claim billing --as agent-a, then the branch moved to refs/remotes/origin/stoic-claims (as a CI checkout has it)"
+  @change="segments, then claim tax --as agent-c"
+  =>"stoic segments reads origin's; the new claim starts from it"
+  =>billing="billing: money (1 test), held by agent-a (claim 1, until TIME)"
+  =>tax="claimed tax as agent-c: claim 2, until TIME"
+  =>commits="2"
+/>
+<test:claims_release=release
+  ^"the claims shop, then stoic claim billing --as agent-a"
+  @run="release billing --as agent-b, release billing --as agent-a, release billing --as agent-a again, then claim billing --as agent-b"
+  =>"exit 1, 0, 1, then 0; after the release there is no claims/billing.json and seq is still 1"
+  =>not_yours="error: billing is held by agent-a (claim 1), not agent-b; nothing was released"
+  =>released="released billing (claim 1) as agent-a"
+  =>again="error: billing isn't claimed; nothing was released"
+  =>next_claim="claimed billing as agent-b: claim 2, until TIME"
+/>
+<test:claims_lock_in_subfolder=claims_branch
+  ^"the claims shop, but with its files and lock in the repository's subfolder spec (stoic lock spec --lock spec/stoic.lock), then stoic claim billing --as agent-a --lock spec/stoic.lock"
+  @change="claim billing --as agent-b --lock spec/stoic.lock, then release billing --as agent-a --lock spec/stoic.lock"
+  =>"the branch is read whole whatever folder the lock is in: agent-a's claim refuses agent-b's, and the release ends it"
+  =>exits="[1, 0]"
+  =>released="released billing (claim 1) as agent-a"
+/>
+<test:claims_take_over_names_lock=claim
+  ^"the claims shop in the repository's subfolder spec, as for claims_lock_in_subfolder, then stoic claim billing --as agent-a --ttl 0s --lock spec/stoic.lock (expired at once)"
+  @run="claim billing --as agent-b --lock spec/stoic.lock"
+  =>"exit 1; the command it suggests names the lock it was given, so it runs as printed"
+  =>refused="error: billing is claimed by agent-a (claim 1), which expired at TIME; a coordinator may take it over: stoic claim billing --as agent-b --take-over --lock spec/stoic.lock (agent-a's relocks of billing then fail verify as STALE)"
+/>
+
+<!-- fences -->
+<test:claims_lock_fences=fences
+  ^"the claims shop, then stoic claim billing tax --as agent-a, and money_adds's @add=\"1, 2\" =>sum=\"3\" changed to @add=\"2, 2\" =>sum=\"4\""
+  @lock_as="lock . --as agent-a, then reading stoic.lock"
+  =>"exit 0; tax, unchanged, gets no fence"
+  =>last="relocked segments billing and tax as agent-a; every other entry is copied from stoic.lock"
+  =>fences="{ billing: { token: 1, holder: 'agent-a' } }"
+/>
+<test:claims_lock_coordinator_fences=fences
+  ^"the claims shop, then stoic claim billing --as agent-a, money_adds's =>sum=\"3\" changed to =>sum=\"4\" and its @add=\"1, 2\" to @add=\"2, 2\", and stoic lock . --as agent-a"
+  @lock="lock . (nothing changed since), then tax's module given a note, <module:tax\"VAT\" @rate />, and lock . again, then money_adds's @add=\"2, 2\" changed to @add=\"1, 3\" and lock . again (refused: agent-a holds billing), then stoic release billing --as agent-a and lock . again"
+  =>"each exits 0 but the refused one, which exits 1"
+  =>unchanged="{ billing: { token: 1, holder: 'agent-a' } }"
+  =>tax_changed="{ billing: { token: 1, holder: 'agent-a' } }"
+  =>billing_changed="no fences"
+/>
+
+<!-- holders -->
+<test:claims_held_refusal=holders
+  ^"the claims shop, then stoic claim billing --as agent-a and stoic claim tax --as agent-c, and money's #cents note changed to \"whole cents, never negative\""
+  @lock_as="lock . --as agent-c"
+  =>"exit 1, stoic.lock unchanged; of its four items, billing's two name its holder"
+  =>money="  ~ money (segment billing, held by agent-a, claim 1): its definition changed (billing.stoic:1)"
+  =>money_adds="  ~ test `money_adds` (segment billing, held by agent-a, claim 1): what it tests changed (billing.stoic:2)"
+/>
+<test:claims_held_by_nobody=holders
+  ^"the claims shop, then stoic claim billing --as agent-a --ttl 0s and stoic claim billing --as agent-c --take-over, and money_adds's =>sum=\"3\" changed to =>sum=\"4\""
+  @lock_as="lock . --as agent-a"
+  =>"exit 1, stoic.lock unchanged"
+  =>ask="this changes billing, held by agent-c (claim 2): ask agent-c (or report each test as `dispute ID: why`); don't relock it as someone else"
+/>
+<test:claims_attribution=holders
+  ^"the claims shop, then stoic claim billing --as agent-a, and results.txt holding fail money_adds: boom, pass cart_total total = 3 and pass tax_rate rate = 0.2"
+  @run="verify results.txt --as agent-a"
+  =>"exit 1"
+  =>failed="FAILED   money_adds  boom  (segment billing, held by agent-a)"
+  =>verdict="NOT verified: 2/3 locked tests passed (3 checked, 0 asserted only, 0 examples); yours: 0/1 passed, others': 2/2 passed"
+/>
+<test:claims_listing=holders
+  ^"the claims shop, then stoic claim billing --as agent-a and stoic claim tax --as agent-c --ttl 0s"
+  @run="segments"
+  =>"exit 0"
+  =>stdout="billing: money (1 test), held by agent-a (claim 1, until TIME) | cart @agent-b: cart (1 test) | tax: tax (1 test), held by agent-c (claim 2, expired TIME) | cart reads billing.money (cart, cart_total)"
+/>
+<test:claims_brief=holders
+  ^"the claims shop, then stoic claim billing --as agent-a"
+  @brief="brief billing.stoic --as agent-a --no-against, then brief cart.stoic --as agent-b --no-against"
+  =>"exit 0 both times"
+  =>holder="7. **You are agent-a, and you own segment billing:** the element `money` and its tests. Every other element is someone else's: don't change it or its tests, even when one of them fails (fix your code so it passes, or report the test's ID and owner): `cart` (segment cart, owned by agent-b); `tax` (segment tax, no owner). You hold billing under claim 1; if verify reports STALE for it, its claim was taken over: stop and report that."
+  =>other="7. **You are agent-b, and you own segment cart:** the element `cart` and its tests. Every other element is someone else's: don't change it or its tests, even when one of them fails (fix your code so it passes, or report the test's ID and owner): `money` (segment billing, held by agent-a, claim 1); `tax` (segment tax, no owner)."
+/>
+
+<!-- fencing -->
+<test:claims_gate"phase 3b's gate: a taken-over claim's relock and merge are STALE, and an edit outside every fence is SCOPE"=fencing
+  ^"the claims shop, with worktrees a (branch a) and b (branch b) of its main branch"
+  ^"in a: stoic claim billing --as agent-a --ttl 0s; money_adds's @add=\"1, 2\" =>sum=\"3\" changed to @add=\"2, 2\" =>sum=\"4\"; stoic lock . --as agent-a; committed"
+  ^"in b: stoic claim billing --as agent-b --take-over; money_adds's @add=\"1, 2\" =>sum=\"3\" changed to @add=\"1, 3\" =>sum=\"4\"; stoic lock . --as agent-b; committed"
+  ^"in a, agent-a's later relock: money_adds's =>sum=\"4\" changed to =>sum=\"5\", then stoic lock . --as agent-a, then billing.stoic restored (git checkout billing.stoic)"
+  @verify="in a: verify R2 --against main, and verify R2 --against b (agent-a's work merged onto agent-b's); in b: verify R2 --against main, then tax's module given a note, <module:tax\"VAT\" @rate />, stoic lock . (no --as) and a commit, then verify R2 --against main again"
+  =>"agent-a's relock exits 1 with stoic.lock unchanged; every verify exits 1"
+  =>relock_a="this changes billing, held by agent-b (claim 2): ask agent-b (or report each test as `dispute ID: why`); don't relock it as someone else"
+  =>stale="STALE    segment billing: relocked under claim 1 (agent-a), but claim 2 (agent-b) has taken billing over; these billing changes can't merge. Stop and report \"my claim 1 on billing was taken over\"."
+  =>next_stale="next: 3 DRIFT, 1 VALUE, 1 STALE above. Stop: a claim this was relocked under was taken over or released, so these changes can't merge. Report \"my claim 1 on billing was taken over\" and wait; don't claim it back, relock, or edit a spec or a test, to make this pass."
+  =>stale_merge="STALE    segment billing: relocked under claim 1 (agent-a), but b's lock is already at claim 2 (agent-b); these billing changes can't merge. Stop and report \"my claim 1 on billing was taken over\"."
+  =>fenced="0"
+  =>scope="SCOPE    segment tax: tax, tax_rate changed since main, but no claim on tax fences them (it was relocked without one); undo the change, or stop and report \"tax changed without a claim\"."
+  =>verdict_a="NOT verified: 3/3 locked tests passed (3 checked, 0 asserted only, 0 examples), 3 change(s) since the lock (tests: 1 changed, 0 only through their target, 0 added, 0 removed), 1 stale"
+/>
+<test:claims_released_stale=fencing
+  ^"the claims shop with origin/main at its commit, then stoic claim billing --as agent-a, money_adds's @add=\"1, 2\" =>sum=\"3\" changed to @add=\"2, 2\" =>sum=\"4\", stoic lock . --as agent-a, then stoic release billing --as agent-a"
+  @verify="verify R2 --against origin/main"
+  =>"exit 1"
+  =>stale="STALE    segment billing: relocked under claim 1 (agent-a), but billing isn't claimed now (the claim was released); these billing changes can't merge. Stop and report \"my claim 1 on billing is gone\"."
+/>
+<test:claims_no_segment_scope=fencing
+  ^"the claims shop, then stoic claim billing --as agent-a, a file extra.stoic added holding <module:extra @go /> and <test:extra_goes=extra @go =>done=\"yes\" />, and stoic lock ."
+  @verify="verify /dev/null --against main"
+  =>"exit 1"
+  =>scope="SCOPE    no segment: extra, extra_goes, extra.stoic changed since main, and no claim can fence what no segment holds; undo the change, or stop and report \"extra, extra_goes, extra.stoic changed outside every segment\"."
+/>
+<test:claims_branch_missing=fencing
+  ^"the claims shop, then stoic claim billing --as agent-a, money_adds's @add=\"1, 2\" =>sum=\"3\" changed to @add=\"2, 2\" =>sum=\"4\", stoic lock . --as agent-a, then the branch deleted"
+  @verify="verify R2 --against main"
+  =>"exit 1, and no STALE or SCOPE line"
+  =>error="ERROR    the lock has fences, but there is no stoic-claims branch to check them against (fetch it: git fetch origin stoic-claims)"
+/>

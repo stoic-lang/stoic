@@ -1,0 +1,4 @@
+<!-- state is just a name: bind it, mention it in a handler -->
+<button @click="increment x" @dblclick="reset x" />
+<text=x />
+<counter=x @~+hover />

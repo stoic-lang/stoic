@@ -1,0 +1,6 @@
+<!-- An idle clicker game -->
+<button @~+click="increment score" @*="play sound" />
+<counter=score />
+<button @click="buy upgrade with score" @~hover />
+<text=multiplier />
+<button @~-click="reset score" />

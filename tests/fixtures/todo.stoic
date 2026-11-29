@@ -1,0 +1,8 @@
+<!-- A todo app: type, add, check off, clear -->
+<input=draft @keydown="add draft to todos" />
+<button @~+click="add draft to todos" />
+<list=todos #title(edit, search) #done(sort) #more([remove, archive])>
+  <item* @~hover @click="toggle done" @dblclick="edit title" />
+</list>
+<text=remaining />
+<button @click="clear done todos" />

@@ -1,0 +1,7 @@
+A button that does "toggle playing" on click, with an animation.
+A button that does "skip track" on click, with a quick animation.
+A slider bound to `volume` that does "set volume" on input.
+A text bound to `track`.
+An image bound to `cover` that does "fade in cover" on load and does "show placeholder" on error.
+A list bound to `queue`. Field `title` supports `reorder`. Field `artist` supports `search`. Field `more` provides actions on each item: remove. Each item has an animation on hover and does "play track" on dblclick.
+`track` is shared state: the second button does "skip track" on click; the item does "play track" on dblclick; the text is bound to it.

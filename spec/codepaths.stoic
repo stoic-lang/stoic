@@ -1,0 +1,44 @@
+<!--! Implementation code: which files stoic gate holds back until the spec says what they do, and what stoic verify --coverage measures. One notion for both, in src/codepaths.rs: what stoic.code beside the lock declares, or Stoic's default without one, over the project root. -->
+<!--! Shorthand. "stoic ARGS": the stoic binary under test, run with ARGS. "a temp project": a fresh empty folder outside any git repository, where every command of the test runs. "S": spec.stoic holding <m:f @go /> and <test:t1=f @go =>out="ok" /> on two lines, where stoic lock . has run. "the tree": a temp project made a git repository whose folder spec holds S (stoic lock spec --lock spec/stoic.lock run in the temp project, so the lock is spec/stoic.lock and the root the temp project) and spec/stoic.code with the lines `# what the app is made of`, `src/**`, `!src/generated/**`, `src/generated/keep.rs`, `lib/*.c`, `bin/` and `Cargo.t?ml`. "what the gate says of P": the part of the line stoic gate prints for P after `P: `, up to its `, and ` or `, but ` when it has one. "exit N": the process exits with status N. -->
+<!--! Left open: how a path with a `\` is matched on Windows beyond its `\` being read as `/`. -->
+
+<module!:codepaths
+  @root="paths are relative to the project root: the top folder of the git work tree holding the lock, or the lock's folder when it isn't in one; before the lock's folder exists, the git work tree its nearest existing folder is in. A path is mapped under the root from where the gate is given it (absolute, or from the current folder); a file outside the root is never implementation code"
+  @default="without stoic.code beside the lock, implementation code is every file under the root except specs (*.stoic), Stoic's own files (named stoic.lock, stoic.segments, stoic.code or stoic.refactor, in any folder), tests (a file under a folder named test, tests, spec or __tests__, or named *.test.*, *_test.* or test_*), docs (*.md), hidden paths (a name in the path starting with .) and what git ignores (git check-ignore)"
+  @declared="stoic.code beside the lock declares it: one glob per line, relative to the root with / between folders; * and ? match within one name (any run of characters, one character), ** any number of folders, none included, and a glob ending in / everything under it; !GLOB takes what it matches back out; a line starting with # is a comment and blank lines are skipped. The last line a path matches decides, and a path no line matches isn't implementation code. Specs, Stoic's own files and paths outside the root never are, whatever it lists"
+  @says="what the gate says of a path: `implementation code (WHY)` or `not implementation code (WHY)`, WHY one of `a spec`, `Stoic's own file`, `outside the project`, `stoic.code lists it`, `stoic.code doesn't list it`, `hidden`, `a test`, `a doc`, `ignored by git`, and for implementation code without stoic.code `no stoic.code: not a spec, test, doc, hidden or ignored file`, the first that applies in that order"
+  @broken="a stoic.code line that is ! alone, starts with /, has a \\ or climbs out with .. makes the file unreadable: the gate denies every path but specs and Stoic's own files with `deny   P: FILE:LINE: WHAT`, FILE stoic.code as named from the current folder (beside LOCK), WHAT '`!` needs a glob after it', '`GLOB` starts with `/`; globs are relative to the project root', '`GLOB` has a `\\`; separate folders with `/`' or '`GLOB` climbs out with `..`; globs are relative to the project root', then `next: fix FILE: one glob per line, relative to the project root.`; specs and Stoic's own files stay allowed, so it can be fixed"
+  #unlisted"a path, with no stoic.code"(^"a temp project with S, then stoic gate PATH: the test reports the words before ` code (` in what the gate says of PATH", "implementation or not implementation", +"src/app.js", +"Cargo.toml", +"lib/contest/a.rs", -"a.stoic", -"specs/b.stoic", -"stoic.lock", -"sub/stoic.segments", -"stoic.code", -"stoic.refactor", -"tests/a.rs", -"src/__tests__/a.js", -"spec/helper.rb", -"src/a.test.ts", -"pkg/a_test.go", -"test_a.py", -"README.md", -"docs/guide.md", -".github/workflows/ci.yml", -"src/.cache/x", -"../elsewhere.js", +=>="implementation", -=>="not implementation")
+  #listed"a path, with stoic.code"(^"the tree, then stoic gate PATH --lock spec/stoic.lock in the temp project: the test reports the words before ` code (` in what the gate says of PATH", "implementation or not implementation", +"src/main.rs", +"src/a/b/c.rs", +"src/generated/keep.rs", +"lib/a.c", +"bin/x/y", +"Cargo.toml", -"src/generated/x.rs", -"lib/sub/a.c", -"main.rs", -"README.md", -"src/x.stoic", -"src/stoic.lock", -"spec/stoic.code", -"../elsewhere.c", +=>="implementation", -=>="not implementation")
+/>
+
+<test:codepaths_says_why"each path's line says why it is implementation code or not, whichever decides first"=codepaths
+  ^"a temp project with S"
+  @says="stoic gate src/app.js a.stoic stoic.lock tests/a.rs README.md .env ../x.js; then the tree and stoic gate src/main.rs main.rs --lock spec/stoic.lock"
+  =>"what the gate says of each path, in the order given, joined by ` | `"
+  =>default="implementation code (no stoic.code: not a spec, test, doc, hidden or ignored file) | not implementation code (a spec) | not implementation code (Stoic's own file) | not implementation code (a test) | not implementation code (a doc) | not implementation code (hidden) | not implementation code (outside the project)"
+  =>listed="implementation code (stoic.code lists it) | not implementation code (stoic.code doesn't list it)"
+/>
+<test:codepaths_root_is_the_work_tree"a lock in spec/ and code in src/: the root is git's top folder, the same from any folder, and what git ignores isn't code"=codepaths
+  ^"a temp project made a git repository, with spec/app.stoic holding S's two lines, locked with stoic lock spec --lock spec/stoic.lock, and .gitignore holding the line build/"
+  @root="stoic gate src/app.js build/out.js --lock spec/stoic.lock in the temp project, then stoic gate ../src/app.js --lock stoic.lock in its folder spec"
+  =>"what the gate says of each path, in the order given, joined by ` | `"
+  =>top="implementation code (no stoic.code: not a spec, test, doc, hidden or ignored file) | not implementation code (ignored by git)"
+  =>from_spec="implementation code (no stoic.code: not a spec, test, doc, hidden or ignored file)"
+/>
+<test:codepaths_root_before_the_lock"a git repository with no spec folder yet: the root is still git's top folder, so code in src/ is held back until the spec is locked"=codepaths
+  ^"a temp project made a git repository, with no file in it"
+  @root="stoic gate src/x.js --lock spec/stoic.lock in the temp project"
+  =>"the exit, then what the gate says of src/x.js"
+  =>exit="2"
+  =>says="implementation code (no stoic.code: not a spec, test, doc, hidden or ignored file)"
+/>
+<test:codepaths_broken_file"a broken stoic.code holds back everything but what fixes it"=codepaths
+  ^"a temp project with S and stoic.code holding the lines src/** and !"
+  @broken="stoic gate stoic.code src/app.js a.stoic"
+  =>"exit 2, nothing on stdout, and stderr is four lines: FIRST, DENIED, `allow  a.stoic: not implementation code (a spec)` and NEXT, those below"
+  =>first="allow  stoic.code: not implementation code (Stoic's own file)"
+  =>denied="deny   src/app.js: stoic.code:2: `!` needs a glob after it"
+  =>next="next: fix stoic.code: one glob per line, relative to the project root."
+  =>exit="2"
+/>

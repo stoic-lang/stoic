@@ -1,0 +1,80 @@
+{
+  "elements": [
+    {
+      "tag": "button",
+      "name": "share",
+      "like": "lib.buttons.like",
+      "events": [
+        {
+          "name": "click",
+          "handler": "share photo",
+          "animation": "fast"
+        },
+        {
+          "name": "hover",
+          "animation": "normal"
+        }
+      ],
+      "fields": [
+        {
+          "name": "count",
+          "own": {
+            "capabilities": [
+              "sort"
+            ]
+          },
+          "resolved": {
+            "capabilities": [
+              "sort"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "tag": "button",
+      "name": "big",
+      "like": "share",
+      "events": [
+        {
+          "name": "click",
+          "handler": "share photo",
+          "animation": "fast"
+        },
+        {
+          "name": "hover",
+          "animation": "slow"
+        }
+      ],
+      "fields": [
+        {
+          "name": "count",
+          "own": {
+            "capabilities": [
+              "sort"
+            ]
+          },
+          "resolved": {
+            "capabilities": [
+              "sort"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "tag": "button",
+      "like": "lib.buttons.close",
+      "events": [
+        {
+          "name": "click",
+          "handler": "close"
+        }
+      ]
+    },
+    {
+      "tag": "text",
+      "binding": "count"
+    }
+  ]
+}

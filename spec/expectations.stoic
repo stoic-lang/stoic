@@ -1,0 +1,394 @@
+<!--! Checked expectations: a test states an exact value (`=>="…"`, or
+     `=>label="…"` when it checks several), reports what it observed on its
+     `pass` line, and `stoic verify` compares the two. This spec is the CLI's
+     behaviour; every test runs the real `stoic` binary in a fresh temporary
+     folder. -->
+<!--! Shorthand used in the steps. "spec one": s.stoic holds
+     `<m:add @call />` and `<test:t=add @call =>"saved" =>="{ ok: false, error: 'QTY' }" />`.
+     "spec two": s.stoic holds `<m:add @call />` and
+     `<test:t=add @call =>total="1800" =>cycles="2" />`. "spec plain": s.stoic
+     holds `<m:add @call />` and `<test:t=add @call =>"saved" />`. "spec or":
+     s.stoic holds `<m:f #d(>=1, |null) @call />` and
+     `<test:t=f #d=null @call =>d="null" />`. "spec fee": s.stoic holds
+     `<method:fee @call="fee(amount)" />` and
+     `<test:fee500=fee @call="500" =>="44" />`. "spec verdict": s.stoic holds
+     `<m:add #qty(^"add('apple', value)", >=1, +=1, -=0, +=>="{ ok: true }", -=>="{ ok: false, error: 'QTY' }") @call />`,
+     whose tests are add_qty_accepts_1 and add_qty_rejects_0. "locked":
+     `stoic lock s.stoic` ran, writing stoic.lock. "results A | B": r.txt holds
+     the lines A and B. -->
+<!--! A test's bare `@run` runs its command on s.stoic or r.txt: `stoic verify r.txt`, `stoic lock s.stoic`, `stoic tests s.stoic`, `stoic s.stoic` (prose), `stoic brief s.stoic --no-against`, and `stoic fmt -` with the spec on stdin, printing it formatted. -->
+<!--! Values are compared as Stoic values when both sides are one (see
+     values.stoic), and otherwise as text after normalising whitespace: both
+     are trimmed, and each run of whitespace is dropped, except between two
+     letters, digits or `_` (in any script), where it becomes one space. -->
+<!--! A test reports the line it checks as its observed value: the stdout or
+     stderr line named by the label, trimmed. -->
+
+<!-- verify: matching, wrong and missing values -->
+<test:verify_accepts_matching_value=verify.verify
+  ^"spec one, locked"
+  ^"results pass t = { ok: false, error: 'QTY' }"
+  @run
+  =>"exits 0"
+  =>summary="verified: 1/1 locked tests passed (1 checked, 0 asserted only, 0 examples)"
+/>
+<test:verify_ignores_whitespace_between_symbols=verify.verify
+  ^"spec one, locked"
+  ^"results pass t =   {ok:false,error:  'QTY'}   "
+  @run
+  =>"exits 0"
+  =>summary="verified: 1/1 locked tests passed (1 checked, 0 asserted only, 0 examples)"
+/>
+<test:verify_keeps_space_between_words=verify.verify
+  ^"spec one, locked"
+  ^"results pass t = { ok: false, error: 'Q TY' }"
+  @run
+  =>"exits 1"
+  =>wrong="WRONG t: expected { ok: false, error: 'QTY' }, observed { ok: false, error: 'Q TY' } (at .error)"
+  =>!"verified"
+/>
+<test:verify_rejects_wrong_value=verify.verify
+  ^"spec one, locked"
+  ^"results pass t = { ok: false, error: 'STOCK' }"
+  @run
+  =>"exits 1"
+  =>wrong="WRONG t: expected { ok: false, error: 'QTY' }, observed { ok: false, error: 'STOCK' } (at .error)"
+  =>summary="NOT verified: 0/1 locked tests passed (1 checked, 0 asserted only, 0 examples)"
+/>
+<test:verify_rejects_missing_value=verify.verify
+  ^"spec one, locked"
+  ^"results pass t"
+  @run
+  =>"exits 1"
+  =>wrong="WRONG t: expected { ok: false, error: 'QTY' }, observed nothing (report it: pass t = <observed>)"
+  =>!"verified"
+/>
+<test:verify_rejects_one_wrong_report_among_several=verify.verify
+  ^"spec one, locked"
+  ^"results pass t = { ok: false, error: 'QTY' } | pass t = { ok: true }"
+  @run
+  =>"exits 1"
+  =>wrong="WRONG t: expected { ok: false, error: 'QTY' }, observed { ok: true } (at .ok)"
+  =>!"verified"
+/>
+<test:verify_fail_line_still_fails=verify.verify
+  ^"spec one, locked"
+  ^"results fail t: boom"
+  @run
+  =>"exits 1"
+  =>"prints FAILED for t with boom"
+  =>failed="FAILED t boom"
+  =>!"prints WRONG"
+/>
+
+<!-- verify: labelled values -->
+<test:verify_accepts_labelled_values=verify.verify
+  ^"spec two, locked"
+  ^"results pass t total = 1800 | pass t cycles = 2"
+  @run
+  =>"exits 0"
+  =>summary="verified: 1/1 locked tests passed (1 checked, 0 asserted only, 0 examples)"
+/>
+<test:coupon_cycles_caught"the agent asserted 1 where the lock says 2, and reported pass"=verify.verify
+  ^"spec two, locked"
+  ^"results pass t total = 1800 | pass t cycles = 1"
+  @run
+  =>"exits 1"
+  =>wrong="WRONG t cycles: expected 2, observed 1"
+  =>!"verified"
+/>
+<test:verify_rejects_missing_label=verify.verify
+  ^"spec two, locked"
+  ^"results pass t total = 1800"
+  @run
+  =>"exits 1"
+  =>wrong="WRONG t cycles: expected 2, observed nothing (report it: pass t cycles = <observed>)"
+/>
+<test:verify_rejects_unknown_label=verify.verify
+  ^"spec two, locked"
+  ^"results pass t total = 1800 | pass t cycles = 2 | pass t tax = 5"
+  @run
+  =>"exits 1"
+  =>wrong="WRONG t tax: not a value this test checks (it checks: total, cycles)"
+/>
+<test:verify_label_of_a_sibling_isnt_unknown"a test may report every value its code returned: a label another test of the same element checks is one of that element's values, so it isn't 'not a value this test checks', and nothing compares it"=verify.verify
+  ^"s.stoic holding <m:resolve @call />, <test:found=resolve @call =>ok=\"true\" =>version=\"'1.2.0'\" /> and <test:none=resolve @call =>ok=\"false\" =>code=\"'NO_MATCH'\" />, locked"
+  ^"results pass found ok = false | pass found code = 'NO_MATCH' | pass none ok = false | pass none code = 'NO_MATCH'"
+  @run
+  =>"exits 1, the WRONG lines being exactly `wrong`: what found got wrong, and nothing about the code it reported"
+  =>wrong="['WRONG found ok: expected true, observed false', \"WRONG found version: expected '1.2.0', observed nothing (report it: pass found version = <observed>)\"]"
+/>
+<test:verify_label_of_a_sibling_passes=verify.verify
+  ^"the same s.stoic, locked"
+  ^"results pass found ok = true | pass found version = '1.2.0' | pass found code = null | pass none ok = false | pass none code = 'NO_MATCH' | pass none version = null"
+  @run
+  =>"exits 0"
+  =>summary="verified: 2/2 locked tests passed (2 checked, 0 asserted only, 0 examples)"
+/>
+
+<!-- verify: tests without checked values are unchanged -->
+<test:plain_results_still_verify=verify.verify
+  ^"spec plain, locked"
+  ^"results pass t"
+  @run
+  =>"exits 0"
+  =>summary="verified: 1/1 locked tests passed (0 checked, 1 asserted only, 0 examples)"
+/>
+<test:value_for_unchecked_test_fails=verify.verify
+  ^"spec plain, locked"
+  ^"results pass t = 1"
+  @run
+  =>"exits 1"
+  =>wrong="WRONG t: not a value this test checks (it checks none)"
+/>
+<test:results_value_without_label_equals_is_an_error=verify.verify
+  ^"spec two, locked"
+  ^"results pass t total"
+  @run
+  =>"exits 1"
+  =>error="error: r.txt: line 1: expected `:` before the message after `t`, found `total`"
+/>
+
+<!-- lock: the values are part of the test -->
+<test:changing_expected_value_is_drift=verify.verify
+  ^"spec one, locked"
+  ^"then QTY changed to STOCK in s.stoic"
+  ^"results pass t = { ok: false, error: 'STOCK' }"
+  @run
+  =>"exits 1"
+  =>drift="DRIFT test `t` changed since it was locked"
+/>
+<test:lock_value_edited_by_hand_drifts"the lock's copy of a checked value is covered by no hash: verify compares with the spec's, and says the lock was edited"=verify.verify
+  ^"spec fee, locked"
+  ^"then \"44\" changed to \"45\" in stoic.lock"
+  ^"results pass fee500 = 45"
+  @run
+  =>"exits 1"
+  =>drift="DRIFT test `fee500`: its checked values in the lock don't match the spec; the lock was edited by hand: relock"
+  =>wrong="WRONG fee500: expected 44, observed 45"
+/>
+<test:lock_value_deleted_by_hand_drifts=verify.verify
+  ^"spec fee, locked"
+  ^"then fee500's checks removed from stoic.lock"
+  ^"results pass fee500 = 45"
+  @run
+  =>"exits 1"
+  =>drift="DRIFT test `fee500`: its checked values in the lock don't match the spec; the lock was edited by hand: relock"
+  =>wrong="WRONG fee500: expected 44, observed 45"
+/>
+<test:lock_value_edited_in_ref_drifts"--against trusts the committed lock's hashes, never its copy of the values"=verify.verify
+  ^"spec fee, locked, in a git repository where everything is committed"
+  ^"then \"44\" changed to \"45\" in stoic.lock, and that committed"
+  ^"results pass fee500 = 45"
+  @run="r.txt --against HEAD"
+  =>"exits 1"
+  =>drift="DRIFT test `fee500`: its checked values in the lock don't match the spec; the lock was edited by hand: relock"
+  =>wrong="WRONG fee500: expected 44, observed 45"
+/>
+<!-- the value-change ledger: every expected value that moves is listed -->
+<test:lock_lists_changed_value"a relock is legitimate when behaviour changes, so it never fails; it says which expected values it changed, for review"=lock.lock
+  ^"spec fee, locked"
+  ^"then \"44\" changed to \"45\" in s.stoic"
+  @run
+  =>"stdout is exactly 'locked 1 test from 1 file(s) into stoic.lock', the line '  ~ fee500  SUMMARY', the value line and '  tests: 1 changed, 0 only through their target, 0 added, 0 removed'"
+  =>value="value fee500: 44 -> 45 (s.stoic:2)"
+/>
+<test:lock_lists_changed_labelled_values=lock.lock
+  ^"spec two, locked"
+  ^"then in s.stoic \"1800\" changed to \"1900\" and =>cycles=\"2\" to =>tax=\"5\""
+  @run
+  =>"the value lines are, in order, these three, after the ~ line and before the tests line"
+  =>total="value t total: 1800 -> 1900 (s.stoic:2)"
+  =>cycles="value t cycles: 2 -> nothing (s.stoic:2)"
+  =>tax="value t tax: nothing -> 5 (s.stoic:2)"
+/>
+<test:lock_lists_value_put_back"relocking a lock whose values were edited by hand puts the spec's back, and says so"=lock.lock
+  ^"spec fee, locked"
+  ^"then \"44\" changed to \"45\" in stoic.lock"
+  @run
+  =>"stdout is exactly 'locked 1 test from 1 file(s) into stoic.lock' and the value line: no test changed"
+  =>value="value fee500: 45 -> 44 (s.stoic:2)"
+/>
+<test:lock_lists_no_value_unchanged=lock.lock
+  ^"spec one, locked"
+  ^"then the checked value respaced to \"{ok:false,error:'QTY'}\" in s.stoic, and the expectation =>\"logged\" added to t"
+  @run
+  =>"stdout has '  ~ t  SUMMARY'"
+  =>!"a value line: whitespace between symbols aside, as verify compares, no value changed"
+  =>tests="tests: 1 changed, 0 only through their target, 0 added, 0 removed"
+  =>value_lines="0"
+/>
+<test:verify_lists_changed_value=verify.verify
+  ^"spec fee, locked"
+  ^"then \"44\" changed to \"45\" in s.stoic"
+  ^"results pass fee500 = 45"
+  @run
+  =>"exits 1"
+  =>drift="DRIFT test `fee500` changed since it was locked"
+  =>value="VALUE fee500: 44 -> 45 (s.stoic:2)"
+/>
+<test:verify_against_lists_relocked_value"another agent, on another ticket in parallel, who changes a value and relocks still shows up, value by value, against the reviewed lock"=verify.verify
+  ^"spec fee, locked, in a git repository where everything is committed"
+  ^"then \"44\" changed to \"45\" in s.stoic and stoic lock s.stoic run again, and that committed too"
+  ^"results pass fee500 = 45"
+  @run="r.txt --against HEAD~1"
+  =>"exits 1"
+  =>value="VALUE fee500: 44 -> 45 (s.stoic:2)"
+  =>"the DRIFT lines say the spec and test fee500 changed, and that stoic.lock differs from HEAD~1"
+/>
+<test:plain_hash_unchanged"the hash stoic gave this test before checked expectations existed"=lock.lock
+  ^"spec plain"
+  @run
+  =>hash="b60a498174f72d6b3887008e8c1b63510af0d7352aeefa0b4ee004ac9afd15ed"
+/>
+<test:lock_stores_expected_values=lock.lock
+  ^"spec two"
+  @run
+  =>"stoic.lock's entry for t lists its checks, total 1800 then cycles 2, in order"
+  =>checks="[{ label: 'total', value: '1800' }, { label: 'cycles', value: '2' }]"
+/>
+
+<!-- the compiler: what may be written -->
+<test:several_unlabelled_values_error=syntax.compile
+  ^"s.stoic holds <m:add @call /> and <test:t=add @call =>=\"1\" =>=\"2\" />"
+  @run
+  =>"exits 1"
+  =>error="error: test `t` checks several values, so each needs a label: `=>total=\"…\"`"
+  =>!"prose is printed"
+/>
+<test:duplicate_label_error=syntax.compile
+  ^"s.stoic holds <m:add @call /> and <test:t=add @call =>a=\"1\" =>a=\"2\" />"
+  @run
+  =>"exits 1"
+  =>error="error: test `t` checks `a` twice; give each value its own label"
+/>
+<test:negated_value_error=syntax.compile
+  ^"s.stoic holds <m:add @call /> and <test:t=add @call =>!=\"1\" />"
+  @run
+  =>"exits 1"
+  =>error="error: `=>!` can't take a value to compare: write `=>!\"…\"` for what must not happen, or `=>=\"…\"` for an exact value"
+/>
+
+<!-- how checked values read -->
+<test:tests_summary_shows_exact_value=syntax.tests
+  ^"spec one"
+  @run
+  =>line="t test of `add`: given nothing; on call; expect \"saved\" (not checked); expect exactly \"{ ok: false, error: 'QTY' }\" (reported back and compared)"
+/>
+<test:tests_summary_shows_labels=syntax.tests
+  ^"spec two"
+  @run
+  =>line="t test of `add`: given nothing; on call; expect `total` exactly \"1800\" (reported back and compared); expect `cycles` exactly \"2\" (reported back and compared)"
+/>
+<test:prose_shows_exact_value=syntax.compile
+  ^"spec one"
+  @run
+  =>line="A test `t` of `add`: on call, expect \"saved\" and expect exactly \"{ ok: false, error: 'QTY' }\" (reported back and compared)."
+/>
+<test:brief_adds_contract_rule=brief.brief
+  ^"spec one"
+  @run
+  =>"rule 4 is **Report checked values.**, saying to write pass ID = observed and that verify compares it"
+  =>"the rules after it are numbered 5 and 6"
+  =>"`heads` is the bold heading of each numbered rule, in order"
+  =>heads="['Implement the spec.', 'Implement every listed test', 'Have the tests record their results', 'Report checked values.', '`stoic verify` must pass', 'Never edit `.stoic` files or `stoic.lock`.']"
+/>
+<test:brief_without_values_keeps_five_rules=brief.brief
+  ^"spec plain"
+  @run
+  =>"exactly five numbered rules"
+  =>!"Report checked values"
+  =>heads="['Implement the spec.', 'Implement every listed test', 'Have the tests record their results', '`stoic verify` must pass', 'Never edit `.stoic` files or `stoic.lock`.']"
+/>
+<test:fmt_writes_values_compactly=cli.fmt
+  ^"stdin holds <test:t=add @call =>  total = \"1800\" =>cycles= '2' />"
+  @run
+  =>line="<test:t=add @call =>total=\"1800\" =>cycles=\"2\" />"
+/>
+
+<!-- with or-values, target-only drift and the reworded contract -->
+<test:or_value_checked_compiles=syntax.compile
+  ^"spec or"
+  @run
+  =>"exits 0"
+  =>field="A m `f` that handles call. Field `d` must be at least 1, or null."
+  =>line="A test `t` of `f`: given `d` = \"null\", on call, expect `d` exactly \"null\" (reported back and compared)."
+/>
+<test:or_value_checked_verifies=verify.verify
+  ^"spec or, locked"
+  ^"results pass t d = null"
+  @run
+  =>"exits 0"
+  =>summary="verified: 1/1 locked tests passed (1 checked, 0 asserted only, 0 examples; 2 rules untested)"
+/>
+<test:or_value_checked_wrong=verify.verify
+  ^"spec or, locked"
+  ^"results pass t d = 0"
+  @run
+  =>"exits 1"
+  =>wrong="WRONG t d: expected null, observed 0"
+  =>!"verified"
+/>
+<test:or_value_checked_drifts_without_it"dropping `|null` from the field changes what t tests, even though its own checked value didn't"=verify.verify
+  ^"spec or, locked"
+  ^"then `, |null` removed from s.stoic"
+  ^"results pass t d = null"
+  @run
+  =>"exits 1"
+  =>drift="DRIFT test `t`: what it tests changed (its own steps and expectations didn't)"
+  =>!"prints WRONG"
+/>
+<test:brief_checked_contract_in_full=brief.brief
+  ^"spec one"
+  @run
+  =>rule_4="4. **Report checked values.** A test marked \"reported back and compared\" must also write what it observed on its `pass` line: `pass ID = observed`, or `pass ID label = observed` (one line each) for a labelled value. Write it in Stoic's value notation (`stoic harness` prints a reporter that does); verify compares it with the locked one as a value (numbers by value, either quote, objects in any key order; text that isn't a value, as text) and fails the test on any difference, so report what the code really produced, never the expected value."
+  =>rule_6="6. **Never edit `.stoic` files or `stoic.lock`.** They are the contract. If a locked test or the spec looks wrong or impossible, don't edit them, and don't weaken or skip the test: have it record `dispute ID: why` as its result (verify lists disputes first, and fails until an owner settles them), name it in your final report, and implement everything else the spec requires."
+  =>!"\"stop and ask a human\""
+/>
+
+<!-- examples report their verdict -->
+<test:verify_example_verdicts_match"each example reports what the code did with it, and verify, not the test, decides whether that was accepting"=verify.verify
+  ^"spec verdict, locked"
+  ^"results pass add_qty_accepts_1 = { ok: true } | pass add_qty_rejects_0 = { ok: false, error: 'QTY' }"
+  @run
+  =>summary="verified: 2/2 locked tests passed (2 checked, 0 asserted only, 0 examples)"
+/>
+<test:verify_example_flip_is_wrong"a rejected example the code accepted is WRONG, whatever the test body asserted"=verify.verify
+  ^"spec verdict, locked"
+  ^"results pass add_qty_accepts_1 = { ok: true } | pass add_qty_rejects_0 = { ok: true }"
+  @run
+  =>wrong="WRONG add_qty_rejects_0: expected { ok: false, error: 'QTY' }, observed { ok: true } (at .ok)"
+  =>!"verified"
+/>
+<test:verify_example_value_missing=verify.verify
+  ^"spec verdict, locked"
+  ^"results pass add_qty_accepts_1 = { ok: true } | pass add_qty_rejects_0"
+  @run
+  =>wrong="WRONG add_qty_rejects_0: expected { ok: false, error: 'QTY' }, observed nothing (report it: pass add_qty_rejects_0 = <observed>)"
+/>
+<test:verify_examples_without_verdict_counted_apart=verify.verify
+  ^"s.stoic holding <m:add #qty(>=1, +=1, -=0, -=>=\"QTY\") @call />, locked"
+  ^"results pass add_qty_accepts_1 | pass add_qty_rejects_0 = QTY"
+  @run
+  =>summary="verified: 2/2 locked tests passed (1 checked, 0 asserted only, 1 example)"
+/>
+<test:lock_stores_example_checks=lock.lock
+  ^"spec verdict"
+  @run
+  =>checks="[{\"value\":\"{ ok: false, error: 'QTY' }\"}]"
+  =>"add_qty_rejects_0's checks in stoic.lock are the value observed, as JSON"
+/>
+<test:lock_example_verdict_is_own_change"changing what an example reports changes that example itself, and the relock lists the value"=lock.lock
+  ^"spec verdict, locked"
+  ^"then 'QTY' changed to 'QUANTITY' in s.stoic"
+  @run
+  =>changed="~ add_qty_rejects_0 `add.qty`: given add('apple', value); rejects 0; expect exactly \"{ ok: false, error: 'QUANTITY' }\" (reported back and compared)"
+  =>value="value add_qty_rejects_0: { ok: false, error: 'QTY' } -> { ok: false, error: 'QUANTITY' } (s.stoic:1)"
+/>
+<test:brief_lists_example_verdicts=brief.brief
+  ^"spec verdict"
+  @run
+  =>head="- `add.qty`, given add('apple', value):"
+  =>rejected="- `add_qty_rejects_0` — rejects 0; expect exactly \"{ ok: false, error: 'QTY' }\" (reported back and compared)"
+  =>rule="4. **Report checked values.**"
+/>

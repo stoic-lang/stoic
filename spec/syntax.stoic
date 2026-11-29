@@ -1,0 +1,562 @@
+<!--! Shorthand. "stoic ARGS": the stoic binary under test, run with ARGS. "compiling S": `stoic -` with S and a newline on stdin. "a temp project": a fresh empty folder outside any git repository, where every command of the test runs. "listing S": `stoic tests a.stoic` in a temp project whose a.stoic holds S and a newline. "lists ID — SUMMARY": stdout has a line that is two spaces, ID, two or more spaces, then SUMMARY. "stderr has D": D appears in stderr; each diagnostic is followed by its location and a source excerpt, which the tests don't check. "exit N": the process exits with status N. -->
+
+<!--! Left open: the wording of a diagnostic the tests don't quote, the order of several diagnostics, and how prose words a spec beyond the sentences quoted here. -->
+
+<language!:syntax #binary="the stoic binary cargo builds">
+  <!--! `|VALUE` in a field's arguments: the field also takes that literal (null, true, false, NaN, Infinity or a number), whatever its limits say. -->
+  <!--! What a field's examples report, as checked values: `+=>="…"` is what each accepted example reports, `-=>="…"` what each rejected one reports (once each per field, inherited with `#b->a` unless b says its own), and an example may say its own right after it (`-=1.5=>="VALIDATION_ERROR"`, `+"x"=>="…"`). Each example's test then checks that value, as `=>="…"` does on a test element. A field with examples that lacks one gets a warning, which `stoic verify --strict` makes an error. -->
+  <!--! Every formal rule of a field with examples needs a witness among them, or compiling warns `untested-rule: #F's rule R …; add X`, naming the example to add, and `stoic verify --strict` fails on it. A limit needs an accepted example that meets it and a rejected one just outside it: breaking it within one unit of the bound (`>= 1` takes -=0 or -=0.5, not -=-5; `<= 99` takes -=100; `> 1` takes -=1; `= 5` takes 4 or 6), a text counting by its length, or its value when it's a plain number. `!"…"` needs a rejected text example containing it; `|v` an accepted example equal to it. -->
+  <!--! A test element that checks no value (no `=>="…"` and no `=>label="…"`) has nothing verify can compare: compiling and `stoic lock` warn about it, `stoic verify --strict` fails on it, and its summary marks each `=>"…"` and `=>!"…"` "(not checked)", since only the test's own word says it holds. -->
+  <!--! The spec hash a lock stores for a file is computed exactly as before: from its elements as a plain JSON array, or `{"comments": …, "elements": …}` when it has file-level kept comments. So no existing lock drifts because of the JSON output's shape. -->
+  <command:compile
+    @run="stoic [PATH... | -] [--format prose|spec|json]: compile one spec, from PATH or from stdin when no PATH is given or `-` (which can't be given with files: a usage error, 'error: `stoic -` compiles stdin alone; give files separately'). Several files, or a folder (every .stoic file under it, sorted, as stoic lock walks one), compile each in turn: with prose or spec, each that compiles is printed after a line `==> PATH <==`, with a blank line between them; with json, stdout is one array with an object { file, spec } per file that compiles, spec being what json prints for it alone; the diagnostics of each go to stderr, and any error in any of them exits 1. For one file: prose (the default) is English sentences, spec a bullet tree, json the resolved model: always one object, `elements` (the top-level elements) and, only when the file has file-level kept comments, `comments`. Diagnostics go to stderr. With no error (warnings allowed) it exits 0 with the output on stdout; with any error it exits 1 and prints nothing on stdout."
+    #or_value"`|null`, `|0`: one more value the field takes, whatever its limits say"
+    #format("prose, spec or json")
+    #source"a whole spec"(^"compiling it", "accepted: exit 0, prose on stdout and no error on stderr; rejected: exit 1, an `error:` line on stderr and nothing on stdout", +"<a @clk @swipe_left @* />", +"<a <!-- c -->:x @<!-- c -->go />", +"<f:f #u(>=3, +\"12\") />", +"<f:f #u(>=1, -=-1, +\"-1\") />", +"<f:f #u(>=1, +=1e3, +=Infinity, -=-Infinity, -=null, -=NaN) />", +"<f:f #u(!\"1\", +=1) />", +"<f:f #name(>=3, -\"  a  \")->\"trimmed\" />", -"<button \"x\" />", -"<a></b>", -"<a #n(>10, <5) />", +"<f:f #n(>=5, <=5, +=5) />", +"<f:f #n(>5, <6, +\"5.5\", -\"abcdef\") />", +"<f:f #n(<0, +=-0.5, +\"-1\") />", +"<f:f #n(>4294967295, +=5e9) />", -"<f:f #n(>5, <5) />", -"<f:f #n(>=5, <5) />", -"<f:f #n(>5, <=5) />", -"<f:f #n(=5, >5) />", -"<a:x /><b->y />", -"<a:x->x />", -"<a:x /><a:x />", -"<form #email\"w\"!(\"email\") />", -"<f:f #u(>=3, -\"1e1\") />", -"<f:f #u(!\" \", -=true) />", +=>="{ exit: 0, errors: 0, stdout_empty: false }", -=>="{ exit: 1, errors: 1, stdout: '' }")
+  />
+  <command:tests
+    @run="stoic tests PATH... [--format json]: list the tests the files (or every .stoic file under the folders) define. A header line `N tests. Implement each one, and report each result as `pass ID`, `fail ID: why` or `skip ID: why`, one per line.` (`1 test.` when N is 1), a blank line, then for each file its path and one line per test: two spaces, the ID padded with spaces to the widest ID in the file, two spaces, the summary. Width is display columns: a character takes one, a wide East Asian one (CJK, kana, Hangul, fullwidth forms) or an emoji two, and a combining mark none. With --format json: an array of { file, id, summary }."
+    #spec"the text of a.stoic"
+  />
+</language>
+
+<test:syn_prose_default=compile
+  #source="<button @click=\"increment\" @* />"
+  @run="-"
+  =>"stdout is exactly the line 'A button that does \"increment\" on click, and also handles every other event.'"
+  =>"exit 0"
+  =>!"anything on stderr"
+  =>stdout="['A button that does \"increment\" on click, and also handles every other event.']"
+/>
+<test:syn_format_spec=compile
+  #source="<form:f #u(>=3, +\"ada\", -\"x\") @go />"
+  #format="spec"
+  @run="- --format spec"
+  =>"stdout is exactly the lines '- form `f`', '  - events', '    - go: handled', '  - fields', '    - u', '      - limits: >= 3', '      - accepts: \"ada\"', '      - rejects: \"x\"'"
+  =>"exit 0"
+  =>stdout="['- form `f`', '  - events', '    - go: handled', '  - fields', '    - u', '      - limits: >= 3', '      - accepts: \"ada\"', '      - rejects: \"x\"']"
+/>
+<test:syn_format_json=compile
+  #source="<a:x @go=\"do it\" />"
+  #format="json"
+  @run="- --format json"
+  =>"stdout is JSON equal to {\"elements\": [{\"tag\": \"a\", \"name\": \"x\", \"events\": [{\"name\": \"go\", \"handler\": \"do it\"}]}]}"
+  =>"exit 0"
+  =>json="{ elements: [{ tag: 'a', name: 'x', events: [{ name: 'go', handler: 'do it' }] }] }"
+/>
+<test:syn_file_or_stdin=compile
+  ^"a temp project with a.stoic holding <a:x @go />, and a trailing <b"
+  @run="a.stoic, then - with a.stoic's text on stdin"
+  =>"both print the same stdout, 'An a `x` that handles go.' then 'A b.'"
+  =>"the file's warning names a.stoic:2:2 and stdin's names <stdin>:2:2"
+  =>stdout="['An a `x` that handles go.', 'A b.']"
+  =>stdin_stdout="['An a `x` that handles go.', 'A b.']"
+  =>locations="['a.stoic:2:2', '<stdin>:2:2']"
+/>
+<test:syn_unclosed_warns=compile
+  #source="<a>"
+  @run="-"
+  =>"stderr has 'warning: missing `</a>`; assuming it ends at the end of the file'"
+  =>"stdout is exactly the line 'An a.'"
+  =>"exit 0"
+  =>warning="warning: missing `</a>`; assuming it ends at the end of the file"
+  =>stdout="['An a.']"
+/>
+<test:syn_twice_warns=compile
+  #source="<a @go @go #x #x />"
+  @run="-"
+  =>"stderr has 'warning: `@go` is split in two; write it once as `@go`'"
+  =>"stderr has 'warning: `#x` is declared more than once'"
+  =>"exit 0"
+  =>warnings="warning: `#x` is declared more than once | warning: `@go` is split in two; write it once as `@go`"
+/>
+<test:syn_missing_file=compile
+  ^"a temp project with a.stoic holding <button->nofile.like />"
+  @run="a.stoic"
+  =>"stderr has 'error: can't find `nofile.stoic` (expected at ./nofile.stoic)'"
+  =>"exit 1"
+  =>!"anything on stdout"
+  =>errors="error: can't find `nofile.stoic` (expected at ./nofile.stoic)"
+/>
+<test:syn_reuse_chain_limit"a chain of reuses recurses once per link, so it is limited as nesting is, rather than overflowing the stack"=compile
+  ^"a temp project whose a.stoic holds the line <m:a0 @go />, then for each N from 1 to 257 the line <m:aN->aM /> with M one less than N"
+  @run="a.stoic, then the same with the last line left out"
+  =>"stderr has, at a257's line, 'error: reusing `a256` here goes through more than 256 `->` reuses, one inside another; shorten the chain (what's past it is left out)', exit 1"
+  =>"without the last line: exit 0"
+  =>!"the process is killed by a stack overflow"
+  =>errors="error: reusing `a256` here goes through more than 256 `->` reuses, one inside another; shorten the chain (what's past it is left out)"
+  =>line="258"
+  =>exits="[1, 0]"
+/>
+<test:syn_reuse_across_files=compile
+  ^"a temp project with ui/buttons.stoic holding <button:primary @~+click @~hover /> and <button:like->primary @click=\"like post\" #count(sort) /> on two lines"
+  ^"a.stoic holding <button->ui.buttons.like /> and <button:share->ui.buttons.primary @click=\"share post\" /> on two lines"
+  @run="a.stoic"
+  =>"stdout is exactly the lines 'A button (like `ui.buttons.like`) that does \"like post\" on click, with a quick animation, and has an animation on hover. Field `count` supports `sort`.' and 'A button `share` (like `ui.buttons.primary`) that does \"share post\" on click, with a quick animation, and has an animation on hover.'"
+  =>"exit 0"
+  =>stdout="['A button (like `ui.buttons.like`) that does \"like post\" on click, with a quick animation, and has an animation on hover. Field `count` supports `sort`.', 'A button `share` (like `ui.buttons.primary`) that does \"share post\" on click, with a quick animation, and has an animation on hover.']"
+/>
+<test:syn_other_file_problem_warns=compile
+  ^"a temp project with other.stoic holding <button:primary @~+click /> and <x></y> on two lines"
+  ^"a.stoic holding <button->other.primary />"
+  @run="a.stoic"
+  =>"stderr has 'warning: `other.primary` has problems in other.stoic: mismatched closing tag: expected `</x>`, found `</y>`'"
+  =>"stdout is exactly the line 'A button (like `other.primary`) that has a quick animation on click.'"
+  =>"exit 0"
+  =>warning="warning: `other.primary` has problems in other.stoic: mismatched closing tag: expected `</x>`, found `</y>`"
+  =>stdout="['A button (like `other.primary`) that has a quick animation on click.']"
+/>
+<test:syn_removal=compile
+  #source="<service:api=container #image=\"ghcr.io/acme/api\" #database=db.users @deploy=\"roll out one zone at a time\" @crash=\"restart and page oncall\" /> <service:worker->api #-database @-crash #replicas(>=1) />"
+  @run="-"
+  =>"the second line of stdout is exactly 'A service `worker` (like `api`) bound to `container` that does \"roll out one zone at a time\" on deploy. Field `image` is `ghcr.io/acme/api`. Field `replicas` must be at least 1.'"
+  =>"exit 0"
+  =>second_line="A service `worker` (like `api`) bound to `container` that does \"roll out one zone at a time\" on deploy. Field `image` is `ghcr.io/acme/api`. Field `replicas` must be at least 1."
+/>
+<test:syn_removal_unknown=compile
+  #source="<service:api #image=\"x\" #database=db /> <service:worker->api #-databse />"
+  @run="-"
+  =>"stderr has 'error: `api` has no field `databse` to remove (fields: image, database)'"
+  =>"exit 1"
+  =>errors="error: `api` has no field `databse` to remove (fields: image, database)"
+/>
+<test:syn_removal_and_redefined=compile
+  #source="<service:api #image=\"x\" #database=db /> <service:worker->api #-database #database=\"y\" />"
+  @run="-"
+  =>"stderr has 'error: `#-database` and `#database` on the same element; drop one'"
+  =>"exit 1"
+  =>errors="error: `#-database` and `#database` on the same element; drop one"
+/>
+<test:syn_removal_needs_reuse=compile
+  #source="<service:api #image=\"x\" /> <service:worker #-image />"
+  @run="-"
+  =>"stderr has 'error: `#-image` only makes sense on an element that reuses another with `->`'"
+  =>"exit 1"
+  =>errors="error: `#-image` only makes sense on an element that reuses another with `->`"
+/>
+<test:syn_removal_of_inherited=compile
+  #source="<s:api #a #b->a /> <s:w->api #-a />"
+  @run="-"
+  =>"stderr has 'error: `#-a` removes `a`, which `b` inherits from; remove it too, or keep `a`'"
+  =>"exit 1"
+  =>errors="error: `#-a` removes `a`, which `b` inherits from; remove it too, or keep `a`"
+/>
+<test:syn_strictness=compile
+  #source="<form:profile #email!\"work only\"(\"email\") #bio?(<=500) #name(>=1) @submit!=\"save profile\" @~hover? /> <form!:payment #amount(>0) #note?(<=140) @submit=\"charge card\" />"
+  @run="-"
+  =>"stdout is exactly the lines 'A form `profile` that does \"save profile\" on submit (strict) and has an animation on hover (can bend). Field `email` (\"work only\") must strictly match \"email\". Field `bio` should be at most 500 (can bend). Field `name` must be at least 1.' and 'A form `payment` (strict) that does \"charge card\" on submit. Field `amount` must strictly be more than 0. Field `note` should be at most 140 (can bend).'"
+  =>"exit 0"
+  =>stdout="['A form `profile` that does \"save profile\" on submit (strict) and has an animation on hover (can bend). Field `email` (\"work only\") must strictly match \"email\". Field `bio` should be at most 500 (can bend). Field `name` must be at least 1.', 'A form `payment` (strict) that does \"charge card\" on submit. Field `amount` must strictly be more than 0. Field `note` should be at most 140 (can bend).']"
+/>
+<test:syn_bent_examples_still_checked=compile
+  #source="<f:f #bio?(<=5, +\"toolongvalue\") />"
+  @run="-"
+  =>"stderr has 'error: example +\"toolongvalue\" breaks `bio`'s rule `<= 5`'"
+  =>"exit 1"
+  =>errors="error: example +\"toolongvalue\" breaks `bio`'s rule `<= 5`"
+/>
+<test:syn_decimal_between_limits=compile
+  #source="<f:f #n(>5, <6, +=5.5) />"
+  @run="-"
+  =>"exit 0, since the number 5.5 is more than 5 and less than 6"
+  =>!"stderr has 'contradict'"
+  =>exit="0"
+  =>stdout="['A f `f`. Field `n` must be more than 5 and less than 6 and accepts 5.5. A quoted example is text; a bare one is that value.']"
+/>
+<test:syn_contradiction_quotes_limits=compile
+  #source="<f:f #n(>10, <5) />, then <f:f #n(>=5, <5) />, then <f:f #a(>5) #b(<=5)->a />"
+  @run="- for each"
+  =>"stderr has, in turn, 'error: the limits on `n` contradict each other: nothing is both more than 10 and less than 5', 'error: the limits on `n` contradict each other: nothing is both at least 5 and less than 5' and 'error: the limits on `b` contradict the ones it inherits from `a`: nothing is both more than 5 and at most 5'"
+  =>"exit 1 each time"
+  =>errors="error: the limits on `n` contradict each other: nothing is both more than 10 and less than 5 | error: the limits on `n` contradict each other: nothing is both at least 5 and less than 5 | error: the limits on `b` contradict the ones it inherits from `a`: nothing is both more than 5 and at most 5"
+/>
+<test:syn_contradiction_text_only=compile
+  #source="<f:f #n(>5, <6, +\"abcdef\") />"
+  @run="-"
+  =>"stderr has 'error: example +\"abcdef\" breaks `n`'s rule `< 6`', since a length is a whole number and abcdef isn't a number"
+  =>"exit 1"
+  =>!"stderr has 'contradict': a number such as 5.5 meets both limits"
+  =>errors="error: example +\"abcdef\" breaks `n`'s rule `< 6`"
+/>
+<test:syn_decimal_limit=compile
+  #source="<f:f #n(>5.5, <5.6) />"
+  @run="-"
+  =>"stderr has 'error: limits are whole numbers, so `>5.5` isn't one; say it in words instead, like \"more than 5.5\"' and the same for `<5.6`, \"less than 5.6\""
+  =>"stderr has exactly two lines starting 'error:'"
+  =>"exit 1"
+  =>errors="error: limits are whole numbers, so `<5.6` isn't one; say it in words instead, like \"less than 5.6\" | error: limits are whole numbers, so `>5.5` isn't one; say it in words instead, like \"more than 5.5\""
+/>
+<test:syn_limit_too_large=compile
+  #source="<f:f #n(>99999999999) />"
+  @run="-"
+  =>"stderr has 'error: `>99999999999` is too large: limits go up to 4294967295'"
+  =>"stderr has exactly one line starting 'error:'"
+  =>"exit 1"
+  =>errors="error: `>99999999999` is too large: limits go up to 4294967295"
+/>
+<test:syn_given_outside_test=compile
+  #source="<a ^\"step\" />"
+  @run="-"
+  =>"stderr has 'error: `^` (a given step) only makes sense on a test element'"
+  =>"exit 1"
+  =>errors="error: `^` (a given step) only makes sense on a test element"
+/>
+<test:syn_literal_spaced=compile
+  #source="<f:f #u(+= 1) />"
+  @run="-"
+  =>"stderr has 'error: expected a value right after `+=`, like `+=1.5`, `+=-1` or `+=null`'"
+  =>"exit 1"
+  =>errors="error: expected a value right after `+=`, like `+=1.5`, `+=-1` or `+=null`"
+/>
+<test:syn_literal_not_a_value=compile
+  #source="<f:f #u(+=abc) />"
+  @run="-"
+  =>"stderr has 'error: `+=abc` isn't a value: write a number (`1`, `-1.5`, `1e3`) or `true`, `false`, `null`, `NaN` or `Infinity`, or quote text: `+\"abc\"`'"
+  =>"exit 1"
+  =>errors="error: `+=abc` isn't a value: write a number (`1`, `-1.5`, `1e3`) or `true`, `false`, `null`, `NaN` or `Infinity`, or quote text: `+\"abc\"`"
+/>
+<test:syn_literal_quoted=compile
+  #source="<f:f #u(+=\"1\") />"
+  @run="-"
+  =>"stderr has 'error: `+=` takes a bare value; for the text \"1\", write `+\"1\"`'"
+  =>"exit 1"
+  =>errors="error: `+=` takes a bare value; for the text \"1\", write `+\"1\"`"
+/>
+<test:syn_example_breaks_rule=compile
+  #source="<f:f #u(!\" \", +\"a b\") />"
+  @run="-"
+  =>"stderr has 'error: example +\"a b\" breaks `u`'s rule `!\" \"`'"
+  =>"exit 1"
+  =>errors="error: example +\"a b\" breaks `u`'s rule `!\" \"`"
+/>
+<test:syn_nothing_rejects=compile
+  #source="<f:f #u(-\"fine\") />"
+  @run="-"
+  =>"stderr has 'error: nothing in `u`'s rules rejects \"fine\"; add a rule it breaks, or a quoted rule or note that explains why'"
+  =>"exit 1"
+  =>errors="error: nothing in `u`'s rules rejects \"fine\"; add a rule it breaks, or a quoted rule or note that explains why"
+/>
+<test:syn_transform_warns=compile
+  #source="<f:f #u(!\" \", +\"  ada  \")->\"trimmed\" />"
+  @run="-"
+  =>"stderr has 'warning: +\"  ada  \" breaks `!\" \"` as written; fine if `trimmed` makes it valid'"
+  =>"exit 0"
+  =>warning="warning: +\"  ada  \" breaks `!\" \"` as written; fine if `trimmed` makes it valid"
+/>
+<test:syn_test_needs_must_not=compile
+  #source="<f:f #u(>=3) @go /> <test:t=f #u=\"x\" @go =>\"ok\" />"
+  @run="-"
+  =>"stderr has 'error: `u` = \"x\" breaks `>= 3`, so test `t` must say what must not happen: add `=>!\"…\"`'"
+  =>"exit 1"
+  =>errors="error: `u` = \"x\" breaks `>= 3`, so test `t` must say what must not happen: add `=>!\"…\"`"
+/>
+<test:syn_test_unnamed=compile
+  #source="<f:f @go /> <test=f @go =>\"ok\" />"
+  @run="-"
+  =>"stderr has 'error: a test needs a name, which becomes its ID: `<test:my_test=…>`'"
+  =>"exit 1"
+  =>errors="error: a test needs a name, which becomes its ID: `<test:my_test=…>`"
+/>
+<test:syn_test_unbound=compile
+  #source="<test:t @go =>\"x\" />"
+  @run="-"
+  =>"stderr has 'error: a test is bound to what it tests: `<test:t=signup …>`'"
+  =>"exit 1"
+  =>errors="error: a test is bound to what it tests: `<test:t=signup …>`"
+/>
+<test:syn_test_one_action=compile
+  #source="<f:f @go @stop /> <test:t=f @go @stop =>\"ok\" />"
+  @run="-"
+  =>"stderr has 'error: a test has exactly one action'"
+  =>"exit 1"
+  =>errors="error: a test has exactly one action"
+/>
+<test:syn_test_needs_action=compile
+  #source="<f:f @go /> <test:t=f =>\"x\" />"
+  @run="-"
+  =>"stderr has 'error: test `t` needs one action, like `@submit`'"
+  =>"exit 1"
+  =>errors="error: test `t` needs one action, like `@submit`"
+/>
+<test:syn_test_unknown_target=compile
+  #source="<f:f @go /> <test:t=g @go =>\"ok\" />"
+  @run="-"
+  =>"stderr has 'error: no element named `g` to test'"
+  =>"exit 1"
+  =>errors="error: no element named `g` to test"
+/>
+<test:syn_test_unknown_field=compile
+  #source="<f:f #u @go /> <test:t=f #zz=\"1\" @go =>\"ok\" />"
+  @run="-"
+  =>"stderr has 'error: `f` has no field `zz` (fields: u)'"
+  =>"exit 1"
+  =>errors="error: `f` has no field `zz` (fields: u)"
+/>
+<test:syn_test_unknown_event=compile
+  #source="<f:f @go /> <test:t=f @fly =>\"ok\" />"
+  @run="-"
+  =>"stderr has 'error: `f` has no event `fly` (events: go)'"
+  =>"exit 1"
+  =>errors="error: `f` has no event `fly` (events: go)"
+/>
+<test:syn_test_duplicate_id=compile
+  #source="<f:f #u(+\"ada\") @go /> <test:f_u_accepts_ada=f @go =>\"x\" />"
+  @run="-"
+  =>"stderr has 'error: two tests have the ID `f_u_accepts_ada`; give the elements different names'"
+  =>"exit 1"
+  =>errors="error: two tests have the ID `f_u_accepts_ada`; give the elements different names"
+/>
+<test:syn_kept_comments_prose=compile
+  #source="<!--! Left open: whether emails are trimmed. Your choice. --> (blank line) <!--! Each test starts from an empty list. --> <service:todos #title(<=80) @add=\"add a todo\"> <!--! Shown newest first. --> <list=todos /> </service> <!-- private: nobody else sees this -->, one per line as in the README"
+  @run="-"
+  =>"stdout is exactly the lines 'A service `todos` that does \"add a todo\" on add. Note: Each test starts from an empty list. Field `title` must be at most 80. It contains a list bound to `todos`. Note: Shown newest first.' and 'Left open: whether emails are trimmed. Your choice.'"
+  =>!"'private' anywhere in stdout"
+  =>stdout="['A service `todos` that does \"add a todo\" on add. Note: Each test starts from an empty list. Field `title` must be at most 80. It contains a list bound to `todos`. Note: Shown newest first.', 'Left open: whether emails are trimmed. Your choice.']"
+/>
+<test:syn_kept_comment_placement=compile
+  #source="<a:x <!--! in tag --> @go /> on line 1, <!--! before --> on line 2, <!-- private --> on line 3, <b:y /> on line 4, <!--! at the end --> on line 5 with no newline after it"
+  @run="-"
+  =>"stdout is exactly the lines 'An a `x` that handles go. Note: in tag.', 'A b `y`. Note: before.' and 'At the end.'"
+  =>stdout="['An a `x` that handles go. Note: in tag.', 'A b `y`. Note: before.', 'At the end.']"
+/>
+<test:syn_kept_comment_spacing=compile
+  #source="<!--! one, a line break, then '   two   three -->', a blank line, then <a:x @go />"
+  @run="-, then - --format json"
+  =>"prose ends with the line 'One two three.'"
+  =>"json is an object {\"comments\": [\"one\\n   two   three\"], \"elements\": [the element]}, the comment verbatim but trimmed"
+  =>last_line="One two three."
+  =>comments="['one\\n   two   three']"
+/>
+<test:syn_private_comments_hidden=compile
+  #source="<!-- secret --> <a:x @go /> <!-- also secret -->"
+  @run="- with each of --format prose, spec and json"
+  =>"exit 0 for each"
+  =>!"'secret' in any output"
+  =>exits="[0, 0, 0]"
+  =>secret_mentions="0"
+  =>prose="['An a `x` that handles go.']"
+/>
+
+<test:syn_tests_listing=tests
+  #spec="<form:f #u(>=3, +\"ada\", -\"x\") @go /> and <test:t1=f #u=\"ada\" @go =>\"done\" />, one per line"
+  @run="a.stoic"
+  =>"stdout is exactly the lines '3 tests. Implement each one, and report each result as `pass ID`, `fail ID: why` or `skip ID: why`, one per line.', '', 'a.stoic', '  f_u_accepts_ada  `f.u` accepts \"ada\"', '  f_u_rejects_x    `f.u` rejects \"x\"' and '  t1               test of `f`: given u = \"ada\"; on go; expect \"done\" (not checked)'"
+  =>"exit 0"
+  =>stdout="['3 tests. Implement each one, and report each result as `pass ID`, `fail ID: why` or `skip ID: why`, one per line.', '', 'a.stoic', '  f_u_accepts_ada  `f.u` accepts \"ada\"', '  f_u_rejects_x    `f.u` rejects \"x\"', '  t1               test of `f`: given u = \"ada\"; on go; expect \"done\" (not checked)']"
+/>
+<test:syn_tests_one=tests
+  #spec="<form:f #u(>=3, +\"ada\") />"
+  @run="a.stoic"
+  =>"the first line of stdout starts '1 test. Implement each one'"
+  =>!"'1 tests' anywhere in stdout"
+  =>first_line="1 test. Implement each one, and report each result as `pass ID`, `fail ID: why` or `skip ID: why`, one per line."
+/>
+<test:syn_tests_json=tests
+  #spec="<form:f #u(>=3, +\"ada\") @go />"
+  @run="a.stoic --format json"
+  =>"stdout is JSON equal to [{\"file\": \"a.stoic\", \"id\": \"f_u_accepts_ada\", \"summary\": \"`f.u` accepts \\\"ada\\\"\"}]"
+  =>json="[{ file: 'a.stoic', id: 'f_u_accepts_ada', summary: '`f.u` accepts \"ada\"' }]"
+/>
+<test:syn_tests_columns_by_width=tests
+  #spec="<f:f #u(>=1, +\"日本\", +\"ab\", +\"Über\") />"
+  @run="a.stoic"
+  =>"the test lines are exactly '  f_u_accepts_日本  `f.u` accepts \"日本\"', '  f_u_accepts_ab    `f.u` accepts \"ab\"' and '  f_u_accepts_über  `f.u` accepts \"Über\"': each summary starts in display column 20, 日 and 本 taking two columns each and ü one"
+  =>lines="['  f_u_accepts_日本  `f.u` accepts \"日本\"', '  f_u_accepts_ab    `f.u` accepts \"ab\"', '  f_u_accepts_über  `f.u` accepts \"Über\"']"
+/>
+<test:syn_id_slug=tests
+  #spec="<form:signup #email(\"email\", +\"ada@acme.com\") />"
+  @run="a.stoic"
+  =>"lists signup_email_accepts_ada_acme_com — `signup.email` accepts \"ada@acme.com\""
+  =>ids="['signup_email_accepts_ada_acme_com']"
+  =>summaries="['`signup.email` accepts \"ada@acme.com\"']"
+/>
+<test:syn_id_signs_and_points=tests
+  #spec="<f:f #q\"a number\"(+=-1, +=+2, +=-0.5, +=1.5, -=1e3) />"
+  @run="a.stoic"
+  =>"lists, in this order, f_q_accepts_minus_1 — `f.q` accepts -1, f_q_accepts_plus_2 — `f.q` accepts +2, f_q_accepts_minus_0_5 — `f.q` accepts -0.5, f_q_accepts_1_5 — `f.q` accepts 1.5 and f_q_rejects_1e3 — `f.q` rejects 1e3"
+  =>ids="['f_q_accepts_minus_1', 'f_q_accepts_plus_2', 'f_q_accepts_minus_0_5', 'f_q_accepts_1_5', 'f_q_rejects_1e3']"
+  =>summaries="['`f.q` accepts -1', '`f.q` accepts +2', '`f.q` accepts -0.5', '`f.q` accepts 1.5', '`f.q` rejects 1e3']"
+/>
+<test:syn_id_edge_spaces=tests
+  #spec="<f:f #c\"a code\"(+\" SAVE10\", +\"SAVE10 \") />"
+  @run="a.stoic"
+  =>"lists f_c_accepts_space_save10 — `f.c` accepts \" SAVE10\" and f_c_accepts_save10_space — `f.c` accepts \"SAVE10 \""
+  =>ids="['f_c_accepts_space_save10', 'f_c_accepts_save10_space']"
+  =>summaries="['`f.c` accepts \" SAVE10\"', '`f.c` accepts \"SAVE10 \"']"
+/>
+<test:syn_id_collisions=tests
+  #spec="<f:f #u(+\"Ada\", +\"ADA\") #q\"n\"(+=1, +\"1\") />"
+  @run="a.stoic"
+  =>"lists f_u_accepts_ada — `f.u` accepts \"Ada\", f_u_accepts_ada_8a15fe — `f.u` accepts \"ADA\", f_q_accepts_1 — `f.q` accepts 1 and f_q_accepts_1_6b86b2 — `f.q` accepts \"1\""
+  =>ids="['f_u_accepts_ada', 'f_u_accepts_ada_8a15fe', 'f_q_accepts_1', 'f_q_accepts_1_6b86b2']"
+  =>summaries="['`f.u` accepts \"Ada\"', '`f.u` accepts \"ADA\"', '`f.q` accepts 1', '`f.q` accepts \"1\"']"
+/>
+<test:syn_id_any_script=tests
+  #spec="<f:f #u(\"a name\", +\"Über\", +\"日本\") /> <日本:名前 #v(+\"x\") />"
+  @run="a.stoic"
+  =>"lists the IDs f_u_accepts_über, f_u_accepts_日本 and 名前_v_accepts_x"
+  =>"exit 0"
+  =>ids="['f_u_accepts_über', 'f_u_accepts_日本', '名前_v_accepts_x']"
+/>
+<test:syn_typed_summaries=tests
+  #spec="<f:f #u(>=5, -\"1.5\", -=1.5, -=NaN, -=null) />"
+  @run="a.stoic"
+  =>"lists four tests whose summaries end, in order, with 'rejects \"1.5\"', 'rejects 1.5', 'rejects NaN' and 'rejects null'"
+  =>"the text \"1.5\" and the value 1.5 are two tests, f_u_rejects_1_5 and a suffixed one"
+  =>ids="['f_u_rejects_1_5', 'f_u_rejects_1_5_0d4e12', 'f_u_rejects_nan', 'f_u_rejects_null']"
+  =>summaries="['`f.u` rejects \"1.5\"', '`f.u` rejects 1.5', '`f.u` rejects NaN', '`f.u` rejects null']"
+/>
+<test:syn_inherited_children=tests
+  #spec="<form:f><input #u(+\"b\") /></form> <form:g->f />, one per line"
+  @run="a.stoic"
+  =>"lists input_u_accepts_b — `input.u` accepts \"b\" and g_input_u_accepts_b — `g.input.u` accepts \"b\""
+  =>ids="['input_u_accepts_b', 'g_input_u_accepts_b']"
+  =>summaries="['`input.u` accepts \"b\"', '`g.input.u` accepts \"b\"']"
+/>
+<test:syn_field_givens=tests
+  #spec="<cart:cart #qty(^\"on a fresh cart\", ^\"add('penny', value)\", >=1, +=1, -=-1) />"
+  @run="a.stoic"
+  =>"lists cart_qty_accepts_1 — `cart.qty`: given on a fresh cart, add('penny', value); accepts 1 and cart_qty_rejects_minus_1 — `cart.qty`: given on a fresh cart, add('penny', value); rejects -1"
+  =>ids="['cart_qty_accepts_1', 'cart_qty_rejects_minus_1']"
+  =>summaries="['`cart.qty`: given on a fresh cart, add(\\'penny\\', value); accepts 1', '`cart.qty`: given on a fresh cart, add(\\'penny\\', value); rejects -1']"
+/>
+<test:syn_field_givens_inherited=tests
+  #spec="<f:f #a(^\"a1\", >=1, +=1) #b(^\"b1\", +=2)->a />"
+  @run="a.stoic"
+  =>"lists f_a_accepts_1 — `f.a`: given a1; accepts 1, f_b_accepts_1 — `f.b`: given a1, b1; accepts 1 and f_b_accepts_2 — `f.b`: given a1, b1; accepts 2"
+  =>ids="['f_a_accepts_1', 'f_b_accepts_1', 'f_b_accepts_2']"
+  =>summaries="['`f.a`: given a1; accepts 1', '`f.b`: given a1, b1; accepts 1', '`f.b`: given a1, b1; accepts 2']"
+/>
+<test:syn_field_givens_outputs=compile
+  #source="<cart:cart #qty(^\"on a fresh cart\", >=1, +=1, -=-1) />"
+  @run="-, then - --format spec, then - --format json"
+  =>"prose has 'Each example is tried given on a fresh cart.'"
+  =>"spec output has the line '      - examples given: \"on a fresh cart\"'"
+  =>"json has \"givens\": [\"on a fresh cart\"] on the own and resolved parts of the field of `cart`, the one entry of `elements`"
+  =>sentence="Each example is tried given on a fresh cart."
+  =>spec_line="- examples given: \"on a fresh cart\""
+  =>givens="{ own: ['on a fresh cart'], resolved: ['on a fresh cart'] }"
+/>
+<test:syn_test_listing=tests
+  #spec="<accounts:accounts #username @signup /> <kanban:kanban @move /> <test:taken\"usernames ignore case\"=accounts ^\"ada signed up\" ^\"then bob signed up\" #username=\"ADA\" @signup =>\"error taken\" =>!\"account created\" /> <test:wip_limit=kanban ^\"c1, c2 and c3 in doing\" @move=\"'c4', 'doing'\" =>\"error over limit\" />, one per line"
+  @run="a.stoic"
+  =>"lists taken — test of `accounts` (\"usernames ignore case\"): given ada signed up, then bob signed up, username = \"ADA\"; on signup; expect \"error taken\" (not checked); must not \"account created\" (not checked)"
+  =>"lists wip_limit — test of `kanban`: given c1, c2 and c3 in doing; on move with \"'c4', 'doing'\"; expect \"error over limit\" (not checked)"
+  =>ids="['taken', 'wip_limit']"
+  =>summaries="['test of `accounts` (\"usernames ignore case\"): given ada signed up, then bob signed up, username = \"ADA\"; on signup; expect \"error taken\" (not checked); must not \"account created\" (not checked)', 'test of `kanban`: given c1, c2 and c3 in doing; on move with \"\\'c4\\', \\'doing\\'\"; expect \"error over limit\" (not checked)']"
+/>
+<test:syn_any_tag_is_a_test=tests
+  #spec="<f:f @go /> <check:c=f @go =>\"x\" /> <test:not_a_test=f @go />"
+  @run="a.stoic"
+  =>"lists c — test of `f`: given nothing; on go; expect \"x\" (not checked)"
+  =>!"a test named not_a_test, which has no expectation"
+  =>ids="['c']"
+  =>summaries="['test of `f`: given nothing; on go; expect \"x\" (not checked)']"
+/>
+<test:syn_unchecked_test_warns"a test without a checked value is only its own word, so compiling says so, and still succeeds"=compile
+  #source="<f:f @go /> <test:t=f @go =>\"done\" />"
+  @run="-"
+  =>warning="warning: test `t` has nothing verify can compare; add =>label=\"…\" (what the test observes)"
+  =>"exit 0, with the prose on stdout"
+/>
+<test:syn_checked_test_quiet=compile
+  #source="<f:f @go /> <test:t=f @go =>\"done\" =>shown=\"1\" />"
+  @run="-"
+  =>exit="0"
+  =>stderr="''"
+  =>!"'nothing verify can compare' on stderr"
+/>
+<test:syn_tests_mark_unchecked=tests
+  #spec="<f:f @go /> <test:t=f @go =>\"done\" =>!\"error\" =>shown=\"1\" />"
+  @run="a.stoic"
+  =>line="t  test of `f`: given nothing; on go; expect \"done\" (not checked); must not \"error\" (not checked); expect `shown` exactly \"1\" (reported back and compared)"
+/>
+<test:syn_example_verdicts=tests
+  #spec="<cart:cart #qty(\"an integer\", ^\"add('apple', value)\", >=1, +=1, -=0, -=1.5=>=\"VALIDATION_ERROR\", +=>=\"{ ok: true }\", -=>=\"{ ok: false, error: 'QTY' }\") />"
+  @run="a.stoic"
+  =>accepted="cart_qty_accepts_1 `cart.qty`: given add('apple', value); accepts 1; expect exactly \"{ ok: true }\" (reported back and compared)"
+  =>rejected="cart_qty_rejects_0 `cart.qty`: given add('apple', value); rejects 0; expect exactly \"{ ok: false, error: 'QTY' }\" (reported back and compared)"
+  =>own="cart_qty_rejects_1_5 `cart.qty`: given add('apple', value); rejects 1.5; expect exactly \"VALIDATION_ERROR\" (reported back and compared)"
+/>
+<test:syn_example_verdict_outputs=compile
+  #source="<cart:cart #qty(\"an integer\", >=1, +=1, -=0, -=1.5=>=\"V\", +=>=\"ok\", -=>=\"QTY\") />"
+  @run="-, then - --format spec, then - --format json"
+  =>prose="A cart `cart`. Field `qty` must be at least 1, must match \"an integer\", accepts 1, and rejects 0 and 1.5 (which reports exactly \"V\"). Each accepted example reports exactly \"ok\"; each rejected one, exactly \"QTY\". A quoted example is text; a bare one is that value."
+  =>spec="- rejects: 1.5 (reports exactly \"V\") | - accepted examples report: \"ok\" | - rejected examples report: \"QTY\""
+  =>"json's field `qty` has the resolved part observed, written compact with its keys sorted"
+  =>json="{\"accepts\":[{\"literal\":\"1\"}],\"rejects\":[{\"literal\":\"0\"},{\"literal\":\"1.5\",\"reports\":\"V\"}],\"rules\":[{\"kind\":\"matches\",\"value\":\"an integer\"},{\"cmp\":\">=\",\"kind\":\"limit\",\"value\":1}],\"verdicts\":{\"accepted\":\"ok\",\"rejected\":\"QTY\"}}"
+/>
+<test:syn_example_verdict_inherited=tests
+  #spec="<f:f #a(>=1, +=1, -=0, +=>=\"ok\", -=>=\"no\") #b(+=2, -=>=\"NO\")->a />"
+  @run="a.stoic"
+  =>accepted="f_b_accepts_2 `f.b` accepts 2; expect exactly \"ok\" (reported back and compared)"
+  =>rejected="f_b_rejects_0 `f.b` rejects 0; expect exactly \"NO\" (reported back and compared)"
+/>
+<test:syn_example_verdict_needs_equals"what an example reports is compared, so it's written as a checked value, never as words"=compile
+  #source="<f:f #u(>=1, -=0, -=>\"QTY\") />, then <f:f #u(>=1, -=0=>\"QTY\") />"
+  @run="- for each"
+  =>field="error: what an example reports is compared, so write it as a checked value: `-=>=\"QTY\"`"
+  =>example="error: what an example reports is compared, so write it as a checked value: `-=0=>=\"QTY\"`"
+/>
+<test:syn_example_verdict_once=compile
+  #source="<f:f #u(>=1, -=0, -=>=\"a\", -=>=\"b\") />"
+  @run="-"
+  =>error="error: `#u` already says what a rejected example reports (-=>=\"a\"); give it once, and say an example's own right after it: `-=V=>=\"…\"`"
+/>
+<test:syn_unchecked_examples_warn=compile
+  #source="<f:f #u(>=1, +=1, -=0) />"
+  @run="-"
+  =>accepted="warning: #u's accepted examples have nothing verify can compare; add +=>=\"…\" (what an accepted example reports)"
+  =>rejected="warning: #u's rejected examples have nothing verify can compare; add -=>=\"…\" (what a rejected example reports)"
+  =>exit="0"
+/>
+<test:syn_fmt_example_verdicts=cli.fmt
+  #input="<f:f #u(>=1, +=1 , -=0  =>  = \"no\", +=>= 'ok') />"
+  @run="fmt -"
+  =>line="<f:f #u(>=1, +=1, -=0=>=\"no\", +=>=\"ok\") />"
+/>
+<test:syn_untested_rule_limit"a limit nothing rejects just past its bound is one a change can move unnoticed"=compile
+  #source="<f:f #q(>=1, <=99, +=1, -=0, +=>=\"ok\", -=>=\"no\") />"
+  @run="-"
+  =>warning="warning: untested-rule: #q's rule `<= 99` has no rejected example just above it; add -=100"
+  =>exit="0"
+  =>!"a warning about `>= 1`, which +=1 and -=0 witness"
+/>
+<test:syn_untested_rule_accepted=compile
+  #source="<f:f #u(>=3, -\"ab\", -=>=\"no\") />"
+  @run="-"
+  =>warning="warning: untested-rule: #u's rule `>= 3` has no accepted example at or inside it; add +\"aaa\""
+/>
+<test:syn_untested_rule_text_length"a text counts by its length, so the example to add is one character short, made from an accepted one"=compile
+  #source="<f:f #u(>=3, <=8, +\"ada\", -\"a\", -\"adaadaada\", +=>=\"ok\", -=>=\"no\") />"
+  @run="-"
+  =>warning="warning: untested-rule: #u's rule `>= 3` has no rejected example just below it; add -\"ad\""
+/>
+<test:syn_untested_rule_decimal"a decimal within one of the bound is just outside it"=compile
+  #source="<f:f #p(>=1, +=1, -=0.99, +=>=\"ok\", -=>=\"no\") #q(>=1, +=1, -=-5, +=>=\"ok\", -=>=\"no\") />"
+  @run="-"
+  =>warning="warning: untested-rule: #q's rule `>= 1` has no rejected example just below it; add -=0"
+  =>!"a warning about #p"
+/>
+<test:syn_untested_rule_not_contains=compile
+  #source="<f:f #u(!\" \", +\"ada\", +=>=\"ok\") />"
+  @run="-"
+  =>warning="warning: untested-rule: #u's rule `!\" \"` has no rejected example containing \" \"; add -\"a da\""
+/>
+<test:syn_untested_rule_or_value=compile
+  #source="<f:f #d(>=1, |null, +=1, -=0, +=>=\"ok\", -=>=\"no\") />"
+  @run="-"
+  =>warning="warning: untested-rule: #d's rule `|null` has no accepted example equal to it; add +=null"
+/>
+<test:syn_untested_rule_long_text=compile
+  #source="<f:f #b(<=500, +\"x\", +=>=\"ok\") />"
+  @run="-"
+  =>warning="warning: untested-rule: #b's rule `<= 500` has no rejected example just above it; add a rejected example 501 characters long"
+/>
+<test:syn_rules_without_examples_quiet"a field without examples isn't tested at all, which the verdict counts; it gets no warning"=compile
+  #source="<f:f #n(>=1, <=9, !\" \") />"
+  @run="-"
+  =>exit="0"
+  =>stderr="''"
+  =>!"'untested-rule' on stderr"
+/>

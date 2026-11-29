@@ -1,0 +1,139 @@
+<!--! Four gaps found by using stoic on real specs, as CLI behaviour. Each test runs the built `stoic` binary in a fresh temporary folder; tests/self_spec/gaps.rs has one function per ID, run and gated with the rest of spec/ by tests/self_spec.rs. -->
+<!--! Shorthand used in steps. "a.stoic holding X": the folder's a.stoic is exactly X plus a newline. "locked": `stoic lock a.stoic` ran there. "then X": the edit X was made after that. Output is stdout unless a test says stderr; "exits N" is the exit status. `stoic brief` runs with --no-against. -->
+
+<test:or_value_compiles=syntax.compile
+  ^"a.stoic holding <m:f #d(>=1, |null, +=null, +=3, -=0) @call />"
+  @run="a.stoic"
+  =>"exits 0"
+  =>"prints \"Field `d` must be at least 1, or null, accepts null and 3, and rejects 0.\""
+  =>exit="0"
+  =>prose="A m `f` that handles call. Field `d` must be at least 1, or null, accepts null and 3, and rejects 0. A quoted example is text; a bare one is that value."
+/>
+<test:or_value_rejected_is_an_error=syntax.compile
+  ^"a.stoic holding <m:f #d(>=1, |null, -=null) @call />"
+  @run="a.stoic"
+  =>"exits 1"
+  =>"stderr says \"null is allowed by `|null`\""
+  =>!"anything on stdout"
+  =>exit="1"
+  =>error="error: example -=null can't be rejected: null is allowed by `|null`; drop one of them"
+/>
+<test:or_value_without_it_null_still_breaks_limits=syntax.compile
+  ^"a.stoic holding <m:f #d(>=1, +=null) @call />"
+  @run="a.stoic"
+  =>"exits 1"
+  =>"stderr says \"example +=null breaks `d`'s rule `>= 1`\""
+  =>exit="1"
+  =>error="error: example +=null breaks `d`'s rule `>= 1`"
+/>
+<test:or_value_needs_a_literal=syntax.compile
+  ^"a.stoic holding <m:f #d(>=1, |nil) @call />"
+  @run="a.stoic"
+  =>"exits 1"
+  =>"stderr says \"`|nil` isn't a value\""
+  =>exit="1"
+  =>error="error: `|nil` isn't a value: write `null`, `true`, `false`, `NaN`, `Infinity` or a number, like `|null` or `|0`"
+/>
+<test:or_value_in_spec_and_json=syntax.compile
+  ^"a.stoic holding <m:f #d(>=1, |null) @call />"
+  @run="a.stoic --format spec, then a.stoic --format json"
+  =>"the spec output lists \"- or: null\" under field `d`"
+  =>"the JSON resolved rules of `d` are exactly [{\"kind\": \"limit\", \"cmp\": \">=\", \"value\": 1}, {\"kind\": \"or\", \"value\": \"null\"}]"
+  =>spec="['    - d', '      - limits: >= 1', '      - or: null']"
+  =>rules="[{ kind: 'limit', cmp: '>=', value: 1 }, { kind: 'or', value: 'null' }]"
+/>
+<test:json_is_an_object_without_file_notes=syntax.compile
+  ^"a.stoic holding <a #x(>=1) />"
+  @run="a.stoic --format json"
+  =>"prints an object whose only key is `elements`, an array holding the element `a`"
+  =>!"a top-level array"
+  =>keys="['elements']"
+  =>tags="['a']"
+/>
+<test:json_is_an_object_with_file_notes=syntax.compile
+  ^"a.stoic holding <!--! left open: rounding -->, a blank line, then <a />"
+  @run="a.stoic --format json"
+  =>"prints an object with `elements` (holding `a`) and `comments` exactly [\"left open: rounding\"]"
+  =>keys="['comments', 'elements']"
+  =>comments="['left open: rounding']"
+/>
+<test:json_shape_keeps_spec_hashes=syntax.compile
+  ^"plain.stoic holding <a #x(>=1) />, and notes.stoic holding <!--! Left open: rounding. -->, a blank line, then <a #x(>=1) />"
+  ^"a lock written by stoic before this change: plain.stoic's spec hash 776dabd1610390c24fdb5476f152c0a3488b8b5a3dc0b1a09d41f30b7960eb77, notes.stoic's 2563aefff1242addf14108b3f5d341c3360310c34fca87557dca86f9aee8309f, no tests"
+  @run="stoic verify against that lock, with an empty results file"
+  =>"exits 0"
+  =>!"any DRIFT line"
+  =>drift="0"
+  =>verdict="verified: 0/0 locked tests passed (0 checked, 0 asserted only, 0 examples; 2 rules untested)"
+/>
+
+<test:or_value_round_trips_through_fmt=cli.fmt
+  ^"stdin holding <m:f #d( >=1 ,|null,  +=3 ) />"
+  @run="-"
+  =>"prints <m:f #d(>=1, |null, +=3) />"
+  =>"formatting that output again prints it unchanged"
+  =>formatted="<m:f #d(>=1, |null, +=3) />"
+  =>again="<m:f #d(>=1, |null, +=3) />"
+/>
+
+<test:or_value_in_brief=brief.brief
+  ^"a.stoic holding <m:f #d(>=1, |null, +=null) @call />"
+  @run="a.stoic"
+  =>"the spec bullet for `d` starts \"Field `d` must be at least 1, or null, and accepts null.\""
+  =>bullet="- Field `d` must be at least 1, or null, and accepts null. A quoted example is text; a bare one is that value."
+/>
+<test:brief_rule_5_works_without_a_person=brief.brief
+  ^"a.stoic holding <m:f #d(>=1, +=1) @call />"
+  @run="a.stoic"
+  =>"rule 5 is exactly \"**Never edit `.stoic` files or `stoic.lock`.** They are the contract. If a locked test or the spec looks wrong or impossible, don't edit them, and don't weaken or skip the test: have it record `dispute ID: why` as its result (verify lists disputes first, and fails until an owner settles them), name it in your final report, and implement everything else the spec requires.\""
+  =>!"\"stop and ask a human\""
+  =>rule_5="5. **Never edit `.stoic` files or `stoic.lock`.** They are the contract. If a locked test or the spec looks wrong or impossible, don't edit them, and don't weaken or skip the test: have it record `dispute ID: why` as its result (verify lists disputes first, and fails until an owner settles them), name it in your final report, and implement everything else the spec requires."
+/>
+
+<test:relock_groups_tests_changed_through_their_target=lock.lock
+  ^"a.stoic holding <m:p #plan(<=20) @call /> and tests t1, t2 and t3 of `p`, each with its own input and expectation"
+  ^"locked, then <=20 became <=30"
+  @run="a.stoic"
+  =>"prints \"  ~ 3 tests of `p`: what they test changed (their own steps and expectations didn't)\""
+  =>"ends with \"  tests: 0 changed, 3 only through their target, 0 added, 0 removed\""
+  =>!"a line for t1, t2 or t3 on its own"
+  =>stdout="['locked 3 tests from 1 file(s) into stoic.lock', \"  ~ 3 tests of `p`: what they test changed (their own steps and expectations didn't)\", '  tests: 0 changed, 3 only through their target, 0 added, 0 removed']"
+/>
+<test:relock_lists_an_edited_test_on_its_own=lock.lock
+  ^"a.stoic holding <m:p #plan(<=20) @call /> and tests t1, t2 and t3 of `p`"
+  ^"locked, then t2's expectation changed, <=20 became <=30, and a test t4 of `p` was added"
+  @run="a.stoic"
+  =>"prints t2's line \"  ~ t2  \" and its summary, then \"  + t4  \" and its summary, before one line for t1 and t3"
+  =>"ends with \"  tests: 1 changed, 2 only through their target, 1 added, 0 removed\""
+  =>changes="['  ~ t2  test of `p`: given plan = \"t2\"; on call; expect \"plan is T2\" (not checked)', '  + t4  test of `p`: given plan = \"t4\"; on call; expect \"plan is t4\" (not checked)', \"  ~ 2 tests of `p`: what they test changed (their own steps and expectations didn't)\", '  tests: 1 changed, 2 only through their target, 1 added, 0 removed']"
+/>
+<test:relock_one_test_changed_through_its_target=lock.lock
+  ^"a.stoic holding <m:p #plan(<=20) @call /> and a test t1 of `p`"
+  ^"locked, then <=20 became <=30"
+  @run="a.stoic"
+  =>"prints \"  ~ t1  what it tests changed (its own steps and expectations didn't)\""
+  =>changes="[\"  ~ t1  what it tests changed (its own steps and expectations didn't)\", '  tests: 0 changed, 1 only through their target, 0 added, 0 removed']"
+/>
+<test:relock_per_test=lock.lock
+  ^"a.stoic holding <m:p #plan(<=20) @call /> and tests t1, t2 and t3 of `p`"
+  ^"locked, then <=20 became <=30"
+  @run="a.stoic --per-test"
+  =>"prints one \"  ~ ID  what it tests changed (its own steps and expectations didn't)\" line for each of t1, t2 and t3, in lock order"
+  =>!"a line that groups them"
+  =>changes="[\"  ~ t1  what it tests changed (its own steps and expectations didn't)\", \"  ~ t2  what it tests changed (its own steps and expectations didn't)\", \"  ~ t3  what it tests changed (its own steps and expectations didn't)\", '  tests: 0 changed, 3 only through their target, 0 added, 0 removed']"
+/>
+<test:relock_old_lock_without_own=lock.lock
+  ^"a.stoic holding <m:p #plan(<=20) @call /> and tests t1 and t2 of `p`"
+  ^"locked, then every `own` was removed from stoic.lock, then <=20 became <=30"
+  @run="a.stoic"
+  =>"prints \"  ~ t1  \" and \"  ~ t2  \", each followed by its summary, as stoic always did"
+  =>!"a line that groups them"
+  =>changes="['  ~ t1  test of `p`: given plan = \"t1\"; on call; expect \"plan is t1\" (not checked)', '  ~ t2  test of `p`: given plan = \"t2\"; on call; expect \"plan is t2\" (not checked)', '  tests: 2 changed, 0 only through their target, 0 added, 0 removed']"
+/>
+<test:relock_unchanged_prints_no_changes=lock.lock
+  ^"a.stoic holding <m:p #plan(<=20) @call /> and a test t1 of `p`"
+  ^"locked"
+  @run="a.stoic"
+  =>"prints only \"locked 1 test from 1 file(s) into stoic.lock\""
+  =>stdout="['locked 1 test from 1 file(s) into stoic.lock']"
+/>

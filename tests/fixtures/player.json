@@ -1,0 +1,113 @@
+{
+  "elements": [
+    {
+      "tag": "button",
+      "events": [
+        {
+          "name": "click",
+          "handler": "toggle playing",
+          "animation": "normal"
+        }
+      ]
+    },
+    {
+      "tag": "button",
+      "events": [
+        {
+          "name": "click",
+          "handler": "skip track",
+          "animation": "fast"
+        }
+      ]
+    },
+    {
+      "tag": "slider",
+      "binding": "volume",
+      "events": [
+        {
+          "name": "input",
+          "handler": "set volume"
+        }
+      ]
+    },
+    {
+      "tag": "text",
+      "binding": "track"
+    },
+    {
+      "tag": "image",
+      "binding": "cover",
+      "events": [
+        {
+          "name": "load",
+          "handler": "fade in cover"
+        },
+        {
+          "name": "error",
+          "handler": "show placeholder"
+        }
+      ]
+    },
+    {
+      "tag": "list",
+      "binding": "queue",
+      "fields": [
+        {
+          "name": "title",
+          "own": {
+            "capabilities": [
+              "reorder"
+            ]
+          },
+          "resolved": {
+            "capabilities": [
+              "reorder"
+            ]
+          }
+        },
+        {
+          "name": "artist",
+          "own": {
+            "capabilities": [
+              "search"
+            ]
+          },
+          "resolved": {
+            "capabilities": [
+              "search"
+            ]
+          }
+        },
+        {
+          "name": "more",
+          "own": {
+            "actions": [
+              "remove"
+            ]
+          },
+          "resolved": {
+            "actions": [
+              "remove"
+            ]
+          }
+        }
+      ],
+      "children": [
+        {
+          "tag": "item",
+          "repeated": true,
+          "events": [
+            {
+              "name": "hover",
+              "animation": "normal"
+            },
+            {
+              "name": "dblclick",
+              "handler": "play track"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

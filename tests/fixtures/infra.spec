@@ -1,0 +1,34 @@
+- service `api` (data: container)
+  - events
+    - deploy: does "roll out one zone at a time"
+    - crash: does "restart and page oncall"
+  - fields
+    - image
+      - is: ghcr.io/acme/api
+    - replicas
+      - limits: >= 3, <= 10
+    - cpu
+      - limits: <= 2
+    - region
+      - matches: "eu-west-1"
+    - database
+      - refers to: db.users
+- service `worker` (like api, data: container)
+  - events
+    - deploy: does "roll out one zone at a time"
+    - message: does "process jobs from the queue", in the background
+  - fields
+    - image
+      - is: ghcr.io/acme/api
+    - replicas
+      - limits: >= 1, <= 4
+    - cpu
+      - limits: <= 2
+    - region
+      - matches: "eu-west-1"
+- queue `jobs`
+  - fields
+    - retention
+      - limits: <= 7
+    - consumers
+      - refers to: worker

@@ -1,0 +1,2 @@
+<input=query @input="filter employees by query" />
+<table=employees #name(sort) />

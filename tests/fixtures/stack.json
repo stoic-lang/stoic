@@ -1,0 +1,267 @@
+{
+  "elements": [
+    {
+      "tag": "project",
+      "name": "shop",
+      "fields": [
+        {
+          "name": "language",
+          "own": {
+            "value": "typescript"
+          },
+          "resolved": {
+            "value": "typescript"
+          }
+        },
+        {
+          "name": "framework",
+          "own": {
+            "value": "next.js 15"
+          },
+          "resolved": {
+            "value": "next.js 15"
+          }
+        },
+        {
+          "name": "runtime",
+          "own": {
+            "value": "node 22"
+          },
+          "resolved": {
+            "value": "node 22"
+          }
+        },
+        {
+          "name": "database",
+          "own": {
+            "refers_to": "postgres"
+          },
+          "resolved": {
+            "refers_to": "postgres"
+          }
+        }
+      ],
+      "children": [
+        {
+          "tag": "dependencies",
+          "fields": [
+            {
+              "name": "react",
+              "own": {
+                "value": "^19"
+              },
+              "resolved": {
+                "value": "^19"
+              }
+            },
+            {
+              "name": "prisma",
+              "own": {
+                "value": "^6",
+                "capabilities": [
+                  "orm",
+                  "migrations"
+                ]
+              },
+              "resolved": {
+                "value": "^6",
+                "capabilities": [
+                  "orm",
+                  "migrations"
+                ]
+              }
+            },
+            {
+              "name": "zod",
+              "own": {
+                "value": "^3"
+              },
+              "resolved": {
+                "value": "^3"
+              }
+            }
+          ]
+        },
+        {
+          "tag": "dev_dependencies",
+          "fields": [
+            {
+              "name": "vitest",
+              "own": {
+                "value": "^3",
+                "capabilities": [
+                  "dev"
+                ]
+              },
+              "resolved": {
+                "value": "^3",
+                "capabilities": [
+                  "dev"
+                ]
+              }
+            },
+            {
+              "name": "eslint",
+              "own": {
+                "value": "^9"
+              },
+              "resolved": {
+                "value": "^9"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "service",
+      "name": "postgres",
+      "fields": [
+        {
+          "name": "version",
+          "own": {
+            "value": "17"
+          },
+          "resolved": {
+            "value": "17"
+          }
+        },
+        {
+          "name": "storage",
+          "own": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 20
+              }
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 20
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "tag": "service",
+      "name": "api",
+      "like": "shop",
+      "fields": [
+        {
+          "name": "language",
+          "own": {
+            "value": "typescript"
+          },
+          "resolved": {
+            "value": "typescript"
+          }
+        },
+        {
+          "name": "framework",
+          "own": {
+            "value": "next.js 15"
+          },
+          "resolved": {
+            "value": "next.js 15"
+          }
+        },
+        {
+          "name": "runtime",
+          "own": {
+            "value": "bun 1.2"
+          },
+          "resolved": {
+            "value": "bun 1.2"
+          }
+        },
+        {
+          "name": "database",
+          "own": {
+            "refers_to": "postgres"
+          },
+          "resolved": {
+            "refers_to": "postgres"
+          }
+        }
+      ],
+      "children": [
+        {
+          "tag": "dependencies",
+          "fields": [
+            {
+              "name": "react",
+              "own": {
+                "value": "^19"
+              },
+              "resolved": {
+                "value": "^19"
+              }
+            },
+            {
+              "name": "prisma",
+              "own": {
+                "value": "^6",
+                "capabilities": [
+                  "orm",
+                  "migrations"
+                ]
+              },
+              "resolved": {
+                "value": "^6",
+                "capabilities": [
+                  "orm",
+                  "migrations"
+                ]
+              }
+            },
+            {
+              "name": "zod",
+              "own": {
+                "value": "^3"
+              },
+              "resolved": {
+                "value": "^3"
+              }
+            }
+          ]
+        },
+        {
+          "tag": "dev_dependencies",
+          "fields": [
+            {
+              "name": "vitest",
+              "own": {
+                "value": "^3",
+                "capabilities": [
+                  "dev"
+                ]
+              },
+              "resolved": {
+                "value": "^3",
+                "capabilities": [
+                  "dev"
+                ]
+              }
+            },
+            {
+              "name": "eslint",
+              "own": {
+                "value": "^9"
+              },
+              "resolved": {
+                "value": "^9"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

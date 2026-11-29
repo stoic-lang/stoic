@@ -1,0 +1,7 @@
+<!-- A cart API written as methods: their handlers mention each other, which
+     is not shared state -->
+<method:add"adds an item; checkout totals it" #item("sku", +"A-1") #qty(>=1) @call="push item, then remove duplicates" />
+<method:remove #item @call="drop item; undo can restore it" />
+<method:checkout #results"the line totals" @call="sum items after remove and add" />
+<method:rename=undo #name(>=1) @call="rename, then record for undo" />
+<method:undo @call="revert the last rename" />

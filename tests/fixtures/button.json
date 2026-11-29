@@ -1,0 +1,16 @@
+{
+  "elements": [
+    {
+      "tag": "button",
+      "events": [
+        {
+          "name": "click",
+          "handler": "increment"
+        },
+        {
+          "name": "*"
+        }
+      ]
+    }
+  ]
+}

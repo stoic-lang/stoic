@@ -1,0 +1,29 @@
+- module `cart`
+  - strictness: strict
+  - note: Every method returns { ok: true, … } or exactly { ok: false, error }.
+  - fields
+    - file
+      - is: cart.mjs
+    - export
+      - is: createCart(catalog)
+  - method `add`
+    - events
+      - call: does "add(sku, qty = 1): add qty to sku's line"
+    - fields
+      - qty
+        - limits: >= 1, <= 99
+  - method `subscribe`
+    - events
+      - call: does "subscribe(plan, coupon): start a subscription; a coupon discounts its first cycles"
+- test `merge_cap` of add
+  - given "apple in the catalog"
+  - given "add('apple', 98)"
+  - on call with "'apple', 2"
+  - expect exactly "{ ok: false, error: 'QTY' }" (reported back and compared)
+  - must not: "the line changes"
+- test `coupon_half` of subscribe
+  - given "plan monthly at 1000 cents"
+  - on call with "'monthly', 'HALF2'"
+  - expect "returns ok"
+  - expect `total` exactly "500" (reported back and compared)
+  - expect `couponCyclesLeft` exactly "1" (reported back and compared)

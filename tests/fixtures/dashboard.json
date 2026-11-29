@@ -1,0 +1,133 @@
+{
+  "elements": [
+    {
+      "tag": "input",
+      "binding": "query",
+      "events": [
+        {
+          "name": "input",
+          "handler": "filter orders by query"
+        }
+      ]
+    },
+    {
+      "tag": "select",
+      "binding": "status",
+      "events": [
+        {
+          "name": "change",
+          "handler": "filter orders by status"
+        }
+      ]
+    },
+    {
+      "tag": "table",
+      "binding": "orders",
+      "fields": [
+        {
+          "name": "id",
+          "own": {
+            "capabilities": [
+              "sort",
+              "copy"
+            ]
+          },
+          "resolved": {
+            "capabilities": [
+              "sort",
+              "copy"
+            ]
+          }
+        },
+        {
+          "name": "customer",
+          "own": {
+            "capabilities": [
+              "sort",
+              "filter",
+              "search"
+            ]
+          },
+          "resolved": {
+            "capabilities": [
+              "sort",
+              "filter",
+              "search"
+            ]
+          }
+        },
+        {
+          "name": "total",
+          "own": {
+            "capabilities": [
+              "sort",
+              "filter"
+            ]
+          },
+          "resolved": {
+            "capabilities": [
+              "sort",
+              "filter"
+            ]
+          }
+        },
+        {
+          "name": "placed",
+          "own": {
+            "capabilities": [
+              "sort",
+              "group"
+            ]
+          },
+          "resolved": {
+            "capabilities": [
+              "sort",
+              "group"
+            ]
+          }
+        },
+        {
+          "name": "more",
+          "own": {
+            "actions": [
+              "view",
+              "update",
+              "export"
+            ]
+          },
+          "resolved": {
+            "actions": [
+              "view",
+              "update",
+              "export"
+            ]
+          }
+        }
+      ],
+      "children": [
+        {
+          "tag": "row",
+          "repeated": true,
+          "events": [
+            {
+              "name": "hover",
+              "animation": "slow"
+            },
+            {
+              "name": "click",
+              "handler": "open order"
+            },
+            {
+              "name": "contextmenu",
+              "handler": "show order menu"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "text",
+      "binding": "revenue"
+    }
+  ]
+}

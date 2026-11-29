@@ -1,0 +1,62 @@
+<!--! The language server, `stoic lsp`, as an editor drives it: JSON-RPC 2.0 messages framed by `Content-Length` headers on stdin and stdout. Each test starts the built binary in a fresh temporary folder outside any git repository, sends `initialize` (with the client capabilities the test names, else none) and `initialized`, then the messages its steps name, then `shutdown` and `exit`, and reads stdout until the server exits. -->
+<!--! Shorthand. "opening T": a didOpen of a.stoic in that folder (its file: URI), version 1, text T. "an edit (L1:C1-L2:C2) X": one contentChange with that range (line:character, zero-based) and the text X. "the symbols": the names of the top-level symbols of a documentSymbol reply, in order. "the last diagnostics": the last publishDiagnostics for a.stoic. "U": the line <m:f #a"😀 é" #b->c />, an unknown field `c` after a 4-byte, 2-unit emoji and a 2-byte, 1-unit é, so `c` starts at byte 21, UTF-16 unit 18. "the big spec": 1 000 elements `<form:fN #nameN(>=3, +"ada", -"ad", +=>="ok", -=>="bad") @submit="save N" />`, one per line, about 80 KB, which takes the server milliseconds to check. -->
+<!--! Left open: the wording of error messages; how many diagnostics a burst of changes publishes, beyond fewer than the changes. -->
+
+<tool!:lsp>
+  <protocol:sync
+    @change="the server asks for incremental sync (textDocumentSync.change 2 in its initialize reply) and applies each didChange's contentChanges in order, each to the text the one before it left: a change with a range replaces that range (an end before its start is its start; a character past a line's end is the line's end, before its line break; a line past the last is the end of the text), and one without a range is the whole new text. Every publishDiagnostics carries the version of the text it was computed from."
+  />
+  <protocol:positions
+    @convert="positions are line and character, counted in the encoding agreed at initialize: utf-8 (bytes) when the client's general.positionEncodings offers it, else utf-16 (UTF-16 code units), the encoding every client supports. The initialize reply names it as capabilities.positionEncoding. It holds both ways: for ranges the server sends (diagnostics, hover, symbols, definitions) and for positions and edits it receives; a position inside a character means that character's end."
+  />
+  <protocol:queue
+    @busy="messages that arrive while the server is busy wait in a queue and are handled in order. Consecutive changes to one document are applied together, and each document's diagnostics are computed and published once the queue is empty, for its latest text: changes typed faster than the server checks publish fewer diagnostics than there were changes, the last for the latest version."
+    @cancel="a request the client cancels ($/cancelRequest with its id) before the server starts it is answered with error -32800 (RequestCancelled) and not run; a cancel for a request already answered, or never sent, gets no reply."
+  />
+</tool>
+
+<test:lsp_incremental_sync"range edits apply in order, each to the text the one before it left"=sync
+  @change="opening <a:one @go /> and a line break, then one didChange, version 2, with the edits (0:0-0:0) <z:zero @go /> and a line break, and (1:3-1:6) uno, then a documentSymbol request; then a didChange, version 3, with one change and no range, <d:four @go />, and a documentSymbol request"
+  =>"the initialize reply's textDocumentSync.change is 2"
+  =>"the first symbols are <z:zero> then <a:uno>: the second edit's line 1 is the line the first one pushed down, which the opened text didn't have"
+  =>"the second symbols are just <d:four>, and the last diagnostics carry version 3"
+  =>change="2"
+  =>symbols="[['<z:zero>', '<a:uno>'], ['<d:four>']]"
+  =>version="3"
+/>
+<test:lsp_edit_past_the_end"a range past a line's end or the text's end is clamped, as the protocol says, not an error"=sync
+  @change="opening the two lines <a:one @go /> and <b:two @go />, then one didChange with the edits (0:99-0:99) <c:x @go />, which lands at the end of line 0, before its line break, and (9:0-9:5) <d:y @go />, which lands at the end of the text; then a documentSymbol request"
+  =>"the symbols are <a:one>, <c:x>, <b:two> and <d:y>, and no error was sent"
+  =>symbols="['<a:one>', '<c:x>', '<b:two>', '<d:y>']"
+/>
+
+<test:lsp_utf16_positions"without a utf-8 offer, characters are UTF-16 code units both ways: an emoji is two, é one"=positions
+  @convert="initialize offering no position encodings, opening U; then the edit (0:18-0:19) a, which turns `c` into `a`"
+  =>"the reply's positionEncoding is utf-16"
+  =>"the unknown-field diagnostic starts at line 0, character 18, and ends at 19"
+  =>"after the edit, the last diagnostics are empty: the edit hit `c`"
+  =>encoding="'utf-16'"
+  =>range="{ start: { line: 0, character: 18 }, end: { line: 0, character: 19 } }"
+  =>after="[]"
+/>
+<test:lsp_utf8_positions"a client that offers utf-8 gets it, and characters are bytes both ways"=positions
+  @convert="initialize offering positionEncodings ['utf-8', 'utf-16'], opening U, then the edit (0:21-0:22) a; then again with offers ['utf-32', 'utf-16'] and with ['utf-16', 'utf-8']"
+  =>"the reply's positionEncoding is utf-8 when utf-8 is offered, whatever its place in the list, and utf-16 otherwise"
+  =>"the diagnostic starts at character 21, and after the edit the last diagnostics are empty"
+  =>encodings="['utf-8', 'utf-16', 'utf-8']"
+  =>range="{ start: { line: 0, character: 21 }, end: { line: 0, character: 22 } }"
+  =>after="[]"
+/>
+
+<test:lsp_queued_changes_check_once"typing faster than the server checks publishes for the latest text, not once per keystroke"=queue
+  @busy="opening the big spec, then, in one write without waiting, 20 didChange messages (versions 2 to 21): 19 each inserting one x at the start of line 500's handler, then one inserting a space into line 0's `@submit`, making `@sub mit`, an error; then a documentSymbol request, and reading until its reply and every diagnostics published before shutdown"
+  =>"fewer publishDiagnostics for a.stoic arrive, in all, than the 21 versions it had"
+  =>"the last diagnostics carry version 21 and are the one error the last change made"
+  =>last="{ version: 21, count: 1, line: 0 }"
+/>
+<test:lsp_cancelled_request"a request cancelled while it waits in the queue is answered RequestCancelled, and not run"=queue
+  @cancel="opening the big spec, then, in one write, a hover request with id 7 on line 500, $/cancelRequest for id 7, a hover request with id 8 on the same spot, and $/cancelRequest for id 99, which was never sent"
+  =>"the reply to 7 is error -32800, the reply to 8 is a hover"
+  =>"nothing replies to the cancel for 99, and nothing else has id 7"
+  =>replies="[{ id: 7, error: -32800 }, { id: 8, hover: true }]"
+/>

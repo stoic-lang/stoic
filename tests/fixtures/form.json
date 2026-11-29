@@ -1,0 +1,92 @@
+{
+  "elements": [
+    {
+      "tag": "form",
+      "fields": [
+        {
+          "name": "firstname",
+          "own": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">",
+                "value": 1
+              },
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 32
+              },
+              {
+                "kind": "not_contains",
+                "value": " "
+              }
+            ],
+            "transform": "lowercased + sanitized"
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">",
+                "value": 1
+              },
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 32
+              },
+              {
+                "kind": "not_contains",
+                "value": " "
+              }
+            ],
+            "transform": "lowercased + sanitized"
+          }
+        },
+        {
+          "name": "lastname",
+          "inherits": "firstname",
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">",
+                "value": 1
+              },
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 32
+              },
+              {
+                "kind": "not_contains",
+                "value": " "
+              }
+            ],
+            "transform": "lowercased + sanitized"
+          }
+        },
+        {
+          "name": "email",
+          "own": {
+            "rules": [
+              {
+                "kind": "matches",
+                "value": "email"
+              }
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "matches",
+                "value": "email"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

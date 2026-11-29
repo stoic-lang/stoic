@@ -1,0 +1,600 @@
+{
+  "elements": [
+    {
+      "tag": "cart",
+      "name": "cart",
+      "events": [
+        {
+          "name": "add",
+          "handler": "add an item"
+        },
+        {
+          "name": "apply",
+          "handler": "apply a discount code"
+        },
+        {
+          "name": "price",
+          "handler": "set an item's price"
+        }
+      ],
+      "fields": [
+        {
+          "name": "qty",
+          "note": "whole numbers only",
+          "own": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 1
+              },
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 99
+              }
+            ],
+            "givens": [
+              "on a fresh cart, add('penny', value)"
+            ],
+            "accepts": [
+              {
+                "literal": "1"
+              },
+              {
+                "literal": "99"
+              },
+              "1"
+            ],
+            "rejects": [
+              {
+                "literal": "0"
+              },
+              {
+                "literal": "-1"
+              },
+              {
+                "literal": "100"
+              },
+              {
+                "literal": "1.5"
+              },
+              "1.5",
+              {
+                "literal": "NaN"
+              },
+              {
+                "literal": "null"
+              }
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 1
+              },
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 99
+              }
+            ],
+            "givens": [
+              "on a fresh cart, add('penny', value)"
+            ],
+            "accepts": [
+              {
+                "literal": "1"
+              },
+              {
+                "literal": "99"
+              },
+              "1"
+            ],
+            "rejects": [
+              {
+                "literal": "0"
+              },
+              {
+                "literal": "-1"
+              },
+              {
+                "literal": "100"
+              },
+              {
+                "literal": "1.5"
+              },
+              "1.5",
+              {
+                "literal": "NaN"
+              },
+              {
+                "literal": "null"
+              }
+            ]
+          }
+        },
+        {
+          "name": "code",
+          "own": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 6
+              },
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 12
+              },
+              {
+                "kind": "not_contains",
+                "value": " "
+              }
+            ],
+            "givens": [
+              "on a cart with one penny",
+              "apply(value)"
+            ],
+            "accepts": [
+              "SAVE10"
+            ],
+            "rejects": [
+              " SAVE10",
+              "SAVE10 "
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 6
+              },
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 12
+              },
+              {
+                "kind": "not_contains",
+                "value": " "
+              }
+            ],
+            "givens": [
+              "on a cart with one penny",
+              "apply(value)"
+            ],
+            "accepts": [
+              "SAVE10"
+            ],
+            "rejects": [
+              " SAVE10",
+              "SAVE10 "
+            ]
+          }
+        },
+        {
+          "name": "price",
+          "own": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 0
+              }
+            ],
+            "givens": [
+              "on a cart with one penny, price('penny', value)"
+            ],
+            "accepts": [
+              {
+                "literal": "0"
+              },
+              {
+                "literal": "0.5"
+              },
+              {
+                "literal": "+2"
+              }
+            ],
+            "rejects": [
+              {
+                "literal": "-0.5"
+              },
+              {
+                "literal": "-Infinity"
+              }
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 0
+              }
+            ],
+            "givens": [
+              "on a cart with one penny, price('penny', value)"
+            ],
+            "accepts": [
+              {
+                "literal": "0"
+              },
+              {
+                "literal": "0.5"
+              },
+              {
+                "literal": "+2"
+              }
+            ],
+            "rejects": [
+              {
+                "literal": "-0.5"
+              },
+              {
+                "literal": "-Infinity"
+              }
+            ]
+          }
+        },
+        {
+          "name": "discount",
+          "own": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 1
+              },
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 50
+              },
+              {
+                "kind": "or",
+                "value": "null"
+              }
+            ],
+            "accepts": [
+              {
+                "literal": "null"
+              },
+              {
+                "literal": "50"
+              }
+            ],
+            "rejects": [
+              {
+                "literal": "0"
+              },
+              {
+                "literal": "51"
+              }
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 1
+              },
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 50
+              },
+              {
+                "kind": "or",
+                "value": "null"
+              }
+            ],
+            "accepts": [
+              {
+                "literal": "null"
+              },
+              {
+                "literal": "50"
+              }
+            ],
+            "rejects": [
+              {
+                "literal": "0"
+              },
+              {
+                "literal": "51"
+              }
+            ]
+          }
+        },
+        {
+          "name": "sale_price",
+          "inherits": "price",
+          "own": {
+            "givens": [
+              "during a sale"
+            ],
+            "accepts": [
+              {
+                "literal": "1"
+              }
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 0
+              }
+            ],
+            "givens": [
+              "on a cart with one penny, price('penny', value)",
+              "during a sale"
+            ],
+            "accepts": [
+              {
+                "literal": "0"
+              },
+              {
+                "literal": "0.5"
+              },
+              {
+                "literal": "+2"
+              },
+              {
+                "literal": "1"
+              }
+            ],
+            "rejects": [
+              {
+                "literal": "-0.5"
+              },
+              {
+                "literal": "-Infinity"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "tag": "cart",
+      "name": "gift_cart",
+      "like": "cart",
+      "events": [
+        {
+          "name": "add",
+          "handler": "add an item"
+        },
+        {
+          "name": "price",
+          "handler": "set an item's price"
+        }
+      ],
+      "fields": [
+        {
+          "name": "price",
+          "own": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 0
+              }
+            ],
+            "givens": [
+              "on a cart with one penny, price('penny', value)"
+            ],
+            "accepts": [
+              {
+                "literal": "0"
+              },
+              {
+                "literal": "0.5"
+              },
+              {
+                "literal": "+2"
+              }
+            ],
+            "rejects": [
+              {
+                "literal": "-0.5"
+              },
+              {
+                "literal": "-Infinity"
+              }
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 0
+              }
+            ],
+            "givens": [
+              "on a cart with one penny, price('penny', value)"
+            ],
+            "accepts": [
+              {
+                "literal": "0"
+              },
+              {
+                "literal": "0.5"
+              },
+              {
+                "literal": "+2"
+              }
+            ],
+            "rejects": [
+              {
+                "literal": "-0.5"
+              },
+              {
+                "literal": "-Infinity"
+              }
+            ]
+          }
+        },
+        {
+          "name": "discount",
+          "own": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 1
+              },
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 50
+              },
+              {
+                "kind": "or",
+                "value": "null"
+              }
+            ],
+            "accepts": [
+              {
+                "literal": "null"
+              },
+              {
+                "literal": "50"
+              }
+            ],
+            "rejects": [
+              {
+                "literal": "0"
+              },
+              {
+                "literal": "51"
+              }
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 1
+              },
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 50
+              },
+              {
+                "kind": "or",
+                "value": "null"
+              }
+            ],
+            "accepts": [
+              {
+                "literal": "null"
+              },
+              {
+                "literal": "50"
+              }
+            ],
+            "rejects": [
+              {
+                "literal": "0"
+              },
+              {
+                "literal": "51"
+              }
+            ]
+          }
+        },
+        {
+          "name": "sale_price",
+          "inherits": "price",
+          "own": {
+            "givens": [
+              "during a sale"
+            ],
+            "accepts": [
+              {
+                "literal": "1"
+              }
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 0
+              }
+            ],
+            "givens": [
+              "on a cart with one penny, price('penny', value)",
+              "during a sale"
+            ],
+            "accepts": [
+              {
+                "literal": "0"
+              },
+              {
+                "literal": "0.5"
+              },
+              {
+                "literal": "+2"
+              },
+              {
+                "literal": "1"
+              }
+            ],
+            "rejects": [
+              {
+                "literal": "-0.5"
+              },
+              {
+                "literal": "-Infinity"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "tag": "test",
+      "expects": [
+        {
+          "text": "one penny in the cart"
+        }
+      ],
+      "givens": [
+        "on a fresh cart"
+      ],
+      "name": "adds_one",
+      "binding": "cart",
+      "events": [
+        {
+          "name": "add",
+          "handler": "'penny', 1"
+        }
+      ],
+      "fields": [
+        {
+          "name": "qty",
+          "own": {
+            "value": "1"
+          },
+          "resolved": {
+            "value": "1"
+          }
+        }
+      ]
+    }
+  ]
+}

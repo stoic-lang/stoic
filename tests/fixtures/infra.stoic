@@ -1,0 +1,6 @@
+<!-- Infrastructure: services refer to what they use instead of copying it -->
+<service:api=container #image="ghcr.io/acme/api" #replicas(>=3, <=10) #cpu(<=2) #region("eu-west-1") #database=db.users
+  @deploy="roll out one zone at a time" @crash="restart and page oncall" />
+<!-- workers reuse api, minus its database and its crash paging -->
+<service:worker->api #-database @-crash #replicas(>=1, <=4) @&message="process jobs from the queue" />
+<queue:jobs #retention(<=7) #consumers=worker />

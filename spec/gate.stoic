@@ -1,0 +1,230 @@
+<!--! The gate: spec first, at the moment an agent writes. An AI agent, any agent, asks stoic gate whether it may write a path now, through its tool's pre-write hook (stoic gate --hook TOOL), through git's pre-commit hook (stoic gate --staged), or directly (stoic gate PATH). Specs, the lock, tests and docs may always be written; implementation code (codepaths.stoic) only once this ticket's spec change exists, compiles and is locked, or while the code is being brought to a spec that didn't change. docs/research/06-agent-hooks.md says which tools can block a write and how. -->
+<!--! Shorthand. "stoic ARGS": the stoic binary under test, run with ARGS. "a temp project": a fresh empty folder outside any git repository, where every command of the test runs. "the app": a temp project made a git repository (branch main) holding spec/app.stoic with the lines <module:greet @hello /> and <test:greets=greet @hello =>text="'hi'" />, and src/app.js holding `// app`, where stoic lock spec has run (writing stoic.lock beside spec) and everything is committed with the message `T1: greet`. "the ticket's spec change": greets' =>text="'hi'" changed to =>text="'hello'" in spec/app.stoic. "SHA": a commit's hash as the gate writes it, its first 7 hex digits, which a test reports as the word SHA. "WHY-CODE": the text `implementation code (no stoic.code: not a spec, test, doc, hidden or ignored file)`, which a test reports as the word WHY-CODE. "exit N": the process exits with status N. -->
+<!--! Left open: the order of the git commands the gate runs; how long it takes, beyond one compile of the specs the lock covers and a few git reads; what it says of a path outside every folder, beyond codepaths' classes. -->
+
+<tool!:gating>
+  <command:gate
+    @run="stoic gate PATH... [--lock LOCK] [--against REF] [--results RESULTS] [--format prose|json]: whether each PATH (a file about to be written, created or deleted, absolute or from the current folder) may be written now. LOCK defaults to stoic.lock, RESULTS to results.txt; PATH is mapped under the project root and classified as codepaths.stoic says. A path that isn't implementation code is always allowed: specs, LOCK itself whatever its name, Stoic's own files, tests, docs, hidden files. An implementation path is allowed only as the rules say, in their order. Prints one line per PATH in the order given, `allow  PATH: SAYS` or `deny   PATH: SAYS`, SAYS what codepaths says of it followed for implementation code by `, and STATE` (allowed) or `, but STATE` (denied); when any is denied, then one `next: ` line saying the one thing to do. Every line goes to stdout when every PATH is allowed, exit 0, and to stderr when any is denied, exit 2: the exit code and the stderr line that tool hooks read as a block"
+    @rules="for implementation code, the first that applies: no LOCK, denied `there is no LOCK yet`, next `next: spec first: write this ticket's spec in .stoic files, then lock it: stoic lock DIR` (DIR LOCK's folder, then ` --lock LOCK` unless LOCK is stoic.lock); LOCK unreadable, denied `LOCK can't be read: WHAT`, next `next: restore LOCK, or relock it: stoic lock`; a spec LOCK covers that doesn't compile, denied `FILE doesn't compile: FIRST ERROR`, and other errors stoic check would list, denied `the specs LOCK covers have errors (stoic check lists them)`, both next `next: fix the spec first: CHECK lists what is wrong.`; the specs changed since LOCK, or a spec under LOCK's roots that LOCK lacks, denied `the spec changed since LOCK and isn't relocked`, next `next: review the change with CHECK, then relock: RELOCK.`; LOCK differs from LOCK as committed in the base (in its files' specs, its definitions or its tests; not committed there counts), allowed `the spec changed since BASE and is locked`; no base (not a git repository, or no commit yet), allowed `the spec is locked, with no commit to compare it with`; stoic.refactor declaring the base, allowed `a refactor is declared since BASE: WHY`; a locked test FAILED or WRONG by RESULTS as verify reads them, allowed `N locked test(s) fail in RESULTS, so the code is being brought to the spec`; otherwise denied `the spec hasn't changed since BASE and no locked test fails in RESULTS` (`and there is no RESULTS` when it doesn't exist), next `next: spec first: write this ticket's change in the spec, review it with CHECK and relock with RELOCK; if the code must change to meet the spec as it is, run the tests so RESULTS shows the failing locked test; if nothing it does changes, stoic gate --refactor \"WHY\".` (with --lock LOCK after WHY unless LOCK is stoic.lock). CHECK is `stoic check` with what LOCK covers (as RELOCK, verify's relock command, names it). A missing test, a skip or a dispute never allows code"
+    @base="BASE, what this ticket's spec change is measured from, the first that exists: --against REF, written `REF (SHA)` (a REF that names no commit denies every implementation path with `REF names no commit here`); the newest commit reachable from HEAD whose subject (its message's first line) starts with T and a digit, the ticket convention (a line further down the message, as `T0 lists the rules` in a commit's body, doesn't make it a ticket commit), written `the last ticket commit (SHA)`; when refs/remotes/origin/main exists and its merge base with HEAD isn't HEAD, that merge base, written `the merge base with origin/main (SHA)`; else when the local branch main (refs/heads/main) exists and its merge base with HEAD isn't HEAD, that merge base, written `the merge base with main (SHA)`, so a ticket's branch off main is measured from where it left main; HEAD, written `HEAD (SHA)`. Not in a git repository, or with no commit yet, there is no base"
+    @json="--format json prints one JSON object on stdout whatever the verdict, same exit codes: { allow, paths: [{ path, allow, implementation, says }], next }, allow true when every path is, says the line's text after `PATH: `, next the next line's text after `next: ` or null"
+    #paths"PATH..."
+    #lock_path"LOCK"
+  />
+  <command:gate_staged
+    @run="stoic gate --staged [--lock LOCK] [--against REF] [--results RESULTS] [--format prose|json]: as stoic gate PATH... with PATH each file git has staged (added, changed, renamed or deleted; `git diff --cached --name-only`), named from the repository's top folder; with nothing staged it prints nothing, exit 0. For git's pre-commit hook, which stops the commit on a nonzero exit, in any work tree of the repository: run by a linked work tree's hook (GIT_DIR set, GIT_WORK_TREE not), the project root is still that work tree's top folder. The specs and LOCK are read as they are in the working tree"
+  />
+  <command:gate_refactor
+    @run="stoic gate --refactor WHY [--lock LOCK] [--against REF]: declare that this ticket changes code but no behaviour, so the spec doesn't change: writes stoic.refactor beside LOCK, the lines `# stoic gate --refactor: code may change without a spec change since this commit.`, `against FULL-HASH` (the base's) and `why WHY`, and prints `declared in stoic.refactor: code may change without a spec change since BASE (WHY); commit it with the change, so its review sees it`, exit 0. The gate then allows implementation code while the base is that commit; a new base (the next ticket's commit) ends it. With no base, it writes nothing: `error: there is no commit to declare a refactor against; with no base, the gate allows code once the spec is locked`, exit 1. An empty WHY is a usage error"
+  />
+  <command:gate_hook
+    @run="stoic gate --hook TOOL [--lock LOCK] [--against REF] [--results RESULTS]: answer one pre-write hook event TOOL sends as JSON on stdin, TOOL one of claude-code, codex, gemini-cli and factory-droid, the tools whose documented hook runs a command before a file write and blocks it on exit 2 with stderr shown to the model. An event whose tool_name is one of TOOL's writing tools (claude-code Write, Edit, MultiEdit and NotebookEdit; codex apply_patch, Edit and Write; gemini-cli write_file and replace; factory-droid Create, Edit and ApplyPatch) is gated on the files its tool_input names: file_path, notebook_path or filepath, and in any of its texts that holds an apply_patch patch, each path after `*** Add File: `, `*** Update File: `, `*** Delete File: ` or `*** Move to: `; a relative one is from the event's cwd. LOCK and RESULTS are named from the project folder: TOOL's own variable for it when set (CLAUDE_PROJECT_DIR, GEMINI_PROJECT_DIR, FACTORY_PROJECT_DIR), else the top folder of the git work tree holding cwd, else cwd. Allowed, or another tool's event (a shell command, a read): nothing printed, exit 0. Denied: exit 2, and stderr two lines, `stoic gate: deny PATH: SAYS` for the first path denied (PATH from the project folder) and the next line, as stoic gate PATH prints them"
+    @unreadable="a writing tool's event that names no file: exit 2, stderr `stoic gate: deny NAME: it names no file the gate can check, so it isn't allowed` and `next: write the file with a tool call that names its path.`, NAME its tool_name; input that isn't JSON: exit 2, stderr `stoic gate: the TOOL hook event isn't JSON (WHAT), so nothing is allowed`. An unknown TOOL is a usage error, 'error: unknown tool `T` (expected claude-code, codex, gemini-cli or factory-droid)'"
+  />
+  <command:gate_install
+    @run="stoic gate --install TOOL... [--lock LOCK] [--results RESULTS] [--force]: write, in the current folder (the project's), what makes each TOOL ask the gate: TOOL one of claude-code, codex, gemini-cli, factory-droid, git, agents-md and skill, given as words or joined by commas, all being every one but git, whose hook stays opt-in. claude-code, codex, gemini-cli and factory-droid each get one hook group, { matcher: M, hooks: [{ type: 'command', command: 'stoic gate --hook TOOL', timeout: T }] } (` --lock LOCK` after TOOL unless LOCK is stoic.lock, then ` --results RESULTS` unless RESULTS is results.txt; gemini-cli's handler also has name: 'stoic-gate'), at the end of the array at: .claude/settings.json hooks.PreToolUse, M Write|Edit|MultiEdit|NotebookEdit, T 30; .codex/hooks.json hooks.PreToolUse, M ^(apply_patch|Edit|Write)$, T 30; .gemini/settings.json hooks.BeforeTool, M write_file|replace, T 30000 (milliseconds); .factory/hooks.json PreToolUse, M Create|Edit|ApplyPatch, T 30. A missing file is created as just that, pretty-printed; an existing one keeps every key and value it had, in its order, with only the group (and any object or array it needs) added; one whose array already has a group running stoic gate --hook is left alone; one that isn't a JSON object, or has something else where the array goes, is skipped. git: the pre-commit hook in the folder git runs hooks from (`git rev-parse --git-path hooks`, so core.hooksPath counts), a sh script (Git for Windows runs hooks with its own sh): `#!/bin/sh`, two comment lines, and `exec stoic gate --staged` (with --lock and --results as the hook configs have them); an existing hook is never replaced. agents-md: AGENTS.md gets the section between `<!-- stoic gate: begin -->` and `<!-- stoic gate: end -->`, headed `## Spec first`, saying the rule, the loop and stoic gate (with --lock and --results as the hook configs have them, RESULTS named where a failing locked test shows); added at the end, or put in place of the one there. skill: the agent skill, in each folder tools read skills from, as skill.stoic says. One line per file, in the order the tools were given: `created    PATH`, `updated    PATH (WHAT)`, `unchanged  PATH (WHY)` or `skipped    PATH (WHY)`, codex's created or updated line ending ` (Codex runs it once you trust it: /hooks in Codex)`. Exit 0, or 1 when any was skipped. An unknown TOOL is a usage error, 'error: unknown tool `T` (expected claude-code, codex, gemini-cli, factory-droid, git, agents-md or skill, or all)'"
+    @refuses="an existing pre-commit hook: `skipped    PATH (a hook is there already, and stoic never replaces one: add the line `stoic gate --staged || exit 1` to it)` (with --lock), the hook untouched; outside a git repository: `skipped    pre-commit (this folder isn't in a git repository)`; a JSON file it can't edit: `skipped    PATH (it isn't JSON stoic can edit: WHAT; add the hook by hand)` or `skipped    PATH (its KEYS isn't where stoic can add a hook; add it by hand)`"
+  />
+  <command:gate_needs
+    @usage="usage errors, exit 2, the error then stoic gate's help: nothing to check, 'error: stoic gate needs PATH..., --staged, --hook TOOL, --refactor WHY or --install TOOL...'; two of those at once, 'error: stoic gate takes one of PATH..., --staged, --hook, --refactor and --install'; --format json with --hook, --refactor or --install, 'error: --format json is for PATH... and --staged'"
+  />
+</tool>
+
+<!-- what may always be written -->
+<test:gate_allows_what_is_not_code"specs, the lock, tests and docs are always allowed, before any spec change"=gate
+  ^"the app"
+  @run="spec/app.stoic stoic.lock README.md tests/app.test.js"
+  =>"exit 0, nothing on stderr, stdout these four lines in order"
+  =>lines="allow  spec/app.stoic: not implementation code (a spec) | allow  stoic.lock: not implementation code (Stoic's own file) | allow  README.md: not implementation code (a doc) | allow  tests/app.test.js: not implementation code (a test)"
+  =>exit="0"
+/>
+
+<!-- spec first -->
+<test:gate_denies_code_before_the_spec"code for a ticket waits for the ticket's spec change"=gate
+  ^"the app"
+  @run="src/app.js"
+  =>"exit 2, nothing on stdout, stderr exactly two lines"
+  =>denied="deny   src/app.js: WHY-CODE, but the spec hasn't changed since the last ticket commit (SHA) and there is no results.txt"
+  =>next="next: spec first: write this ticket's change in the spec, review it with stoic check spec and relock with stoic lock spec; if the code must change to meet the spec as it is, run the tests so results.txt shows the failing locked test; if nothing it does changes, stoic gate --refactor \"WHY\"."
+  =>exit="2"
+/>
+<test:gate_denies_an_unlocked_spec_change"a spec change that isn't relocked isn't the ticket's spec yet"=gate
+  ^"the app, then the ticket's spec change"
+  @run="src/app.js"
+  =>"exit 2, stderr exactly two lines"
+  =>denied="deny   src/app.js: WHY-CODE, but the spec changed since stoic.lock and isn't relocked"
+  =>next="next: review the change with stoic check spec, then relock: stoic lock spec."
+/>
+<test:gate_allows_code_once_the_spec_is_locked"the ticket's spec change, locked, lets its code be written"=gate
+  ^"the app, then the ticket's spec change and stoic lock spec"
+  @run="src/app.js src/new.js, then the same after committing everything with the message `wip`"
+  =>"exit 0 both times, nothing on stderr; a commit without a ticket ID doesn't move the base"
+  =>allowed="allow  src/app.js: WHY-CODE, and the spec changed since the last ticket commit (SHA) and is locked"
+  =>exits="[0, 0]"
+/>
+<test:gate_denies_a_spec_that_does_not_compile"a spec that doesn't compile is no spec to write code to"=gate
+  ^"the app, then the ticket's spec change and stoic lock spec, then spec/app.stoic's first line changed to <module:greet @hello"
+  @run="src/app.js"
+  =>"exit 2, stderr exactly two lines"
+  =>"the deny line goes on with the first error's message"
+  =>denied="deny   src/app.js: WHY-CODE, but spec/app.stoic doesn't compile"
+  =>next="next: fix the spec first: stoic check spec lists what is wrong."
+/>
+<test:gate_allows_a_fix_to_meet_the_spec"code may change without a spec change while a locked test fails: it's being brought to the spec"=gate
+  ^"the app"
+  @run="src/app.js with results.txt holding, in turn, `pass greets text = 'hey'`, `fail greets: says nothing`, `pass greets text = 'hi'`, `skip greets: later` and `dispute greets: the ticket says hello`"
+  =>"the first two exit 0, the rest 2; a WRONG and a FAILED test allow, a pass, a skip or a dispute don't"
+  =>allowed="allow  src/app.js: WHY-CODE, and 1 locked test(s) fail in results.txt, so the code is being brought to the spec"
+  =>denied="deny   src/app.js: WHY-CODE, but the spec hasn't changed since the last ticket commit (SHA) and no locked test fails in results.txt"
+  =>exits="[0, 0, 2, 2, 2]"
+/>
+<test:gate_refactor_declared"a ticket that changes no behaviour says so, once, where its review sees it"=gate_refactor
+  ^"the app"
+  @run="stoic gate --refactor \"split app.js\", then stoic gate src/app.js, then everything committed with the message `T2: split app.js` and stoic gate src/app.js again"
+  =>"the declaration exits 0 and the first gate 0, the gate after the next ticket's commit 2; stoic.refactor holds the three lines, the full hash being the last ticket commit's"
+  =>declared="declared in stoic.refactor: code may change without a spec change since the last ticket commit (SHA) (split app.js); commit it with the change, so its review sees it"
+  =>allowed="allow  src/app.js: WHY-CODE, and a refactor is declared since the last ticket commit (SHA): split app.js"
+  =>file="['# stoic gate --refactor: code may change without a spec change since this commit.', 'against FULL-HASH', 'why split app.js']"
+  =>exits="[0, 0, 2]"
+/>
+<test:gate_refactor_needs_a_base"outside git there is nothing to declare a refactor against"=gate_refactor
+  ^"a temp project with spec.stoic holding <m:f @go /> and <test:t1=f @go =>out=\"ok\" />, where stoic lock . has run"
+  @run="stoic gate --refactor \"tidy\""
+  =>"exit 1, no stoic.refactor written"
+  =>error="error: there is no commit to declare a refactor against; with no base, the gate allows code once the spec is locked"
+  =>exit="1"
+/>
+
+<!-- the base -->
+<test:gate_base"the base is the first of --against, the last ticket commit, origin/main's merge base and HEAD"=gate
+  ^"the app"
+  @run="src/app.js --against main; then the app with its commit's message changed to `greet` (git commit --amend), src/app.js; then that with origin/main pointing at HEAD and one more commit on a branch topic, src/app.js; then --against nope"
+  =>"each denies src/app.js (exit 2): the spec hasn't changed since each base; the test reports what each says after `since ` up to ` and`"
+  =>bases="['main (SHA)', 'HEAD (SHA)', 'the merge base with origin/main (SHA)']"
+  =>nope="deny   src/app.js: WHY-CODE, but `nope` names no commit here"
+/>
+<test:gate_base_subject_and_main"a ticket commit is one whose subject says so, and a branch off main is measured from where it left main"=gate
+  ^"the app with its commit's message changed (git commit --amend) to the lines `greet`, `` and `T9 is named in this body, but this is no ticket commit`"
+  @run="src/app.js; then on a new branch topic, notes.txt written and committed with the message `more`, src/app.js"
+  =>"each denies src/app.js (exit 2): no origin/main, and the spec hasn't changed since each base; the test reports what each says after `since ` up to ` and`"
+  =>bases="['HEAD (SHA)', 'the merge base with main (SHA)']"
+  =>exits="[2, 2]"
+/>
+<test:gate_outside_git"outside git there is no base: a locked spec is enough, and no lock is nothing to write code to"=gate
+  ^"a temp project with spec.stoic holding <m:f @go /> and <test:t1=f @go =>out=\"ok\" />"
+  @run="src/a.js, then the same after stoic lock ."
+  =>"the first exits 2 with its line and next on stderr, the second 0"
+  =>denied="deny   src/a.js: WHY-CODE, but there is no stoic.lock yet"
+  =>next="next: spec first: write this ticket's spec in .stoic files, then lock it: stoic lock ."
+  =>allowed="allow  src/a.js: WHY-CODE, and the spec is locked, with no commit to compare it with"
+  =>exits="[2, 0]"
+/>
+<test:gate_json"--format json is the same verdict, for a harness that reads JSON"=gate
+  ^"the app"
+  @run="src/app.js README.md --format json"
+  =>"exit 2; stdout is one JSON object, stderr empty"
+  =>shape="{ allow: false, paths: [{ path: 'src/app.js', allow: false, implementation: true }, { path: 'README.md', allow: true, implementation: false }], next: true }"
+/>
+<test:gate_staged_checks_the_commit"git's pre-commit hook checks what is staged"=gate_staged
+  ^"the app"
+  @run="stoic gate --staged with nothing staged; then README.md written and staged; then src/app.js changed and staged too"
+  =>"nothing staged prints nothing; the last exits 2 with a deny line for src/app.js on stderr"
+  =>lines="['', 'allow  README.md: not implementation code (a doc)', 'deny   src/app.js: WHY-CODE, but the spec hasn\\'t changed since the last ticket commit (SHA) and there is no results.txt']"
+  =>exits="[0, 0, 2]"
+/>
+<test:gate_needs_one_thing"one thing to check at a time"=gate_needs
+  @usage="stoic gate; stoic gate a.js --staged; stoic gate --hook claude-code a.js; stoic gate --install git --format json"
+  =>"each exits 2 with its error first on stderr and nothing on stdout"
+  =>errors="['error: stoic gate needs PATH..., --staged, --hook TOOL, --refactor WHY or --install TOOL...', 'error: stoic gate takes one of PATH..., --staged, --hook, --refactor and --install', 'error: stoic gate takes one of PATH..., --staged, --hook, --refactor and --install', 'error: --format json is for PATH... and --staged']"
+  =>exits="[2, 2, 2, 2]"
+/>
+
+<!-- the hooks -->
+<test:gate_hook_claude_code"Claude Code's PreToolUse: a Write before the spec is blocked with the reason, other tools pass"=gate_hook
+  ^"the app"
+  @run="--hook claude-code, given in turn Claude Code's documented event with tool_name Write, tool_input { file_path: the app's src/app.js, absolute, content: 'x' } and cwd the app; the same with Edit and README.md; and its documented Bash event (tool_input { command: 'npm test' })"
+  =>"the Write exits 2 with nothing on stdout and stderr exactly two lines; the others exit 0 and print nothing"
+  =>denied="stoic gate: deny src/app.js: WHY-CODE, but the spec hasn't changed since the last ticket commit (SHA) and there is no results.txt"
+  =>next="next: spec first: write this ticket's change in the spec, review it with stoic check spec and relock with stoic lock spec; if the code must change to meet the spec as it is, run the tests so results.txt shows the failing locked test; if nothing it does changes, stoic gate --refactor \"WHY\"."
+  =>exits="[2, 0, 0]"
+/>
+<test:gate_hook_allows_once_locked"the same Write, once the ticket's spec change is locked, goes through silently"=gate_hook
+  ^"the app, then the ticket's spec change and stoic lock spec"
+  @run="--hook claude-code with the Write event, run from the folder spec with CLAUDE_PROJECT_DIR the app"
+  =>"exit 0, nothing on stdout or stderr: the lock is found from the project folder, not the hook's own folder"
+  =>exit="0"
+/>
+<test:gate_hook_codex_patch"Codex's apply_patch names its files in the patch"=gate_hook
+  ^"the app"
+  @run="--hook codex with tool_name apply_patch, cwd the app and tool_input { command: a patch of the lines `*** Begin Patch`, `*** Update File: README.md`, `@@`, `-a`, `+b`, `*** Add File: src/b.js`, `+x` and `*** End Patch` }; then the same patch without its src/b.js part"
+  =>"the first exits 2, naming src/b.js; the second exits 0"
+  =>denied="stoic gate: deny src/b.js: WHY-CODE, but the spec hasn't changed since the last ticket commit (SHA) and there is no results.txt"
+  =>exits="[2, 0]"
+/>
+<test:gate_hook_gemini_and_factory"Gemini CLI's write_file and Factory's Create, by their documented fields"=gate_hook
+  ^"the app"
+  @run="--hook gemini-cli with tool_name write_file, cwd the app and tool_input { file_path: 'src/app.js', content: 'x' }; --hook gemini-cli with replace on tests/app.test.js; --hook factory-droid with Factory's documented Create event, its file_path the app's src/new.js; --hook factory-droid with ApplyPatch and tool_input { input: 'no patch here' }"
+  =>"the test reports each run's first stderr line, empty when there is none"
+  =>lines="['stoic gate: deny src/app.js: WHY-CODE, but the spec hasn\\'t changed since the last ticket commit (SHA) and there is no results.txt', '', 'stoic gate: deny src/new.js: WHY-CODE, but the spec hasn\\'t changed since the last ticket commit (SHA) and there is no results.txt', 'stoic gate: deny ApplyPatch: it names no file the gate can check, so it isn\\'t allowed']"
+  =>exits="[2, 0, 2, 2]"
+/>
+<test:gate_hook_fails_closed"an event the gate can't read is no write it can allow"=gate_hook
+  ^"the app"
+  @unreadable="--hook claude-code with `{ not json` on stdin; then --hook cursor"
+  =>"the first exits 2 with one stderr line, which starts as below; the second is a usage error, exit 2"
+  =>start="stoic gate: the claude-code hook event isn't JSON ("
+  =>unknown="error: unknown tool `cursor` (expected claude-code, codex, gemini-cli or factory-droid)"
+  =>exits="[2, 2]"
+/>
+
+<!-- installing the adapters -->
+<test:gate_install_all"--install all writes every adapter but git's, and the skill; again, it changes nothing"=gate_install
+  ^"a temp project made a git repository"
+  @run="--install all --lock spec/stoic.lock, then the same again"
+  =>"both exit 0; the first prints these lines, the second one `unchanged` line per file; each JSON file holds exactly its one group"
+  =>first="['created    .claude/settings.json', 'created    .codex/hooks.json (Codex runs it once you trust it: /hooks in Codex)', 'created    .gemini/settings.json', 'created    .factory/hooks.json', 'created    AGENTS.md', 'created    .claude/skills/stoic/', 'created    .agents/skills/stoic/', 'created    .kiro/skills/stoic/']"
+  =>again="['unchanged  .claude/settings.json (it already runs stoic gate)', 'unchanged  .codex/hooks.json (it already runs stoic gate)', 'unchanged  .gemini/settings.json (it already runs stoic gate)', 'unchanged  .factory/hooks.json (it already runs stoic gate)', 'unchanged  AGENTS.md (its stoic gate section is current)', 'unchanged  .claude/skills/stoic/ (it is current)', 'unchanged  .agents/skills/stoic/ (it is current)', 'unchanged  .kiro/skills/stoic/ (it is current)']"
+  =>claude="{ hooks: { PreToolUse: [{ hooks: [{ command: 'stoic gate --hook claude-code --lock spec/stoic.lock', timeout: 30, type: 'command' }], matcher: 'Write|Edit|MultiEdit|NotebookEdit' }] } }"
+  =>gemini="{ hooks: { BeforeTool: [{ hooks: [{ command: 'stoic gate --hook gemini-cli --lock spec/stoic.lock', name: 'stoic-gate', timeout: 30000, type: 'command' }], matcher: 'write_file|replace' }] } }"
+  =>factory="{ PreToolUse: [{ hooks: [{ command: 'stoic gate --hook factory-droid --lock spec/stoic.lock', timeout: 30, type: 'command' }], matcher: 'Create|Edit|ApplyPatch' }] }"
+  =>exits="[0, 0]"
+/>
+<test:gate_install_keeps_settings"an existing settings file keeps what it had, in its order"=gate_install
+  ^"a temp project whose .claude/settings.json holds { \"permissions\": { \"allow\": [\"Bash(ls)\"] }, \"hooks\": { \"Stop\": [] } }, and whose AGENTS.md holds the lines `# Agents`, `` and `Be kind.`"
+  @run="--install claude-code agents-md"
+  =>"exit 0; AGENTS.md keeps its three lines, then a blank line and the section"
+  =>lines="['updated    .claude/settings.json (added the stoic gate hook; the rest is as it was)', 'updated    AGENTS.md (its stoic gate section; the rest is as it was)']"
+  =>keys="{ top: ['permissions', 'hooks'], hooks: ['Stop', 'PreToolUse'] }"
+  =>section="['# Agents', '', 'Be kind.', '', '<!-- stoic gate: begin -->', '## Spec first']"
+/>
+<test:gate_install_git"git's pre-commit hook runs the gate on each commit, and never replaces a hook that's there"=gate_install
+  ^"the app"
+  @run="--install git; then src/app.js changed and committed with git commit -am (hooks on, stoic on PATH); then, in another git repository whose pre-commit hook holds `#!/bin/sh` and `echo mine`, --install git"
+  =>"the install exits 0, and the hook's lines but its comments are those below; the commit fails, its stderr holding the gate's deny line, and HEAD stays the T1 commit; the second install exits 1 and leaves the hook as it was"
+  =>installed="created    .git/hooks/pre-commit"
+  =>hook="['#!/bin/sh', 'exec stoic gate --staged']"
+  =>commit="deny   src/app.js: WHY-CODE, but the spec hasn't changed since the last ticket commit (SHA) and there is no results.txt"
+  =>refused="skipped    .git/hooks/pre-commit (a hook is there already, and stoic never replaces one: add the line `stoic gate --staged || exit 1` to it)"
+  =>exits="[0, 1]"
+/>
+<test:gate_install_git_worktree"in a linked work tree, the pre-commit hook still knows src/ from spec/"=gate_install
+  ^"the app with its lock moved to spec/stoic.lock (stoic lock spec --lock spec/stoic.lock, stoic.lock removed), committed as `T1: greet`, then --install git --lock spec/stoic.lock"
+  @run="git worktree add of a new branch in another empty folder; there, src/app.js changed and committed with git commit -am (hooks on, stoic on PATH)"
+  =>"the commit fails, its stderr holding the gate's deny line for src/app.js"
+  =>commit="deny   src/app.js: WHY-CODE, but the spec hasn't changed since the last ticket commit (SHA) and there is no results.txt"
+/>
+<test:gate_install_results"where the tests write their results, the installed hooks read them"=gate_install
+  ^"the app"
+  @run="--install claude-code git agents-md --lock spec/stoic.lock --results target/results.txt"
+  =>"exit 0; the hook config's command, the hook's last line and AGENTS.md's section name both files"
+  =>claude="stoic gate --hook claude-code --lock spec/stoic.lock --results target/results.txt"
+  =>hook="exec stoic gate --staged --lock spec/stoic.lock --results target/results.txt"
+  =>agents="stoic gate PATH --lock spec/stoic.lock --results target/results.txt"
+  =>exit="0"
+/>
+<test:gate_install_unknown"only the verified adapters install"=gate_install
+  @refuses="--install cursor, in a temp project"
+  =>"a usage error, exit 2, nothing written"
+  =>error="error: unknown tool `cursor` (expected claude-code, codex, gemini-cli, factory-droid, git, agents-md or skill, or all)"
+  =>exit="2"
+/>

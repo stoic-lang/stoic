@@ -1,0 +1,8 @@
+<!-- Signup with shared rules: confirm inherits everything from password -->
+<form=account @submit="create account" @invalid="shake form"
+  #username(>=3, <=20, !" ")->"lowercased + trimmed"
+  #email("email")->"lowercased"
+  #password(>=12, !" ")
+  #confirm->password
+  #birthday("date")
+/>

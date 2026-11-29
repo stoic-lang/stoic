@@ -1,0 +1,3 @@
+An input bound to `query` that does "filter employees by query" on input.
+A table bound to `employees`. Field `name` supports `sort`.
+`employees` is shared state: the input does "filter employees by query" on input; the table is bound to it.

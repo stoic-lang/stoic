@@ -1,0 +1,5 @@
+A method `add` ("adds an item; checkout totals it") that does "push item, then remove duplicates" on call. Field `item` must match "sku" and accepts "A-1". Field `qty` must be at least 1.
+A method `remove` that does "drop item; undo can restore it" on call. It has a field `item`.
+A method `checkout` that does "sum items after remove and add" on call. Field `results`: the line totals.
+A method `rename` bound to `undo` that does "rename, then record for undo" on call. Field `name` must be at least 1.
+A method `undo` that does "revert the last rename" on call.

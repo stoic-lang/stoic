@@ -1,0 +1,121 @@
+{
+  "elements": [
+    {
+      "tag": "service",
+      "comments": [
+        "One service per test: each test starts from an empty list.",
+        "The ID format is up to you, as long as it's stable.",
+        "Removing is soft: keep removed todos for undo."
+      ],
+      "name": "todos",
+      "events": [
+        {
+          "name": "add",
+          "handler": "add a todo"
+        },
+        {
+          "name": "remove",
+          "handler": "remove a todo"
+        }
+      ],
+      "fields": [
+        {
+          "name": "title",
+          "own": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 1
+              },
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 80
+              }
+            ],
+            "accepts": [
+              "buy milk"
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 1
+              },
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 80
+              }
+            ],
+            "accepts": [
+              "buy milk"
+            ]
+          }
+        },
+        {
+          "name": "id",
+          "resolved": {}
+        }
+      ],
+      "children": [
+        {
+          "tag": "list",
+          "comments": [
+            "Shown newest first; the order of equal timestamps is open."
+          ],
+          "binding": "todos",
+          "children": [
+            {
+              "tag": "row",
+              "repeated": true,
+              "fields": [
+                {
+                  "name": "title",
+                  "resolved": {}
+                },
+                {
+                  "name": "done",
+                  "resolved": {}
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "test",
+      "comments": [
+        "c4 is a todo that was never added."
+      ],
+      "expects": [
+        {
+          "text": "error not found"
+        },
+        {
+          "text": "c4 leaves todo",
+          "negated": true
+        }
+      ],
+      "givens": [
+        "c1 to c3 added"
+      ],
+      "name": "remove_unknown",
+      "binding": "todos",
+      "events": [
+        {
+          "name": "remove",
+          "handler": "'c4'"
+        }
+      ]
+    }
+  ],
+  "comments": [
+    "Left open: whether emails are trimmed before they're checked. Your choice;\n     say which in a code comment.",
+    "All times are UTC."
+  ]
+}

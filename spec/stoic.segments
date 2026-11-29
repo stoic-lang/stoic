@@ -1,0 +1,15 @@
+# Stoic's own spec, by area. Owners are given per task (segment @agent: …);
+# a coordinator relocks without --as.
+language: syntax values
+locking: locking
+verifying: verifying
+briefing: briefing
+reporting: reporting
+cli: cli
+segments: segmenting claiming
+editor: lsp
+review: reviewing
+codepaths: codepaths
+gating: gating
+diffcov: covering
+skill: skilling

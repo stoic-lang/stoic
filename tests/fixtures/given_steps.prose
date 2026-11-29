@@ -1,0 +1,7 @@
+A service `accounts` that does "create the account" on signup and handles rename. Field `username` must be at least 3 and at most 20, must not contain spaces, is transformed by "trimmed + lowercased", accepts "  ada  " and "bob", and rejects "a b". Field `display` must be at least 3, is transformed by "trimmed", and rejects "  a  ". Field `email` must match "email", accepts "ada@acme.com", and rejects "ada".
+A test `taken` ("usernames are unique, ignoring case") of `accounts`: given ada signed up with ada@acme.com, then bob signed up with bob@acme.com, `username` = "ADA", and `email` = "ada2@acme.com", on signup, expect "error taken" and must not "account created".
+A test `rename_frees_name` of `accounts`: given ada signed up, ada renamed herself to ann, `username` = "ada", and `email` = "new@acme.com", on signup, expect "account created".
+A test `rename_frees_name_twice` of `accounts`: given ada signed up, ada renamed herself to ann, ann renamed herself to ada, `username` = "ann", and `email` = "new@acme.com", on signup, expect "account created".
+A board `kanban` that does "move a card to a column" on move and handles add. Field `title` must be at least 1.
+A test `wip_limit` of `kanban`: given cards c1, c2 and c3 in doing and the doing column has a limit of 3, on move with "'c4', 'doing'", expect "error over limit" and must not "c4 in doing".
+A test `add_card` ("an empty board") of `kanban`: given `title` = "write docs", on add with "'c', 199", expect "one card in todo".

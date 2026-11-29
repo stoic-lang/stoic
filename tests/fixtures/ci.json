@@ -1,0 +1,70 @@
+{
+  "elements": [
+    {
+      "tag": "pipeline",
+      "name": "main",
+      "events": [
+        {
+          "name": "push",
+          "handler": "run checks"
+        },
+        {
+          "name": "tag",
+          "handler": "release to production"
+        }
+      ],
+      "children": [
+        {
+          "tag": "step",
+          "name": "test",
+          "events": [
+            {
+              "name": "run",
+              "handler": "cargo test"
+            },
+            {
+              "name": "fail",
+              "handler": "block the merge"
+            }
+          ]
+        },
+        {
+          "tag": "step",
+          "name": "lint",
+          "events": [
+            {
+              "name": "run",
+              "handler": "cargo clippy -D warnings",
+              "background": true
+            }
+          ]
+        },
+        {
+          "tag": "step",
+          "name": "deploy",
+          "events": [
+            {
+              "name": "run",
+              "handler": "deploy api to staging, then production"
+            },
+            {
+              "name": "fail",
+              "handler": "roll back"
+            }
+          ],
+          "fields": [
+            {
+              "name": "environment",
+              "own": {
+                "refers_to": "infra.api"
+              },
+              "resolved": {
+                "refers_to": "infra.api"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

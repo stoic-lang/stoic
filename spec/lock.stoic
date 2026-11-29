@@ -1,0 +1,479 @@
+<!--! Shorthand. "stoic ARGS": the stoic binary under test, run with ARGS. "a temp project": a fresh empty folder outside any git repository, where every command of the test runs. "F": the two lines <form:f #u(>=3, +"ada", -"x") @go /> and <test:t1=f #u="ada" @go =>"done" />, whose tests are f_u_accepts_ada, f_u_rejects_x and t1. "a temp project with F": a temp project whose a.stoic holds F. "F locked": a temp project with F where `stoic lock a.stoic` has run. "relocking after E": E is made to a.stoic and `stoic lock a.stoic` runs again; "t1's hash" and "t1's own" are its hash and own in stoic.lock. "hex": 64 lowercase hexadecimal digits (a sha256). "the guard": the file stoic.lock.lock. "held": the test process holds an exclusive OS file lock (File::lock) on it; "released after S seconds": the test process then removes the file and releases the lock. "G(P, H)": the guard holding the lines 'pid P', 'host H' and 'started T', for T the time it was written in seconds since 1970. "this host": the name `uname -n` prints. "exit N": the process exits with status N. "stderr" leaves out the warnings stoic lock prints about what verify can't enforce (each `warning:` line saying something has nothing verify can compare, or starting `warning: untested-rule:`, with the location lines after it), unless the test names one. -->
+
+<!--! What the tests report, as checked values. A line of stdout or stderr is reported with what varies from run to run written as a letter: a number of seconds in 'Ns ago' or 'started Ns before' as N, this host as H, the test process's pid as P (L in a temporary file's name), and in the guard a stoic run wrote, its pid as N and a start time that is a number with 3 decimals within a minute of now as T. "files" is the names in the temp project's folder, sorted, hidden ones included; "stdout" with several lines is them trimmed and joined by ' | '. "changed" is, for each test of the new lock in lock order, 'same', 'hash' (only its hash changed) or 'hash and own' against the lock before. Field examples report an object of the run's exit code, the error or note line in question and the files. -->
+
+<!--! Left open: the exact text a hash is computed from (only what changes it is specified); which of two runs locking different files at once wins (the last to write); the counter after the pid in a temporary file's name; how a lock is written when it already says exactly the same. -->
+
+<!--! Merges (docs/design/ENFORCEMENT.md P4; docs/research/02-parallel-agents-and-locking.md 3.5). "the shop": a temp project holding billing.stoic with the lines <module:money #cents"whole cents" @add /> and <test:money_adds=money @add="1, 2" =>sum="3" />, cart.stoic with <module:cart->billing.money @checkout /> and <test:cart_total=cart @checkout =>total="3" />, tax.stoic with <module:tax @rate /> and <test:tax_rate=tax @rate =>rate="0.2" />, and stoic.segments with the lines 'billing @agent-a: money', 'cart @agent-b: cart' and 'tax @agent-c: tax'. "the shop locked": the shop where `stoic lock .` has run, its stoic.lock then being "the base". "agent-a's edit": billing.stoic gains the line <test:money_twice=money @add="2, 2" =>sum="4" />. "agent-b's edit": cart.stoic gains the line <test:cart_empty=cart @checkout =>total="0" />. "X's lock": the stoic.lock that `stoic lock . --as X` writes after X's edit is made to the shop locked; the edit is then undone and the base put back. "the coordinator's lock": the stoic.lock `stoic lock .` writes from the specs with each edit the test names made, as a first lock, with the owners' fences of agent-a's and agent-b's relocks, { billing: { holder: 'agent-a' }, cart: { holder: 'agent-b' } } (segments.stoic's owned). "a git shop": the shop locked, as a git repository with everything committed on branch main. "STOIC": the path of the stoic binary under test. Lines of stdout or stderr are reported trimmed and joined by ' | '; "errors" are each run's first stderr line, or its last for a spec that doesn't compile. -->
+
+<tool!:locking>
+  <!--! A changed test whose own part (steps, inputs, action, expectations) is as locked changed only through its target. Two or more such tests of one target share one line, after the others. A lock written before `own` hashes can't tell, so every changed test reads as before: `~ ID  summary`. -->
+  <command:lock
+    @run="stoic lock PATH... [--lock LOCK] [--force-unlock] [--per-test]: compile every file given, and every .stoic file under each folder given (sorted, skipping hidden folders, target, node_modules and .git), then write LOCK (default stoic.lock) as JSON. stdout is `locked N tests from M file(s) into LOCK`, then on a relock one line per test that changed: `  + ID  SUMMARY` added, `  ~ ID  SUMMARY` changed, or `  ~ ID  what it tests changed (its own steps and expectations didn't)` when only its target changed (added and changed in lock order), then `  - ID  SUMMARY` removed, a test renamed (see rename) being one line `  ~ OLD -> NEW  SUMMARY` in NEW's place instead of a removal and an addition; unless --per-test, two or more tests of one target T that changed only through it share one line after the others, `  ~ N tests of `T`: what they test changed (their own steps and expectations didn't)`; then for each checked value of a test in both locks (matched by ID, or renamed) that changed, in lock order, `  value NAME: OLD -> NEW (FILE:LINE)`, NAME being ID or `ID LABEL` (for a renamed test `OLD_ID -> NEW_ID` or `OLD_ID -> NEW_ID LABEL`), OLD or NEW `nothing` where one side lacks it, and FILE:LINE where it is written now (its test, for one dropped). When any test changed, a last line counts them: `  tests: N changed, M only through their target, K added, L removed`, with `, R renamed` after it when R > 0. Notes go to stderr. Exit 0; on any error exit 1 with the lock untouched."
+    @rename="a test only the old lock has and a test only the new one has are one test renamed when both are test elements (not field examples) of the same file and target whose definitions are the same but for their IDs and their checked values: the same note, steps, inputs, action and unchecked expectations, and the same checked labels in the same order (what each lock records as the test's skeleton), and no other test only the old lock has, or only the new one has, in that file has that skeleton. Nothing else pairs (no fuzzy matching): an unpaired test is removed or added as before, and a lock without skeletons (written before them) pairs nothing. stoic verify pairs them the same way, between the lock it trusts and the spec (with --against, finding the skeletons an older lock lacks in the specs as REF has them: see verify's rename_ref)."
+    #paths"files and folders, each spec under LOCK's folder and outside hidden folders, or it's an error and nothing is locked"
+    #lock_path"LOCK, default stoic.lock"
+    #roots"the folders given, relative to LOCK's folder as its paths are: what the lock covers"
+    #warnings"what compiling a file warns about that verify can't enforce (a test that checks no value, examples that report nothing): printed to stderr as compiling prints it, each with its location; the files are locked anyway, and `stoic verify --strict` fails on each"
+    #names"a name two of the files define, neither reusing the other with `->` (directly or through others that do), is an error per name: `NAME` is defined in FILE:LINE and FILE:LINE, with how to define it once; then nothing is locked"
+    #portable"a locked path some platform can't check out is warned about on stderr, once per path in lock order, and locked anyway: one whose folder or file name Windows refuses, 'warning: PATH can't be checked out on Windows (WHY); rename it, so the lock verifies on every platform', WHY being `NAME is a device name there` (CON, PRN, AUX, NUL, COM1 to COM9 or LPT1 to LPT9, whatever the extension, in any case), `a name there can't hold `C`` (one of \\ : * ? \" < > | or a control character) or `a name there can't end in `.`` (or a space); and two that differ only in case, 'warning: FIRST and SECOND differ only in case, so macOS and Windows, whose filesystems ignore it, check out one file for both; rename one, so the lock verifies on every platform', FIRST being the one earlier in the lock"
+  />
+  <file:lock_file
+    #shape="{ version: 1, roots: [path], files: [{ path, spec, rest }], defs: [{ name, file, top, reads, hash }], tests: [{ id, file, target, reads, hash, own, skeleton, summary, checks }] }, rest, defs, target, reads and top as segments.stoic's lock_fields says, checks ([{ label, value }]) only for a test that checks values (an example that reports a verdict among them), roots only when a folder was locked, pretty-printed, ending in a newline"
+    #path"each file's path, relative to the lock's folder, with / separators, never absolute, never climbing out of that folder with .. and never through a hidden folder (one whose name starts with .)"
+    #spec"hex of the file's resolved spec, kept comments included, the same whether its lines end in \\n or \\r\\n"
+    #hash"hex of the test's whole definition: its own part, its target's rules (for an example, its field's rules and how firmly they hold: strict, can bend, or neither, whether the field says so or the element it is in does; then the field's note and transform, when it has them) and, for a test element, its target's resolved spec"
+    #own"hex of the test's own part: ID, target name, its tag with its markers when it isn't a plain test (<check!*:…>), note, steps, inputs (each with its note, marker and arguments when it has them), action with its markers (strict or can bend, animated, in the background), note and arguments, expectations, then the elements inside it, when it has some, without kept comments and without the tests among them (each has its own entry); for an example its field, accepts or rejects, value and the field's steps. A part written only when present, so a test without it hashes as before"
+    #skeleton"on a test element only: hex of its own part without its ID and with each checked value left out (its label kept), so two tests with the same skeleton differ only in name and checked values"
+  />
+  <file:guard
+    #name="LOCK.lock, e.g. stoic.lock.lock"
+    #content="the lines `pid N`, `host H` and `started T`: the holding run's pid, host name, and when it took the guard, in seconds since 1970 with 3 decimals"
+    @hold="a run holds it only while it reads the current lock and writes the new one: it opens the file (creating it if needed), takes an exclusive OS file lock on it, which the system releases if the run dies, and writes its content; when done it removes the file, then releases the lock (on Windows it empties the file, which stays). Whether a guard is held is the OS lock's answer alone, never its pid: a guard file no run holds was left by an interrupted run and is taken over, unless it names another host (see other_host_minutes). A run never removes a guard another run holds, even with --force-unlock."
+    @no_file_locks="where the filesystem refuses file locks (locking fails with an error rather than finding the guard held), the run fails at once with 'error: can't lock LOCK.lock: ERROR. Its filesystem may not support file locks (some network filesystems don't); if no other stoic lock can run on this lock meanwhile, pass --force-unlock to guard it with the file alone', leaving no guard. With --force-unlock it guards with the file alone, saying so in a note: it creates the file exclusively and removes it when done (only while it still holds this run's content), waits up to 2 seconds for an existing one, and takes an existing one over only once it's over 10 minutes old. (Unit-tested in src/lock.rs: no filesystem the self-spec runs on refuses locks.)"
+    #held_seconds"how long another run holds the guard"(^"a temp project with F, the guard held, holding G(4242, this host), and released after that many seconds, and stoic lock a.stoic run as it is taken", "accepted: the run waits, then locks, exit 0; rejected: after waiting 2 seconds the run fails with 'another stoic lock is running', exit 1", <2, +=0.3, -=4, -=2.9, +=>="{ exit: 0, files: ['a.stoic', 'stoic.lock'] }", -=>="{ exit: 1, error: \"error: another stoic lock is running (pid 4242 on H, started Ns before this run asked): it still held stoic.lock.lock after waiting 2s; retry once it's done\", files: ['a.stoic'] }")
+    #other_host_minutes"how long ago a guard that no run here holds, naming another host, was last modified: file locks may not reach across machines on a network filesystem, so it may belong to a run still going there"(^"a temp project with F, the guard holding G(4242, elsewhere.invalid), not held, last modified that many minutes ago, and stoic lock a.stoic --force-unlock", "accepted: stderr has 'note: removed a guard left by pid 4242 on elsewhere.invalid', the lock is written and the guard is gone, exit 0; rejected: after waiting 2 seconds, exit 1, the guard is kept and stderr has '--force-unlock only removes it once it's over 10 minutes old'", >10, +=11, +=120, -=9, -=9.5, +=>="{ exit: 0, note: 'note: removed a guard left by pid 4242 on elsewhere.invalid Ns ago (--force-unlock)', files: ['a.stoic', 'stoic.lock'] }", -=>="{ exit: 1, error: \"error: another stoic lock may be running on elsewhere.invalid: stoic.lock.lock was written there by pid 4242 Ns ago, and file locks may not reach across machines (a network filesystem), so this run can't tell. If none is running there, remove stoic.lock.lock; --force-unlock only removes it once it's over 10 minutes old\", files: ['a.stoic', 'stoic.lock.lock'] }")
+  />
+  <file:temp
+    #name=".LOCK.PID-N.tmp, e.g. .stoic.lock.123-0.tmp, written by the run with that pid"
+    @write="the new lock is written to a temporary file beside it, flushed, renamed over it, and then its folder is flushed too (on Unix), so the rename survives a crash: a reader, or a run after a crash, sees the old lock or the new one, never a half-written or missing one"
+    @cleanup="only a run holding the guard writes one, so one found while holding the guard was left by a killed run, whatever its pid, and is removed, as is a LOCK.lock.stale-PID an older stoic left: every run does so before it compiles, when it can take the guard at once (it doesn't wait), and again when it writes. stderr then says 'note: removed N temporary file(s) left by killed runs: NAMES', NAMES in name order joined by ', '. Other files are kept."
+  />
+  <!--! The lock is derived, so a merge of two is never trusted as it is: --check recomputes it. Left open: where theirs' own entries go when both sides added entries at the same place of one file (after ours'). -->
+  <command:merge_lock
+    @run="stoic merge-lock BASE OURS THEIRS [PATH]: three versions of one lock, in git's merge-driver order (%O %A %B %P): THEIRS merged into OURS by key, the result written over OURS (into a temporary file renamed over it). It compiles nothing, since git runs a driver before it has merged the specs. PATH, default OURS, is the lock as messages name it, and where stoic.segments is found to say whose an entry is. files merge by path, defs by file, top and name, tests by ID, any other field that is an object on each side that has it (fences) by its keys, and anything else (version, roots) whole. Per entry: the same on both sides, it is kept; changed, added or removed on one side only, that side's is taken; changed on both, differently, it conflicts. An empty BASE (what git gives when both sides added the lock) is a lock with nothing in it. The result is written as stoic lock writes a lock: files in ours' order, each of theirs' own put after the file before it in theirs (or all sorted by path, when each side's are), then definitions and tests file by file in that order, within a file in ours' order with theirs' own put after the entry before them in theirs; so when the two sides' edits don't touch the same places, it is byte for byte the lock a full relock of the merged specs writes. A field this stoic doesn't write is left out, with 'warning: PATH: this stoic doesn't know the lock field `FIELD`; the merge leaves it out'. stdout is `merged PATH by key: N tests, with A entries changed on ours and B on theirs` (an entry: a file, a definition, a test, a key of another field, or a field merged whole; `1 entry`, `1 test`) and `next: once the specs are merged too, stoic merge-lock --check finds the tests whose merged hash neither side locked`, with ` --lock PATH` after --check when PATH isn't stoic.lock; exit 0."
+    @conflict="when an entry conflicts, OURS is written all the same, with our side of each conflicting entry, so it still parses; stderr is 'error: can't merge PATH cleanly: N entries changed on both sides, differently:' (`1 entry`), then a line per conflict, files first, then definitions, tests and other fields, each in lock order, `  WHAT (WHO): HOW`: WHAT is `file FILE`, `definition `NAME` (FILE)`, `test `ID``, `FIELD entry `KEY`` or `field `FIELD``; WHO is said as a refused stoic lock --as says it (`segment S, owned by O`, `segment S, no owner` or `no segment`), and ` (WHO)` is left out without stoic.segments; HOW is `changed on both sides`, `added on both sides`, `removed on ours, changed on theirs` or `changed on ours, removed on theirs`. Then 'PATH keeps our side of each, so it parses, but no one locked these merged. Merge the specs first, then relock what conflicts (its owner: stoic lock … --as OWNER); don't pick a side by editing PATH.', stoic lock … being the lock's relock command and OWNER the owner of the conflicting entries' segments when they have one owner: a relock without --as can't change what an owner holds (segments.stoic's owned), and an owner's relock changes what no one owns too. When none of them is in a segment with an owner, or without stoic.segments, it is '(stoic lock …)', which any relock may run. Exit 1, so git marks PATH conflicted."
+    @check="stoic merge-lock --check [OURS THEIRS] [--lock LOCK]: once the specs are merged too, recompute every test of the files LOCK (default stoic.lock) lists from the specs on disk, and look each up in the two sides' locks, OURS and THEIRS: each a lock file when a file of that name exists, else a git ref, whose LOCK is read; by default HEAD and MERGE_HEAD while git is merging, else HEAD's two parents. A test whose hash neither side locked changed only in combination (write skew): each side's change was fine alone, and its relock locked its own, but together they change what the test tests, and no one verified that. With none, stdout is `no test changed only in combination: each of the N tests has a hash ours or theirs locked`, exit 0. Otherwise stdout is 'changed only in combination: N tests whose hash, recomputed from the merged specs, neither side locked:' (`1 test`), a line per test in lock order, `  ~ ID (WHO): what it tests changed (FILE:LINE)` when its own part is as a side locked it, `  ~ ID (WHO): changed (FILE:LINE)` when it isn't, or `  + ID (WHO): neither side has it (FILE:LINE)`, with `, through `D`` (`D` and `E`) after `changed` naming its target and the definitions it reads whose hash neither side locked either, WHO as for a conflict; then 'No one verified these merged: each side's change was fine alone, and together they change what these test. Run them on the merged code and review what they test, then relock them (their owner: stoic lock … --as OWNER).', OWNER and '(stoic lock …)' as for a conflict; exit 1."
+    @check_errors="each an error, exit 1: no sides given outside a git repository, 'error: stoic merge-lock --check reads the sides' locks from git, and LOCK isn't in a git repository; name them: stoic merge-lock --check OURS THEIRS'; no sides given and no merge, 'error: there's no merge to check (no MERGE_HEAD, and HEAD isn't a merge commit); name the sides: stoic merge-lock --check OURS THEIRS'; a side that can't be read, 'error: can't read our side of LOCK: WHY' (`their side`); a locked file that doesn't compile (its conflicts still unresolved), its errors and then 'error: FILE doesn't compile; finish merging the specs, then check again'."
+    @install="stoic merge-lock --install [--lock LOCK]: set up this clone, and only it, to merge LOCK with stoic merge-lock: git config merge.stoic.name `stoic lock merge` and merge.stoic.driver `'STOIC' merge-lock %O %A %B %P` (STOIC the stoic running), and the line `NAME merge=stoic`, NAME being LOCK's file name, in the repository's info/attributes (created when missing; the line never twice). Never in .gitattributes: a clone without the driver configured would fall back to a text merge of the JSON. stdout is 'installed stoic merge-lock as the merge driver for NAME, in this clone only:', '  git config merge.stoic.driver: 'STOIC' merge-lock %O %A %B %P', '  ATTRS: NAME merge=stoic' (ATTRS the path git gives for info/attributes) and 'keep `NAME merge=binary` in .gitattributes: a clone without the driver falls back to it'; exit 0, and the same again when run again. Outside a git repository: 'error: stoic merge-lock --install needs a git repository; nothing was installed', exit 1."
+    @usage="bad arguments are usage errors (the error, a blank line and the help stoic merge-lock --help prints, on stderr; exit 2): 'error: stoic merge-lock needs BASE, OURS and THEIRS (three locks), and at most PATH after them', 'error: stoic merge-lock --check takes two sides (OURS THEIRS) or none', 'error: stoic merge-lock --install takes no arguments', 'error: --check and --install contradict each other' and 'error: stoic merge-lock takes --lock only with --check or --install (give PATH after THEIRS)'; an option it doesn't take as for every command, it taking --check, --install and --lock. A side that isn't a lock: 'error: FILE isn't a lock: WHY; nothing was merged' (WHY, for one holding a key twice: 'it has test `ID` twice', `definition `NAME` (FILE)`, `file FILE`), exit 1, OURS untouched. the usage lists merge-lock with the other commands; stoic help merge-lock and stoic merge-lock --help print its help, which starts 'stoic merge-lock BASE OURS THEIRS [PATH]'."
+  />
+</tool>
+
+<test:lock_writes=lock
+  ^"a temp project with F"
+  @run="a.stoic"
+  =>"stdout is exactly the line 'locked 3 tests from 1 file(s) into stoic.lock'"
+  =>"exit 0"
+  =>"stoic.lock is JSON with version 1, files [{path: a.stoic, spec: hex}] and tests f_u_accepts_ada, f_u_rejects_x and t1 in that order, each with file a.stoic, a hash and an own that are hex and differ from each other, the summary stoic tests prints for it, and its target, the element it tests, and t1 alone (a test element) a skeleton that is hex and differs from its hash and own"
+  =>"the folder then holds only a.stoic and stoic.lock"
+  =>"running it again prints the same line alone and leaves stoic.lock byte for byte as it was"
+  =>stdout="locked 3 tests from 1 file(s) into stoic.lock"
+  =>ids="['f_u_accepts_ada', 'f_u_rejects_x', 't1']"
+  =>test_keys="['file', 'hash', 'id', 'own', 'skeleton', 'summary', 'target']"
+  =>files="['a.stoic', 'stoic.lock']"
+/>
+<test:lock_relock_lists_changes=lock
+  ^"F locked"
+  ^"a.stoic edited to add +\"bob\" to #u and make t1 expect \"done!\""
+  ^"stoic lock a.stoic"
+  ^"a.stoic edited again to drop +\"bob\" and -\"x\""
+  @run="a.stoic, after each edit"
+  =>"the first relock prints exactly 'locked 4 tests from 1 file(s) into stoic.lock', '  + f_u_accepts_bob  `f.u` accepts \"bob\"', '  ~ t1  test of `f`: given u = \"ada\"; on go; expect \"done!\" (not checked)' and '  tests: 1 changed, 0 only through their target, 1 added, 0 removed'"
+  =>"the second prints exactly 'locked 2 tests from 1 file(s) into stoic.lock', '  ~ t1  what it tests changed (its own steps and expectations didn't)' (only its target's examples changed), '  - f_u_accepts_bob  `f.u` accepts \"bob\"', '  - f_u_rejects_x  `f.u` rejects \"x\"' and '  tests: 0 changed, 1 only through their target, 0 added, 2 removed'"
+  =>first="locked 4 tests from 1 file(s) into stoic.lock | + f_u_accepts_bob  `f.u` accepts \"bob\" | ~ t1  test of `f`: given u = \"ada\"; on go; expect \"done!\" (not checked) | tests: 1 changed, 0 only through their target, 1 added, 0 removed"
+  =>second="locked 2 tests from 1 file(s) into stoic.lock | ~ t1  what it tests changed (its own steps and expectations didn't) | - f_u_accepts_bob  `f.u` accepts \"bob\" | - f_u_rejects_x  `f.u` rejects \"x\" | tests: 0 changed, 1 only through their target, 0 added, 2 removed"
+/>
+<test:lock_rename_shows_values"a test renamed while its expected value changes shows the old and new value side by side, not as a removal and an unrelated addition"=lock
+  ^"a temp project whose a.stoic holds <form:f #u(>=3, +\"ada\", -\"ad\", +=>=\"ok\", -=>=\"too short\") @go /> and <test:t1=f #u=\"ada\" @go =>shown=\"done\" />, one per line, locked"
+  @rename="relocking after <test:t1 becomes <test:t2 and =>shown=\"done\" becomes =>shown=\"done!\""
+  =>"stdout is exactly 'locked 3 tests from 1 file(s) into stoic.lock', '  ~ t1 -> t2  SUMMARY' (t2's summary), '  value t1 -> t2 shown: done -> done! (a.stoic:2)' and '  tests: 0 changed, 0 only through their target, 0 added, 0 removed, 1 renamed'"
+  =>stdout="locked 3 tests from 1 file(s) into stoic.lock | ~ t1 -> t2  test of `f`: given u = \"ada\"; on go; expect `shown` exactly \"done!\" (reported back and compared) | value t1 -> t2 shown: done -> done! (a.stoic:2) | tests: 0 changed, 0 only through their target, 0 added, 0 removed, 1 renamed"
+/>
+<test:lock_rename_is_conservative"only tests whose steps are exactly the same pair, and only when the pairing is unambiguous"=lock
+  ^"the project of lock_rename_shows_values with a third line <test:t3=f #u=\"ada\" @go =>shown=\"other\" />, locked before each edit"
+  @rename="relocking after each edit in turn, each made to that project as it was locked: t1 renamed t2 with #u=\"bob\" (an input changed); t1 renamed t2 and t3 renamed t4 (two removed and two added tests share one skeleton); t1 renamed t2 with its label shown changed to seen"
+  =>"each relock lists each old test as removed and each new one as added, and prints no value line"
+  =>counts="['tests: 0 changed, 0 only through their target, 1 added, 1 removed', 'tests: 0 changed, 0 only through their target, 2 added, 2 removed', 'tests: 0 changed, 0 only through their target, 1 added, 1 removed']"
+/>
+<test:lock_folder_walk=lock
+  ^"a temp project with <a /> in each of y/z.stoic, y/b.stoic, y/sub/s.stoic, y/.hidden/h.stoic, y/target/t.stoic, y/node_modules/n.stoic and y/.git/g.stoic"
+  #lock_path="y.lock"
+  @run="y --lock y.lock"
+  =>"stdout is exactly the line 'locked 0 tests from 3 file(s) into y.lock'"
+  =>"y.lock's files are, in order, y/b.stoic, y/sub/s.stoic and y/z.stoic"
+  =>stdout="locked 0 tests from 3 file(s) into y.lock"
+  =>paths="['y/b.stoic', 'y/sub/s.stoic', 'y/z.stoic']"
+/>
+<test:lock_empty_folder=lock
+  ^"a temp project with an empty folder e"
+  @run="e"
+  =>"stderr is 'error: no .stoic files in e'"
+  =>"exit 1"
+  =>!"a stoic.lock is written"
+  =>error="error: no .stoic files in e"
+  =>files="['e']"
+/>
+<test:lock_paths_under_its_folder=lock
+  ^"a temp project with specs/a.stoic holding F"
+  @run="specs/a.stoic, then specs/a.stoic as an absolute path, then from inside specs: a.stoic --lock ../stoic.lock"
+  =>"each time exit 0, and stoic.lock's only file path, and every test's file, is specs/a.stoic"
+  =>!"the temp project's absolute path anywhere in the lock"
+  =>exits="[0, 0, 0]"
+  =>paths="[['specs/a.stoic'], ['specs/a.stoic'], ['specs/a.stoic']]"
+/>
+<test:lock_line_endings_keep_hashes"a lock written on one platform must verify a Windows checkout of the same specs, where git writes each line ending as \\r\\n"=lock
+  ^"a temp project whose a.stoic holds a kept comment over two lines, '<!--! one' and '  two -->', then F, and stoic lock a.stoic has run"
+  ^"every line ending in a.stoic made \\r\\n"
+  @run="check a.stoic, then lock a.stoic, then stoic a.stoic --format json"
+  =>"check prints exactly 'checked 1 file(s): they compile, are formatted and match stoic.lock', exit 0"
+  =>"lock prints exactly 'locked 3 tests from 1 file(s) into stoic.lock' and leaves stoic.lock byte for byte as it was"
+  =>"the kept comment reads 'one', a line break and '  two', as before"
+  =>check="checked 1 file(s): they compile, are formatted and match stoic.lock"
+  =>relock="locked 3 tests from 1 file(s) into stoic.lock"
+  =>lock_unchanged="true"
+  =>comment="'one\\n  two'"
+/>
+<test:lock_warns_of_unportable_names"a spec Windows can't check out can't be verified there, though the lock says it's covered"=lock
+  ^"a temp project with F in specs/Aux.stoic"
+  @run="specs"
+  =>"stderr is exactly 'warning: specs/Aux.stoic can't be checked out on Windows (Aux is a device name there); rename it, so the lock verifies on every platform'"
+  =>"the lock is written, naming specs/Aux.stoic, exit 0"
+  =>warning="warning: specs/Aux.stoic can't be checked out on Windows (Aux is a device name there); rename it, so the lock verifies on every platform"
+  =>exit="0"
+  =>paths="['specs/Aux.stoic']"
+/>
+<test:lock_refuses_spec_outside_its_folder"a lock names only specs under its own folder, so a path can't climb out to a copy elsewhere"=lock
+  ^"a temp project with specs/a.stoic holding F and an empty folder locks"
+  #lock_path="locks/stoic.lock"
+  @run="specs/a.stoic --lock locks/stoic.lock"
+  =>"exit 1"
+  =>error="error: can't lock specs/a.stoic: it's outside the lock's folder (locks); a lock's specs must be in plain sight under its folder, so put the lock above them; nothing was locked"
+  =>!"a lock is written"
+/>
+<test:lock_refuses_spec_in_hidden_folder"a hidden folder is where a stale copy of a spec can hide from review"=lock
+  ^"a temp project with .shadow/a.stoic holding F"
+  @run=".shadow/a.stoic"
+  =>"exit 1"
+  =>error="error: can't lock .shadow/a.stoic: it's in a hidden folder (.shadow); a lock's specs must be in plain sight under its folder; nothing was locked"
+  =>!"a stoic.lock is written"
+/>
+<test:lock_missing_folder=lock
+  ^"a temp project with F"
+  #lock_path="missing/x.lock"
+  @run="a.stoic --lock missing/x.lock"
+  =>"stderr is exactly 'error: can't write missing/x.lock: its folder missing doesn't exist (create it first); nothing was locked'"
+  =>"exit 1"
+  =>!"the folder missing is created"
+  =>error="error: can't write missing/x.lock: its folder missing doesn't exist (create it first); nothing was locked"
+  =>files="['a.stoic']"
+/>
+<test:lock_refuses_broken_spec=lock
+  ^"F locked"
+  ^"a.stoic then edited to end in <b></c>"
+  @run="a.stoic"
+  =>"stderr ends with 'error: a.stoic doesn't compile; nothing was locked'"
+  =>"exit 1"
+  =>!"stoic.lock changes"
+  =>last="error: a.stoic doesn't compile; nothing was locked"
+  =>exit="1"
+  =>locked_ids="['f_u_accepts_ada', 'f_u_rejects_x', 't1']"
+/>
+<test:lock_refuses_duplicate_ids=lock
+  ^"a temp project whose a.stoic and b.stoic each hold <button:x @go /> and <test:ok=x @go =>\"y\" />"
+  @run="a.stoic b.stoic"
+  =>"stderr is 'error: test ID `ok` is defined in both a.stoic and b.stoic; IDs must be unique across locked files, since one reported test would satisfy both (rename one); nothing was locked'"
+  =>"exit 1"
+  =>!"a stoic.lock is written"
+  =>error="error: test ID `ok` is defined in both a.stoic and b.stoic; IDs must be unique across locked files, since one reported test would satisfy both (rename one); nothing was locked"
+  =>files="['a.stoic', 'b.stoic']"
+/>
+
+<test:lock_hash_expectation=lock
+  ^"F locked"
+  @run="a.stoic, relocking after t1's =>\"done\" becomes =>\"anything\""
+  =>"t1's hash and t1's own both change"
+  =>!"the other tests' hashes change"
+  =>changed="{ f_u_accepts_ada: 'same', f_u_rejects_x: 'same', t1: 'hash and own' }"
+/>
+<test:lock_hash_step_order=lock
+  ^"a temp project whose a.stoic holds <form:f @go /> and <test:t1=f ^\"a\" ^\"b\" @go =>\"done\" />, locked"
+  @run="a.stoic, relocking after the steps are swapped to ^\"b\" ^\"a\""
+  =>"t1's hash and t1's own both change"
+  =>changed="{ t1: 'hash and own' }"
+/>
+<test:lock_hash_note=lock
+  ^"F locked"
+  @run="a.stoic, relocking after t1 gets a note: <test:t1\"n\"=f …>"
+  =>"t1's hash and t1's own both change"
+  =>changed="{ f_u_accepts_ada: 'same', f_u_rejects_x: 'same', t1: 'hash and own' }"
+/>
+<test:lock_hash_field_steps=lock
+  ^"a temp project whose a.stoic holds <form:f #u(^\"a\", ^\"b\", >=3, +\"abc\") @go />, locked"
+  @run="a.stoic, relocking after the field's steps are swapped"
+  =>"f_u_accepts_abc's hash and own both change"
+  =>changed="{ f_u_accepts_abc: 'hash and own' }"
+/>
+<test:lock_hash_target_rule=lock
+  ^"F locked"
+  @run="a.stoic, relocking after >=3 becomes >=2"
+  =>"every test's hash changes"
+  =>!"any test's own changes"
+  =>changed="{ f_u_accepts_ada: 'hash', f_u_rejects_x: 'hash', t1: 'hash' }"
+/>
+<test:lock_hash_strictness"how firmly a field's rules hold is one of its rules, so its examples cover it as t1 does"=lock
+  ^"F locked"
+  @run="a.stoic, relocking after #u becomes #u!"
+  =>"every test's hash changes"
+  =>!"any test's own changes"
+  =>changed="{ f_u_accepts_ada: 'hash', f_u_rejects_x: 'hash', t1: 'hash' }"
+/>
+<test:lock_hash_element_strictness=lock
+  ^"F locked"
+  @run="a.stoic, relocking after <form:f becomes <form?:f"
+  =>"every test's hash changes: the examples' field now can bend, as the element does"
+  =>!"any test's own changes"
+  =>changed="{ f_u_accepts_ada: 'hash', f_u_rejects_x: 'hash', t1: 'hash' }"
+/>
+<test:lock_hash_action_note"a note on the action says how it is done, and the prose shows it"=lock
+  ^"F locked"
+  @run="a.stoic, relocking after t1's @go =>\"done\" becomes @go\"twice\" =>\"done\""
+  =>"t1's hash and t1's own both change"
+  =>!"the other tests' hashes change"
+  =>changed="{ f_u_accepts_ada: 'same', f_u_rejects_x: 'same', t1: 'hash and own' }"
+/>
+<test:lock_hash_field_note"a field's note can be what rejects an example, as free text a rule can't say"=lock
+  ^"F locked"
+  @run="a.stoic, relocking after #u( becomes #u\"no spaces\"("
+  =>"every test's hash changes"
+  =>!"any test's own changes"
+  =>changed="{ f_u_accepts_ada: 'hash', f_u_rejects_x: 'hash', t1: 'hash' }"
+/>
+<test:lock_hash_field_transform"a transform runs before the rules, so it decides what an example tests"=lock
+  ^"F locked"
+  @run="a.stoic, relocking after -\"x\") becomes -\"x\")->\"trimmed\""
+  =>"every test's hash changes"
+  =>!"any test's own changes"
+  =>changed="{ f_u_accepts_ada: 'hash', f_u_rejects_x: 'hash', t1: 'hash' }"
+/>
+<test:lock_hash_test_parts"every part of a test element is in its hash, so none of it changes unnoticed: an input's note and marker, the action's markers, the tag and its markers, and the elements inside it"=lock
+  ^"F locked"
+  @run="a.stoic, relocking after each of these edits of t1, each on F locked afresh: #u=\"ada\" becomes #u\"typed\"=\"ada\", then #u!=\"ada\"; @go =>\"done\" becomes @go! =>\"done\", @~go =>\"done\", then @&go =>\"done\"; <test:t1 becomes <check:t1, <test!:t1, then <test*:t1; and =>\"done\" /> becomes =>\"done\"><shown #text=\"done\" /></test>"
+  =>"each relock exits 0, and no other test's hash changes"
+  =>t1="{ input_note: 'hash and own', input_marker: 'hash and own', strict: 'hash and own', animated: 'hash and own', background: 'hash and own', tag: 'hash and own', tag_marker: 'hash and own', repeated: 'hash and own', inside: 'hash and own' }"
+/>
+<test:lock_hash_other_file=lock
+  ^"a temp project with forms.stoic holding <form:f #u(>=3) @go /> and t.stoic holding <test:t1=forms.f #u=\"ada\" @go =>\"done\" />"
+  ^"stoic lock t.stoic"
+  @run="t.stoic, relocking after forms.stoic's >=3 becomes >=2"
+  =>"t1's hash changes, though t.stoic didn't"
+  =>!"t1's own changes"
+  =>changed="{ t1: 'hash' }"
+/>
+<test:lock_hash_kept_comment=lock
+  ^"F locked"
+  @run="a.stoic, relocking after <!--! left open: trimming --> and a blank line are put before F"
+  =>"the file's spec hash changes"
+  =>!"any test's hash or own changes"
+  =>changed="{ f_u_accepts_ada: 'same', f_u_rejects_x: 'same', t1: 'same' }"
+  =>spec_hash="changed"
+/>
+<test:lock_hash_formatting=lock
+  ^"F locked"
+  @run="a.stoic, relocking after a.stoic is rewritten as <form:f   #u( >=3,+\"ada\" , -\"x\" )   @go/>, two blank lines, <test:t1=f #u=\"ada\" then a line break and @go =>\"done\" />, with no final newline"
+  =>"stoic.lock is byte for byte what it was"
+  =>changed="{ f_u_accepts_ada: 'same', f_u_rejects_x: 'same', t1: 'same' }"
+  =>bytes="same"
+/>
+
+<test:lock_guard_held_refused=lock
+  ^"a temp project with F and the guard held, holding G(4242, elsewhere.invalid) for T a moment before the run"
+  ^".stoic.lock.123-0.tmp beside it"
+  @run="a.stoic"
+  =>"after waiting about 2 seconds, stderr is exactly 'error: another stoic lock is running (pid 4242 on elsewhere.invalid, started Ns before this run asked): it still held stoic.lock.lock after waiting 2s; retry once it's done' with N 0 or 1: how long before this run the guard was taken, without the 2 seconds it then waited"
+  =>"exit 1"
+  =>"the guard still holds what it held"
+  =>"the temporary file is kept: the run holding the guard may be writing it"
+  =>!"a stoic.lock is written"
+  =>error="error: another stoic lock is running (pid 4242 on elsewhere.invalid, started Ns before this run asked): it still held stoic.lock.lock after waiting 2s; retry once it's done"
+  =>files="['.stoic.lock.123-0.tmp', 'a.stoic', 'stoic.lock.lock']"
+/>
+<test:lock_guard_held_never_forced=lock
+  ^"a temp project with F and the guard held, holding G(4242, this host), last modified an hour ago"
+  @run="a.stoic --force-unlock"
+  =>"exit 1 with 'another stoic lock is running (pid 4242 on ' on stderr"
+  =>!"the guard is removed"
+  =>error="error: another stoic lock is running (pid 4242 on H, started Ns before this run asked): it still held stoic.lock.lock after waiting 2s; retry once it's done"
+  =>files="['a.stoic', 'stoic.lock.lock']"
+/>
+<test:lock_guard_unheld_taken=lock
+  ^"a temp project with F and G(P, this host), not held, for P the pid of the test process, which is running"
+  @run="a.stoic"
+  =>"stderr is exactly 'note: removed a stale guard left by pid P on H; no run held it' for H this host: the pid, though running, isn't asked"
+  =>"exit 0"
+  =>"the folder then holds only a.stoic and stoic.lock"
+  =>note="note: removed a stale guard left by pid P on H; no run held it"
+  =>files="['a.stoic', 'stoic.lock']"
+/>
+<test:lock_guard_empty_taken=lock
+  ^"a temp project with F and an empty guard, not held"
+  @run="a.stoic"
+  =>"stderr is empty: a run creates the guard empty a moment before it locks it, so an empty guard says nothing worth a note"
+  =>"exit 0"
+  =>"the folder then holds only a.stoic and stoic.lock"
+  =>stderr="''"
+  =>files="['a.stoic', 'stoic.lock']"
+/>
+<test:lock_guard_garbage_not_echoed=lock
+  ^"a temp project with F and the guard holding 'ESC[31mhello' (ESC the escape byte), not held"
+  @run="a.stoic"
+  =>"stderr is exactly 'note: removed a stale guard that doesn't say whose it is; no run held it'"
+  =>"exit 0"
+  =>!"stderr shows the guard's bytes"
+  =>stderr="note: removed a stale guard that doesn't say whose it is; no run held it"
+  =>exit="0"
+/>
+<test:lock_guard_other_host_refused=lock
+  ^"a temp project with F and G(4242, elsewhere.invalid), not held"
+  @run="a.stoic"
+  =>"after waiting about 2 seconds, stderr is exactly 'error: another stoic lock may be running on elsewhere.invalid: stoic.lock.lock was written there by pid 4242 Ns ago, and file locks may not reach across machines (a network filesystem), so this run can't tell. If none is running there, remove stoic.lock.lock, or pass --force-unlock to remove it once it's over 10 minutes old' for some whole number N"
+  =>"exit 1"
+  =>"the guard still holds what it held"
+  =>!"a stoic.lock is written"
+  =>error="error: another stoic lock may be running on elsewhere.invalid: stoic.lock.lock was written there by pid 4242 Ns ago, and file locks may not reach across machines (a network filesystem), so this run can't tell. If none is running there, remove stoic.lock.lock, or pass --force-unlock to remove it once it's over 10 minutes old"
+  =>files="['a.stoic', 'stoic.lock.lock']"
+/>
+<test:lock_guard_says_whose=lock
+  ^"a temp project with a.stoic holding <a:x @go />, and stoic.lock a named pipe, so the run blocks on each read of it until it is written: its first read is given an empty lock"
+  @run="a.stoic, reading the guard while the run waits on its second read"
+  =>"the guard holds exactly the lines 'pid N', 'host H' and 'started T', for N the run's pid, H this host and T a number with 3 decimals within a minute of now"
+  =>"once its second read is given an empty lock, the run exits 0 and the folder then holds only a.stoic and stoic.lock"
+  =>guard="['pid N', 'host H', 'started T']"
+  =>exit="0"
+  =>files="['a.stoic', 'stoic.lock']"
+/>
+<test:lock_concurrent_runs=lock
+  ^"a temp project with small.stoic holding <button:x @go /> and one test of x, and big.stoic holding the same with 200 tests, small.stoic locked"
+  ^"a reader rereading stoic.lock as fast as it can"
+  @run="small.stoic or big.stoic, from 4 runs at once, 3 times over"
+  =>"every run exits 0, or exits 1 with 'another stoic lock is running' and stoic.lock.lock on stderr; at least half exit 0"
+  =>"every read of stoic.lock parses as a lock"
+  =>"the folder then holds only big.stoic, small.stoic and stoic.lock"
+  =>accounted="12"
+  =>files="['big.stoic', 'small.stoic', 'stoic.lock']"
+/>
+<test:lock_changed_meanwhile=lock
+  ^"a temp project with a.stoic holding <a:x @go /> <test:t1=x @go =>\"ok\" /> and a lock L of b.stoic, which holds the same with t2 for t1"
+  ^"stoic.lock is a named pipe, so a run blocks on each read of it until it is written: the run's first read is given an empty lock, its second (under the guard) L"
+  @run="a.stoic"
+  =>"stderr has 'note: stoic.lock changed while this run was compiling; relocked on top of it (the changes below are against the lock it replaced)'"
+  =>"stdout is exactly the lines 'locked 1 test from 1 file(s) into stoic.lock', '  + t1  test of `x`: given nothing; on go; expect \"ok\" (not checked)', '  - t2  test of `x`: given nothing; on go; expect \"ok\" (not checked)' and '  tests: 0 changed, 0 only through their target, 1 added, 1 removed'"
+  =>"stoic.lock is then a regular file holding a.stoic's lock"
+  =>note="note: stoic.lock changed while this run was compiling; relocked on top of it (the changes below are against the lock it replaced)"
+  =>stdout="locked 1 test from 1 file(s) into stoic.lock | + t1  test of `x`: given nothing; on go; expect \"ok\" (not checked) | - t2  test of `x`: given nothing; on go; expect \"ok\" (not checked) | tests: 0 changed, 0 only through their target, 1 added, 1 removed"
+  =>ids="['t1']"
+/>
+<test:lock_leftover_temps_under_guard=lock
+  ^"F locked, plus .stoic.lock.123-0.tmp, .stoic.lock.L-0.tmp for L the pid of the test process, which is running, stoic.lock.lock.stale-123 and .stoic.lock.abc.tmp"
+  @run="a.stoic"
+  =>"stderr is exactly 'note: removed 3 temporary file(s) left by killed runs: ' and the first three in name order"
+  =>"exit 0"
+  =>"the folder then holds only .stoic.lock.abc.tmp, a.stoic and stoic.lock"
+  =>removed="['.stoic.lock.123-0.tmp', '.stoic.lock.L-0.tmp', 'stoic.lock.lock.stale-123']"
+  =>files="['.stoic.lock.abc.tmp', 'a.stoic', 'stoic.lock']"
+/>
+<test:lock_leftover_temps_broken_spec=lock
+  ^"F locked, plus .stoic.lock.123-0.tmp"
+  ^"a.stoic then edited to end in <b></c>"
+  @run="a.stoic"
+  =>"stderr starts with 'note: removed 1 temporary file(s) left by killed runs: .stoic.lock.123-0.tmp'"
+  =>"exit 1"
+  =>"the folder then holds only a.stoic and stoic.lock"
+  =>note="note: removed 1 temporary file(s) left by killed runs: .stoic.lock.123-0.tmp"
+  =>exit="1"
+  =>files="['a.stoic', 'stoic.lock']"
+/>
+<test:lock_warns_unchecked"locking a test verify can't compare succeeds, and says so"=lock
+  ^"a temp project whose a.stoic holds <f:f @go /> and <test:t=f @go =>\"done\" />, one per line"
+  @run="a.stoic"
+  =>warning="warning: test `t` has nothing verify can compare; add =>label=\"…\" (what the test observes)"
+  =>locked="locked 1 test from 1 file(s) into stoic.lock"
+  =>exit="0"
+/>
+<test:lock_warns_unchecked_examples=lock
+  ^"a temp project whose a.stoic holds <f:f #u(>=1, +=1, -=0, -=>=\"no\") />"
+  @run="a.stoic"
+  =>warning="warning: #u's accepted examples have nothing verify can compare; add +=>=\"…\" (what an accepted example reports)"
+  =>exit="0"
+  =>!"a warning about #u's rejected examples, which report \"no\""
+/>
+<test:lock_checked_is_quiet=lock
+  ^"a temp project whose a.stoic holds <f:f #u(>=1, +=1, -=0, +=>=\"ok\", -=>=\"no\") @go /> and <test:t=f @go =>shown=\"done\" />, one per line"
+  @run="a.stoic"
+  =>exit="0"
+  =>stderr="''"
+  =>!"anything on stderr"
+/>
+
+<!-- merging locks -->
+<test:lock_merge_by_key"two agents' relocks of disjoint segments merge into the coordinator's lock"=merge_lock
+  ^"the shop locked, with base.lock a copy of the base, ours.lock agent-a's lock, ours0.lock a copy of it and theirs.lock agent-b's lock"
+  ^"agent-a's and agent-b's edits made"
+  @run="base.lock ours.lock theirs.lock, then stoic merge-lock --check ours0.lock theirs.lock --lock ours.lock"
+  =>"the merge exits 0, and ours.lock is then byte for byte the coordinator's lock"
+  =>"the check exits 0"
+  =>merged="merged ours.lock by key: 5 tests, with 3 entries changed on ours and 3 on theirs | next: once the specs are merged too, stoic merge-lock --check --lock ours.lock finds the tests whose merged hash neither side locked"
+  =>bytes="same"
+  =>check="no test changed only in combination: each of the 5 tests has a hash ours or theirs locked"
+/>
+<test:lock_merge_driver"phase 3b's gate: two branches each relock their own segment, and git merges the lock with stoic's driver"=merge_lock
+  ^"a git shop, then stoic merge-lock --install"
+  ^"branch a from main with agent-a's edit, stoic lock . --as agent-a, committed; branch b from main with agent-b's edit, stoic lock . --as agent-b, committed"
+  @run="on main: git merge a (a fast-forward), then git merge --no-edit b, then stoic merge-lock --check"
+  =>"git merge b exits 0, and stoic.lock is then byte for byte the coordinator's lock"
+  =>"the check, on HEAD's two parents, exits 0"
+  =>bytes="same"
+  =>check="no test changed only in combination: each of the 5 tests has a hash ours or theirs locked"
+/>
+<test:lock_merge_conflict"both sides changed one test, differently"=merge_lock
+  ^"the shop locked, with base.lock a copy of the base, ours.lock the stoic.lock `stoic lock . --as agent-a` writes after money_adds becomes @add=\"2, 2\" =>sum=\"4\", and theirs.lock the same from the base with @add=\"2, 3\" =>sum=\"5\""
+  @run="base.lock ours.lock theirs.lock stoic.lock; then, ours.lock put back and stoic.segments' line for billing made 'billing: money' (no owner), the same again"
+  =>"exit 1 both times"
+  =>"ours.lock then parses as a lock, its money_adds ours' (checking sum 4)"
+  =>"the second run's last stderr line names no owner's relock: what no one owns, any relock may change"
+  =>error="error: can't merge stoic.lock cleanly: 2 entries changed on both sides, differently: | file billing.stoic (segment billing, owned by agent-a): changed on both sides | test `money_adds` (segment billing, owned by agent-a): changed on both sides | stoic.lock keeps our side of each, so it parses, but no one locked these merged. Merge the specs first, then relock what conflicts (its owner: stoic lock . --as agent-a); don't pick a side by editing stoic.lock."
+  =>unowned="stoic.lock keeps our side of each, so it parses, but no one locked these merged. Merge the specs first, then relock what conflicts (stoic lock .); don't pick a side by editing stoic.lock."
+  =>kept="[{ label: 'sum', value: '4' }]"
+  =>exit="1"
+/>
+<test:lock_merge_combination"write skew: each side's change is fine alone, and together they change other tests"=merge_lock
+  ^"a git shop whose cart has its own #cents: cart.stoic's first line is <module:cart->billing.money #cents\"whole cents\" @checkout />; then stoic merge-lock --install"
+  ^"branch a from main: money's #cents\"whole cents\" removed, stoic lock . --as agent-a, committed; branch b from main: cart's removed and agent-b's edit made, stoic lock . --as agent-b, committed"
+  @run="on main: git merge a, then git merge --no-commit b, then stoic merge-lock --check, on HEAD and MERGE_HEAD"
+  =>"git merge b exits 0: the driver merges stoic.lock without a conflict"
+  =>"the check exits 1: alone, neither change touches cart's resolved spec (cart's own #cents stands in for money's, or money's for cart's), and together they drop it"
+  =>stdout="changed only in combination: 2 tests whose hash, recomputed from the merged specs, neither side locked: | ~ cart_total (segment cart, owned by agent-b): what it tests changed, through `cart` (cart.stoic:2) | ~ cart_empty (segment cart, owned by agent-b): what it tests changed, through `cart` (cart.stoic:3) | No one verified these merged: each side's change was fine alone, and together they change what these test. Run them on the merged code and review what they test, then relock them (their owner: stoic lock . --as agent-b)."
+  =>exit="1"
+/>
+<test:lock_merge_no_base"git gives an empty BASE when both sides added the lock"=merge_lock
+  ^"the shop locked, with ours.lock and same.lock copies of the base, theirs.lock agent-b's lock, and an empty file empty.lock"
+  @run="empty.lock ours.lock same.lock, then empty.lock ours.lock theirs.lock"
+  =>"the first exits 0, leaving ours.lock byte for byte the base"
+  =>"the second exits 1, with a conflict for each entry the sides have differently"
+  =>first="merged ours.lock by key: 3 tests, with 11 entries changed on ours and 11 on theirs"
+  =>conflicts="['file cart.stoic (segment cart, owned by agent-b): added on both sides']"
+  =>exit="1"
+/>
+<test:lock_merge_install=merge_lock
+  ^"a git shop"
+  @install="stoic merge-lock --install, twice; then in a temp project"
+  =>"both runs in the git shop exit 0 and print the same, and .git/info/attributes then holds its line once"
+  =>stdout="installed stoic merge-lock as the merge driver for stoic.lock, in this clone only: | git config merge.stoic.driver: 'STOIC' merge-lock %O %A %B %P | .git/info/attributes: stoic.lock merge=stoic | keep `stoic.lock merge=binary` in .gitattributes: a clone without the driver falls back to it"
+  =>attributes="['stoic.lock merge=stoic']"
+  =>driver="'STOIC' merge-lock %O %A %B %P"
+  =>outside="error: stoic merge-lock --install needs a git repository; nothing was installed"
+/>
+<test:lock_merge_usage=merge_lock
+  ^"the shop locked, with base.lock a copy of the base and bad.lock holding 'nope'"
+  @usage="merge-lock base.lock base.lock; merge-lock --check x; merge-lock --install x; merge-lock --check --install; merge-lock a b c --lock l; merge-lock --strict; then merge-lock base.lock bad.lock base.lock; then help merge-lock"
+  =>"the first six exit 2, each with its error, a blank line and the help; the seventh exits 1 and leaves bad.lock as it was; help exits 0"
+  =>errors="['error: stoic merge-lock needs BASE, OURS and THEIRS (three locks), and at most PATH after them', 'error: stoic merge-lock --check takes two sides (OURS THEIRS) or none', 'error: stoic merge-lock --install takes no arguments', 'error: --check and --install contradict each other', 'error: stoic merge-lock takes --lock only with --check or --install (give PATH after THEIRS)', 'error: stoic merge-lock doesn\\'t take --strict; it takes --check, --install, --lock']"
+  =>bad="error: bad.lock isn't a lock: expected ident at line 1 column 2; nothing was merged"
+  =>help="stoic merge-lock BASE OURS THEIRS [PATH]"
+/>
+<test:lock_merge_check_errors=merge_lock
+  ^"the shop locked; then the same as a git shop"
+  @check="stoic merge-lock --check in the shop locked; then in the git shop; then in the git shop with ours.lock a copy of the base and billing.stoic ending in <b></c>: --check ours.lock ours.lock"
+  =>"each exits 1"
+  =>errors="['error: stoic merge-lock --check reads the sides\\' locks from git, and stoic.lock isn\\'t in a git repository; name them: stoic merge-lock --check OURS THEIRS', 'error: there\\'s no merge to check (no MERGE_HEAD, and HEAD isn\\'t a merge commit); name the sides: stoic merge-lock --check OURS THEIRS', 'error: billing.stoic doesn\\'t compile; finish merging the specs, then check again']"
+/>

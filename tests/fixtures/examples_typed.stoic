@@ -1,0 +1,20 @@
+<!-- Field examples: how each one is tried, and what kind of value it is.
+     `^"…"` in a field's arguments is a step each of its examples is tried after.
+     `+=`/`-=` give a value (a number, true, false, null, NaN or Infinity);
+     `+"…"`/`-"…"` give text; `|null` is a value the field takes whatever its
+     limits say. -->
+<cart:cart
+  @add="add an item"
+  @apply="apply a discount code"
+  @price="set an item's price"
+  #qty"whole numbers only"(^"on a fresh cart, add('penny', value)", >=1, <=99, +=1, +=99, +"1", -=0, -=-1, -=100, -=1.5, -"1.5", -=NaN, -=null)
+  #code(^"on a cart with one penny", ^"apply(value)", >=6, <=12, !" ", +"SAVE10", -" SAVE10", -"SAVE10 ")
+  #price(^"on a cart with one penny, price('penny', value)", >=0, +=0, +=0.5, +=+2, -=-0.5, -=-Infinity)
+  #discount(>=1, <=50, |null, +=null, +=50, -=0, -=51)
+  #sale_price(^"during a sale", +=1)->price
+/>
+
+<!-- Reuse keeps the steps: a gift cart's prices are tried the same way. -->
+<cart:gift_cart->cart #-qty #-code @-apply />
+
+<test:adds_one=cart ^"on a fresh cart" #qty="1" @add="'penny', 1" =>"one penny in the cart" />

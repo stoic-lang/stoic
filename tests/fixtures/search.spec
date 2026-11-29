@@ -1,0 +1,7 @@
+- input (data: query)
+  - events
+    - input: does "filter employees by query"
+- table (data: employees)
+  - fields
+    - name
+      - capabilities: sort

@@ -1,0 +1,132 @@
+<!--! Diff coverage: new implementation code that no locked test runs is caught by stoic verify, whoever wrote it and in whatever order. The coverage comes from running the tests, in LCOV, the format node, c8, coverage.py, cargo-llvm-cov and Go's converters all write; git says which lines changed since the reviewed ref. -->
+
+<!--! Shorthand. "stoic ARGS": the stoic binary under test, run with ARGS. "FC" and "RC": as in verify.stoic. "P": a temp project that is a git repository holding a.stoic with FC, locked with stoic lock a.stoic, results.txt with RC, and src/cart.js holding the three lines `function total(items) {`, `  return items.length;` and `}`, everything committed. "P changed": P with src/cart.js's line 2 changed to `  return items.reduce((a, b) => a + b, 0);`, uncommitted. "lcov L1; L2; …": lcov.info holding those lines. "CART2 HITS": the lines SF:src/cart.js, DA:1,1, DA:2,HITS, DA:3,1 and end_of_record, one per line. "COV": results.txt --against HEAD --coverage lcov.info. "the UNSPECIFIED lines": stdout's lines starting UNSPECIFIED, in order. "the coverage line": the line of stdout starting `coverage: `. "PS": a temp project that is a git repository holding spec/a.stoic with FC, locked with stoic lock spec --lock spec/stoic.lock, results.txt with RC, and src/cart.js as in P, everything committed, then src/cart.js's line 2 changed as in P changed, uncommitted. "the verdict" and "the next line": as in verify.stoic. "exit N": the process exits with status N. -->
+
+<!--! Left open: the wording of an operating-system error inside a message; which implementation paths stoic.code can name beyond what these tests use (codepaths are another spec's). -->
+
+<tool!:covering>
+  <command:diff_coverage
+    @run="stoic verify RESULTS... --against REF --coverage FILE [--coverage FILE...] [--strict] [--run CMD]: everything verify does (verify.stoic), and also: each FILE is read as an LCOV coverage report, records of `SF:PATH`, then `DA:LINE,HITS[,CHECKSUM]` lines, ending `end_of_record` (TN, FN, FNDA, BRDA and every other `KEY:VALUE` line are read past; blank lines are fine). Reports of the same file, in one FILE or several, add their hits. Then git says, without checking anything out, which lines of the working copy were added or changed since REF (git diff REF, renames followed, so a file moved unchanged has none; files git doesn't track or ignore count as added whole), in the files of the project that are implementation, each named by its path from the project root, the git work tree's top level, wherever the lock is (codepaths: by stoic.code beside the lock when there is one, its globs relative to the project root, else every file but the specs, stoic.lock, stoic.segments, stoic.code, files under a test, tests, spec or __tests__ folder or named like a test, *.md files, hidden paths and what git ignores), never the RESULTS or FILEs themselves. A changed line the report has with zero hits is unspecified, and so is every changed line of a file the report lacks; a changed line it has no DA for isn't code and is left out. stdout gets, after the test lines (and UNKNOWN lines), one line per range of unspecified lines, `UNSPECIFIED  FILE:A-B  (changed since REF; no locked test runs it)` (`FILE:A` for one line; a range spans the lines between that the report has no DA for), and per file the report lacks, `UNSPECIFIED  FILE  (changed since REF; not in the coverage report, so no locked test runs any of it)`, or when no file of the report has its extension, `UNSPECIFIED  FILE  (changed since REF; not in the coverage report, which has no .EXT file: if it isn't code, exclude it in stoic.code)` (`not in the coverage report: if it isn't code, exclude it in stoic.code` for a file without one), files in path order, then the coverage line, `coverage: L/N changed line(s) in F implementation file(s) since REF run by locked tests`, N counting each changed line with a DA plus every changed line of a file the report lacks, or `coverage: no implementation file changed since REF`. With unspecified lines the verdict adds `, U changed line(s) no locked test runs` after its counts, U being N - L, and ` (--strict fails on them)` without --strict, where they don't fail verify. With --strict they do: the next line counts the UNSPECIFIED lines after the others and, when no earlier step applies (a failing test is fixed first), says `Specify the behaviour first: add or change a test in the spec that runs this code and relock (after review), or remove the code; a test that isn't locked doesn't count.`"
+    @paths="an SF path has its `\\` read as `/` and `.` and `..` resolved; a relative one is relative to the folder verify runs in, and one under the project root is that file; a path that names no file there is the changed file it ends with, at a `/`, the longest such (so a Windows path, or a Go module path, finds its file). Reports of one file under several paths add up"
+    @usage="--coverage needs --against REF, since it checks the lines changed since REF: without it, 'error: --coverage needs --against REF: it checks each line changed since REF (--against HEAD for changes not yet committed)' then verify's help on stderr, exit 2"
+    @fresh="with --run CMD, each FILE is deleted with the results before CMD runs, and must be written by it: when one isn't, stderr is 'error: `CMD` didn't write FILE; the tests must write their coverage there, in LCOV (stoic help verify says how for each test runner)', the last line of stdout 'NOT verified: no fresh coverage', exit 1"
+    @invalid="a FILE that can't be read whole as LCOV proves nothing: stderr is 'error: FILE: line N: WHAT' for its first bad line, the last line of stdout 'NOT verified: FILE isn't an LCOV coverage report', exit 1. WHAT is `expected KEY:VALUE or end_of_record, found `LINE`` for a line that is neither, `DA before SF (each record starts with SF:PATH)` for a DA line outside a record, and `expected DA:LINE,HITS with whole numbers, found `LINE`` for a DA line that isn't that"
+    #coverage"FILE, an LCOV report the tests wrote"
+    #against"REF"
+    #run_cmd"CMD"
+  />
+</tool>
+
+<test:dcov_covered_change_passes"a change a locked test runs is specified"=diff_coverage
+  ^"P changed, with `// sum` appended to src/cart.js as line 4"
+  ^"lcov TN:; CART2 3"
+  @run="COV --strict"
+  =>"exit 0; line 4 has no DA, so it isn't code and isn't counted"
+  =>!"an UNSPECIFIED line"
+  =>coverage="coverage: 1/1 changed line(s) in 1 implementation file(s) since HEAD run by locked tests"
+  =>verdict="verified: 3/3 locked tests passed (3 checked, 0 asserted only, 0 examples)"
+  =>exit="0"
+/>
+<test:dcov_uncovered_lines_unspecified"new code no locked test runs fails the gate, in ranges, and the tail says to specify it first"=diff_coverage
+  ^"P, with seven lines appended to src/cart.js as lines 4 to 10, each `x();` but line 8, which is blank"
+  ^"lcov SF:src/cart.js; DA:1,0; DA:2,1; DA:3,1; DA:4,0; DA:5,1; DA:6,0; DA:7,0; DA:9,0; DA:10,2; end_of_record"
+  @run="COV --strict, then COV"
+  =>"line 1 has no hits but didn't change, so it isn't reported; line 8 has no DA, so 6 to 9 is one range"
+  =>unspecified="['UNSPECIFIED  src/cart.js:4  (changed since HEAD; no locked test runs it)', 'UNSPECIFIED  src/cart.js:6-9  (changed since HEAD; no locked test runs it)']"
+  =>coverage="coverage: 2/6 changed line(s) in 1 implementation file(s) since HEAD run by locked tests"
+  =>strict="NOT verified: 3/3 locked tests passed (3 checked, 0 asserted only, 0 examples), 4 changed line(s) no locked test runs"
+  =>next="next: 2 UNSPECIFIED above. Specify the behaviour first: add or change a test in the spec that runs this code and relock (after review), or remove the code; a test that isn't locked doesn't count."
+  =>plain="verified: 3/3 locked tests passed (3 checked, 0 asserted only, 0 examples), 4 changed line(s) no locked test runs (--strict fails on them)"
+  =>exits="[1, 0]"
+/>
+<test:dcov_failing_tests_first=diff_coverage
+  ^"the project and report of dcov_uncovered_lines_unspecified, with RC's pass t1 shown = done replaced by fail t1: boom"
+  @run="COV --strict"
+  =>"a failing test comes first: the code is fixed before more of it is specified"
+  =>next="next: 1 FAILED, 2 UNSPECIFIED above. Fix the code until every locked test runs under its ID, passes and reports the values it checks; don't edit a spec or the lock to make this pass."
+/>
+<test:dcov_file_not_in_report"a changed file no test loads is unspecified whole, and one of a kind the report never covers says how to exclude it"=diff_coverage
+  ^"P changed, then src/new.js holding `module.exports = 1;` and package.json holding `{}`, neither added to git"
+  ^"lcov CART2 3"
+  @run="COV --strict"
+  =>unspecified="['UNSPECIFIED  package.json  (changed since HEAD; not in the coverage report, which has no .json file: if it isn\\'t code, exclude it in stoic.code)', 'UNSPECIFIED  src/new.js  (changed since HEAD; not in the coverage report, so no locked test runs any of it)']"
+  =>coverage="coverage: 1/3 changed line(s) in 3 implementation file(s) since HEAD run by locked tests"
+  =>verdict="NOT verified: 3/3 locked tests passed (3 checked, 0 asserted only, 0 examples), 2 changed line(s) no locked test runs"
+  =>exit="1"
+/>
+<test:dcov_not_implementation"specs, tests, docs, hidden files, what git ignores and the reports themselves aren't implementation"=diff_coverage
+  ^"P, then these files, each holding `x = 1;` and none added to git: tests/cart.js, test/a.js, spec/b.js, __tests__/c.js, src/cart.test.js, src/cart_test.go, src/test_cart.py, notes.md, docs/guide.md, .github/ci.js and build/out.js, with .gitignore holding build/"
+  ^"lcov SF:src/cart.js; DA:1,0; end_of_record"
+  @run="COV --strict"
+  =>!"an UNSPECIFIED line"
+  =>coverage="coverage: no implementation file changed since HEAD"
+  =>exit="0"
+/>
+<test:dcov_stoic_code_excludes"what stoic.code excludes isn't checked"=diff_coverage
+  ^"P, then src/gen/out.js and src/app.js, each holding `x = 1;`, and stoic.code holding the lines `src/**` and `!src/gen/**`, none added to git"
+  ^"lcov SF:src/cart.js; DA:1,1; end_of_record"
+  @run="COV --strict"
+  =>unspecified="['UNSPECIFIED  src/app.js  (changed since HEAD; not in the coverage report, so no locked test runs any of it)']"
+  =>exit="1"
+/>
+<test:dcov_paths_normalized"a report written on another machine, on Windows or by Go names its files its own way"=diff_coverage
+  ^"P changed"
+  @paths="COV --strict with lcov SF:PATH; DA:2,0; end_of_record, PATH being in turn: the absolute path of src/cart.js; that path with each / written \\; src\\cart.js; ./src/../src/cart.js; C:\\work\\shop\\src\\cart.js; example.com/shop/src/cart.js"
+  =>"each finds src/cart.js, so its changed line 2 is reported as run by no test (not as a file the report lacks)"
+  =>unspecified="['UNSPECIFIED  src/cart.js:2  (changed since HEAD; no locked test runs it)', 'UNSPECIFIED  src/cart.js:2  (changed since HEAD; no locked test runs it)', 'UNSPECIFIED  src/cart.js:2  (changed since HEAD; no locked test runs it)', 'UNSPECIFIED  src/cart.js:2  (changed since HEAD; no locked test runs it)', 'UNSPECIFIED  src/cart.js:2  (changed since HEAD; no locked test runs it)', 'UNSPECIFIED  src/cart.js:2  (changed since HEAD; no locked test runs it)']"
+/>
+<test:dcov_reports_add_up"each test run may write its own report; a line any of them ran is run"=diff_coverage
+  ^"P changed"
+  @run="results.txt --against HEAD --strict --coverage a.info --coverage b.info, a.info holding CART2 0 and b.info CART2 4; then COV --strict with lcov.info holding CART2 0 followed by CART2 1"
+  =>"verified both times"
+  =>exits="[0, 0]"
+/>
+<test:dcov_only_added_lines"code moved or deleted isn't new code"=diff_coverage
+  ^"P, then git mv src/cart.js src/sum.js; and P again, then line 2 deleted from src/cart.js"
+  ^"lcov SF:src/other.js; DA:1,1; end_of_record"
+  @run="COV --strict, in each"
+  =>!"an UNSPECIFIED line"
+  =>coverage="['coverage: no implementation file changed since HEAD', 'coverage: no implementation file changed since HEAD']"
+  =>exits="[0, 0]"
+/>
+<test:dcov_needs_against=diff_coverage
+  ^"P changed, lcov CART2 1"
+  @usage="results.txt --coverage lcov.info"
+  =>stderr="error: --coverage needs --against REF: it checks each line changed since REF (--against HEAD for changes not yet committed)"
+  =>exit="2"
+/>
+<test:dcov_run_needs_fresh_coverage"a report left from another run, or written by hand, can't count"=diff_coverage
+  ^"P changed, lcov CART2 1"
+  #run_cmd="printf 'pass f_u_accepts_ada = ok\\npass f_u_rejects_ad = too short\\npass t1 shown = done\\n' > results.txt"
+  @fresh="COV --strict --run CMD"
+  =>"lcov.info no longer exists"
+  =>stderr="error: `CMD` didn't write lcov.info; the tests must write their coverage there, in LCOV (stoic help verify says how for each test runner)"
+  =>last="NOT verified: no fresh coverage"
+  =>exit="1"
+/>
+<test:dcov_run_reads_fresh_coverage=diff_coverage
+  ^"P changed"
+  #run_cmd="the CMD of dcov_run_needs_fresh_coverage, then printf 'SF:src/cart.js\\nDA:2,1\\nend_of_record\\n' > lcov.info"
+  @fresh="COV --strict --run CMD"
+  =>coverage="coverage: 1/1 changed line(s) in 1 implementation file(s) since HEAD run by locked tests"
+  =>exit="0"
+/>
+<test:dcov_invalid_report=diff_coverage
+  ^"P changed"
+  @invalid="COV, with lcov.info holding in turn: SF:src/cart.js then DA:two,1; DA:1,1; hello"
+  =>"exit 1 each time"
+  =>bad_da="error: lcov.info: line 2: expected DA:LINE,HITS with whole numbers, found `DA:two,1`"
+  =>outside="error: lcov.info: line 1: DA before SF (each record starts with SF:PATH)"
+  =>garbled="error: lcov.info: line 1: expected KEY:VALUE or end_of_record, found `hello`"
+  =>last="NOT verified: lcov.info isn't an LCOV coverage report"
+  =>exits="[1, 1, 1]"
+/>
+<test:dcov_lock_in_spec_folder"a lock kept in spec/ still checks the code in src/, named from the project root"=diff_coverage
+  ^"PS, then tools/x.js holding `x = 1;`, not added to git"
+  ^"lcov SF:src/cart.js; DA:2,0; end_of_record"
+  @run="results.txt --lock spec/stoic.lock --against HEAD --coverage lcov.info --strict, then the same with spec/stoic.code holding the line `src/**`"
+  =>"both times exit 1; stoic.code's glob is relative to the project root, so it names src/ from spec/ and leaves tools/ out"
+  =>default="['UNSPECIFIED  src/cart.js:2  (changed since HEAD; no locked test runs it)', 'UNSPECIFIED  tools/x.js  (changed since HEAD; not in the coverage report, so no locked test runs any of it)']"
+  =>coded="['UNSPECIFIED  src/cart.js:2  (changed since HEAD; no locked test runs it)']"
+  =>exits="[1, 1]"
+/>

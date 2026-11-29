@@ -1,0 +1,1 @@
+A form. Field `firstname` must be more than 1 and at most 32, must not contain spaces, and is transformed by "lowercased + sanitized". Field `lastname` follows the same rules as `firstname`. Field `email` must match "email".

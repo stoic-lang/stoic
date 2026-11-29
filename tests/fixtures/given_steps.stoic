@@ -1,0 +1,22 @@
+<!-- Tests that need earlier steps: given steps (^), action arguments, notes -->
+<service:accounts
+  #username(>=3, <=20, !" ", +"  ada  ", +"bob", -"a b")->"trimmed + lowercased"
+  #display(>=3, -"  a  ")->"trimmed"
+  #email("email", +"ada@acme.com", -"ada")
+  @signup="create the account" @rename />
+
+<test:taken"usernames are unique, ignoring case"=accounts
+  ^"ada signed up with ada@acme.com" ^"then bob signed up with bob@acme.com"
+  #username="ADA" #email="ada2@acme.com"
+  @signup =>"error taken" =>!"account created" />
+<test:rename_frees_name=accounts ^"ada signed up" ^"ada renamed herself to ann"
+  #username="ada" #email="new@acme.com" @signup =>"account created" />
+<test:rename_frees_name_twice->rename_frees_name ^"ada signed up" ^"ada renamed herself to ann"
+  ^"ann renamed herself to ada" #username="ann" />
+
+<board:kanban #title(>=1) @move="move a card to a column" @add />
+
+<test:wip_limit=kanban ^"cards c1, c2 and c3 in doing" ^"the doing column has a limit of 3"
+  @move="'c4', 'doing'" =>"error over limit" =>!"c4 in doing" />
+<test:add_card"an empty board"=kanban #title="write docs" @add="'c', 199"
+  =>"one card in todo" />

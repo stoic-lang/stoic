@@ -1,0 +1,147 @@
+<!--! Checked values: the expected value, from the spec, and the observed one, from a `pass` line, are each read as a Stoic value and compared as values, not as text. The notation is Stoic's own, no programming language's: a test in any language can write it, and `stoic harness` prints reporters that do. Every test runs the real `stoic` binary in a fresh temporary folder outside any git repository. -->
+<!--! Shorthand used in the steps. "a lock of E": s.stoic holds `<m:f @call />` and `<test:t=f @call =>="E" />`, E written with each `"` and backslash escaped as a Stoic attribute needs, and `stoic lock s.stoic` ran, writing stoic.lock. "observing O": r.txt holds the one line `pass t = O`, and `stoic verify r.txt` runs; "in turn" runs it once per value, the values separated by `;`. "the WRONG line": the line of stdout starting `WRONG`, with the run of spaces after WRONG made one. -->
+
+<notation!:values
+  @compare="verify reads the expected text and the observed text of each checked value as a Stoic value (whitespace between its parts aside), and they match when they are the same value. When either text isn't exactly one value, the two are compared as normalised text: trimmed, and each run of whitespace dropped, except between two letters, digits or _, where it becomes one space. A relock lists a value line (`value NAME: OLD -> NEW`) only for a value that changed by the same comparison."
+  #literal"null, true and false"
+  #number"an optional -, then 0 or digits not starting with 0, then optionally . and one or more digits: no +, no exponent, no leading or trailing point. Compared by value, so 1.0 is 1 and -0 is 0; canonical form drops the fraction's trailing zeros (and the point with them) and the sign of zero"
+  #string"in single or double quotes, the same string either way, with backslash escapes for a backslash, either quote, n (newline), t (tab) and uXXXX (four hex digits, not a surrogate), and no others; any other character stands for itself. Canonical form is single-quoted, escaping only the backslash, the single quote, newline and tab, and as u00XX (lowercase hex) the other control characters"
+  #array"[ values separated by commas ], no trailing comma; equal when as long, and equal value by value"
+  #object"{ key: value pairs separated by commas }, no trailing comma, each key once, a key being a bare name (a letter or _, then letters, digits or _) or a string; equal when they have the same keys, in any order, with equal values. Canonical form keeps the keys in the order written, bare when they are ASCII names, quoted otherwise"
+  #wrong"when two values differ, the WRONG line shows both in canonical form, `NAME: expected E, observed O`, then for a difference inside an array or object ` (at PATH)`, the path to the first one: `.key` steps (`['key']` for a key that isn't an ASCII name) and `[i]` steps, through the expected value's keys in their order, then the keys only the observed one has. When exactly one side is a value, the line ends ` (the expected value isn't a Stoic value, so they were compared as text)`, or the same of the observed value"
+/>
+
+<!-- numbers -->
+<test:value_number_by_value=values
+  ^"a lock of 1.50"
+  @compare="observing in turn 1.5; 1.500; 1.50"
+  =>"exit 0 each time"
+  =>summary="verified: 1/1 locked tests passed (1 checked, 0 asserted only, 0 examples)"
+/>
+<test:value_negative_zero_is_zero=values
+  ^"a lock of 0"
+  @compare="observing in turn -0; -0.0; 0.000"
+  =>"exit 0 each time"
+  =>exits="[0, 0, 0]"
+/>
+<test:value_number_isnt_text"a test that reports the text '1800' where the spec says the number 1800 reports the wrong thing"=values
+  ^"a lock of 1800"
+  @compare="observing '1800'"
+  =>"exit 1"
+  =>wrong="WRONG t: expected 1800, observed '1800'"
+/>
+<test:value_number_wrong_canonical=values
+  ^"a lock of 44.0"
+  @compare="observing 45.00"
+  =>"exit 1"
+  =>wrong="WRONG t: expected 44, observed 45"
+/>
+
+<!-- strings -->
+<test:value_either_quote=values
+  ^"a lock of 'it\\'s'"
+  @compare="observing in turn \"it's\"; 'it\\u0027s'; \"it\\'s\""
+  =>"exit 0 each time"
+  =>exits="[0, 0, 0]"
+/>
+<test:value_string_escapes=values
+  ^"a lock of \"a\\tb\\nc \\\\ \\u00e9\""
+  @compare="observing in turn 'a\\tb\\nc \\\\ é'; 'a\\u0009b\\u000ac \\\\ \\u00E9'"
+  =>"exit 0 each time"
+  =>exits="[0, 0]"
+/>
+<test:value_string_canonical=values
+  ^"a lock of \"say \\\"hi\\\"\\u0007\""
+  @compare="observing 'say hi'"
+  =>"exit 1"
+  =>wrong="WRONG t: expected 'say \"hi\"\\u0007', observed 'say hi'"
+/>
+<test:value_string_case_and_spaces=values
+  ^"a lock of 'QTY'"
+  @compare="observing in turn 'qty'; 'Q TY'"
+  =>"exit 1 each time"
+  =>wrong="WRONG t: expected 'QTY', observed 'Q TY'"
+/>
+
+<!-- arrays and objects -->
+<test:value_object_key_order"two objects with the same keys and values are equal, in whatever order a language prints them"=values
+  ^"a lock of { ok: false, error: 'QTY' }"
+  @compare="observing in turn {\"error\":\"QTY\",\"ok\":false}; {  ok : false , 'error' : \"QTY\" }"
+  =>"exit 0 each time"
+  =>exits="[0, 0]"
+/>
+<test:value_object_wrong_value=values
+  ^"a lock of { ok: false, error: 'QTY' }"
+  @compare="observing {\"error\":\"STOCK\",\"ok\":false}"
+  =>"exit 1"
+  =>wrong="WRONG t: expected { ok: false, error: 'QTY' }, observed { error: 'STOCK', ok: false } (at .error)"
+  =>summary="NOT verified: 0/1 locked tests passed (1 checked, 0 asserted only, 0 examples)"
+/>
+<test:value_nested_path=values
+  ^"a lock of { items: [{ sku: 'a', qty: 1 }, { sku: 'b', qty: 2 }] }"
+  @compare="observing {items:[{sku:'a',qty:1},{sku:'b',qty:3}]}"
+  =>"exit 1"
+  =>wrong="WRONG t: expected { items: [{ sku: 'a', qty: 1 }, { sku: 'b', qty: 2 }] }, observed { items: [{ sku: 'a', qty: 1 }, { sku: 'b', qty: 3 }] } (at .items[1].qty)"
+/>
+<test:value_key_missing_or_extra=values
+  ^"a lock of { ok: true, id: 7 }"
+  @compare="observing in turn { ok: true }; { debug: null, ok: true, id: 7 }"
+  =>"exit 1 each time"
+  =>missing="WRONG t: expected { ok: true, id: 7 }, observed { ok: true } (at .id)"
+  =>extra="WRONG t: expected { ok: true, id: 7 }, observed { debug: null, ok: true, id: 7 } (at .debug)"
+/>
+<test:value_array_length_and_order=values
+  ^"a lock of [1, 2, 3]"
+  @compare="observing in turn [1, 2]; [1, 3, 2]"
+  =>"exit 1 each time"
+  =>shorter="WRONG t: expected [1, 2, 3], observed [1, 2] (at [2])"
+  =>reordered="WRONG t: expected [1, 2, 3], observed [1, 3, 2] (at [1])"
+/>
+<test:value_quoted_key_path=values
+  ^"a lock of { 'two words': 1, \"名前\": 'ada' }"
+  @compare="observing in turn { 'two words': 2, 名前: 'ada' }; { \"two words\": 1, 名前: 'bob' }"
+  =>"exit 1 each time"
+  =>space="WRONG t: expected { 'two words': 1, '名前': 'ada' }, observed { 'two words': 2, '名前': 'ada' } (at ['two words'])"
+  =>unicode="WRONG t: expected { 'two words': 1, '名前': 'ada' }, observed { 'two words': 1, '名前': 'bob' } (at ['名前'])"
+/>
+<test:value_differ_as_a_whole=values
+  ^"a lock of [1]"
+  @compare="observing { '0': 1 }"
+  =>"exit 1"
+  =>"the WRONG line has no (at …): the values differ as a whole"
+  =>wrong="WRONG t: expected [1], observed { '0': 1 }"
+/>
+
+<!-- text that isn't a value -->
+<test:value_not_a_value_is_text"prose stays prose: a value the notation can't read is compared as text"=values
+  ^"a lock of saved 3  items"
+  @compare="observing in turn saved 3 items; saved 4 items"
+  =>"exit 0, then exit 1"
+  =>wrong="WRONG t: expected saved 3 items, observed saved 4 items"
+/>
+<test:value_one_side_text_says_so=values
+  ^"a lock of QTY"
+  @compare="observing 'QTY'"
+  =>"exit 1"
+  =>wrong="WRONG t: expected QTY, observed 'QTY' (the expected value isn't a Stoic value, so they were compared as text)"
+/>
+<test:value_what_isnt_a_value=values
+  ^"a lock of 1"
+  @compare="observing in turn +1; 1e0; .5; 1.; 01; NaN; [1,]; {a:1,a:1}; 'a\\x41'; '\\ud800'; \"open; 1 2"
+  =>"exit 1 each time, and each WRONG line ends '(the observed value isn't a Stoic value, so they were compared as text)'"
+  =>wrong="WRONG t: expected 1, observed 1e0 (the observed value isn't a Stoic value, so they were compared as text)"
+/>
+<test:value_nothing_observed=values
+  ^"a lock of {ok:false,error:\"QTY\"}"
+  @compare="r.txt holding pass t, then stoic verify r.txt"
+  =>"exit 1"
+  =>wrong="WRONG t: expected { ok: false, error: 'QTY' }, observed nothing (report it: pass t = <observed>)"
+/>
+
+<!-- relocking lists a value only when it changed as a value -->
+<test:value_relock_same_value_unlisted=values
+  ^"a lock of { ok: false, error: 'QTY' }"
+  @compare="relocking with stoic lock s.stoic after the value is rewritten as {\"error\": \"QTY\", \"ok\": false}, then again after it becomes { ok: false, error: 'STOCK' }"
+  =>"the first relock prints '  ~ t  SUMMARY' and no value line; the second prints the value line"
+  =>value="value t: {\"error\": \"QTY\", \"ok\": false} -> { ok: false, error: 'STOCK' } (s.stoic:2)"
+/>

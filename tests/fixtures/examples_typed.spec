@@ -1,0 +1,87 @@
+- cart `cart`
+  - events
+    - add: does "add an item"
+    - apply: does "apply a discount code"
+    - price: does "set an item's price"
+  - fields
+    - qty ("whole numbers only")
+      - limits: >= 1, <= 99
+      - examples given: "on a fresh cart, add('penny', value)"
+      - accepts: 1
+      - accepts: 99
+      - accepts: "1"
+      - rejects: 0
+      - rejects: -1
+      - rejects: 100
+      - rejects: 1.5
+      - rejects: "1.5"
+      - rejects: NaN
+      - rejects: null
+    - code
+      - limits: >= 6, <= 12
+      - must not contain: " "
+      - examples given: "on a cart with one penny"
+      - examples given: "apply(value)"
+      - accepts: "SAVE10"
+      - rejects: " SAVE10"
+      - rejects: "SAVE10 "
+    - price
+      - limits: >= 0
+      - examples given: "on a cart with one penny, price('penny', value)"
+      - accepts: 0
+      - accepts: 0.5
+      - accepts: +2
+      - rejects: -0.5
+      - rejects: -Infinity
+    - discount
+      - limits: >= 1, <= 50
+      - or: null
+      - accepts: null
+      - accepts: 50
+      - rejects: 0
+      - rejects: 51
+    - sale_price (inherits price)
+      - limits: >= 0
+      - examples given: "on a cart with one penny, price('penny', value)"
+      - examples given: "during a sale"
+      - accepts: 0
+      - accepts: 0.5
+      - accepts: +2
+      - accepts: 1
+      - rejects: -0.5
+      - rejects: -Infinity
+- cart `gift_cart` (like cart)
+  - events
+    - add: does "add an item"
+    - price: does "set an item's price"
+  - fields
+    - price
+      - limits: >= 0
+      - examples given: "on a cart with one penny, price('penny', value)"
+      - accepts: 0
+      - accepts: 0.5
+      - accepts: +2
+      - rejects: -0.5
+      - rejects: -Infinity
+    - discount
+      - limits: >= 1, <= 50
+      - or: null
+      - accepts: null
+      - accepts: 50
+      - rejects: 0
+      - rejects: 51
+    - sale_price (inherits price)
+      - limits: >= 0
+      - examples given: "on a cart with one penny, price('penny', value)"
+      - examples given: "during a sale"
+      - accepts: 0
+      - accepts: 0.5
+      - accepts: +2
+      - accepts: 1
+      - rejects: -0.5
+      - rejects: -Infinity
+- test `adds_one` of cart
+  - given "on a fresh cart"
+  - given qty: "1"
+  - on add with "'penny', 1"
+  - expect "one penny in the cart"

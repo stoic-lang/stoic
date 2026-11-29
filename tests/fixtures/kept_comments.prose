@@ -1,0 +1,4 @@
+A service `todos` that does "add a todo" on add and does "remove a todo" on remove. Note: One service per test: each test starts from an empty list. Note: The ID format is up to you, as long as it's stable. Note: Removing is soft: keep removed todos for undo. Field `title` must be at least 1 and at most 80 and accepts "buy milk". It has a field `id`. It contains a list bound to `todos`. Note: Shown newest first; the order of equal timestamps is open. It has one row per entry in `todos`. It has a field `title`. It has a field `done`.
+A test `remove_unknown` of `todos`: given c1 to c3 added, on remove with "'c4'", expect "error not found" and must not "c4 leaves todo". Note: c4 is a todo that was never added.
+Left open: whether emails are trimmed before they're checked. Your choice; say which in a code comment.
+All times are UTC.

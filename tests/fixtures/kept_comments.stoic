@@ -1,0 +1,31 @@
+<!-- Kept comments (a `!` right after the opener) reach the implementer; ordinary ones like this don't. -->
+<!--! Left open: whether emails are trimmed before they're checked. Your choice;
+     say which in a code comment. -->
+
+<!-- private: the todo service is the one from the kanban spike -->
+<!--! One service per test: each test starts from an empty list. -->
+<service:todos
+  #title(>=1, <=80, +"buy milk")
+  <!--! The ID format is up to you, as long as it's stable. -->
+  #id
+  @add="add a todo"
+  @remove="remove a todo"
+>
+  <!--! Shown newest first; the order of equal timestamps is open. -->
+  <list=todos>
+    <!-- private: rows are cheap -->
+    <row* #title #done />
+  </list>
+
+  <!--! Removing is soft: keep removed todos for undo. -->
+</service>
+
+<!--! c4 is a todo that was never added. -->
+<test:remove_unknown=todos
+  ^"c1 to c3 added"
+  @remove="'c4'"
+  =>"error not found"
+  =>!"c4 leaves todo"
+/>
+
+<!--! All times are UTC. -->

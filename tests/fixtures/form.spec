@@ -1,0 +1,12 @@
+- form
+  - fields
+    - firstname
+      - limits: > 1, <= 32
+      - must not contain: " "
+      - transform: lowercased + sanitized
+    - lastname (inherits firstname)
+      - limits: > 1, <= 32
+      - must not contain: " "
+      - transform: lowercased + sanitized
+    - email
+      - matches: "email"

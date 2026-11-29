@@ -1,0 +1,277 @@
+{
+  "elements": [
+    {
+      "tag": "form",
+      "name": "signup",
+      "binding": "account",
+      "events": [
+        {
+          "name": "submit",
+          "handler": "create account"
+        }
+      ],
+      "fields": [
+        {
+          "name": "username",
+          "own": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 3
+              },
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 20
+              },
+              {
+                "kind": "not_contains",
+                "value": " "
+              }
+            ],
+            "transform": "lowercased",
+            "accepts": [
+              "ada"
+            ],
+            "rejects": [
+              "a b",
+              "x"
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 3
+              },
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 20
+              },
+              {
+                "kind": "not_contains",
+                "value": " "
+              }
+            ],
+            "transform": "lowercased",
+            "accepts": [
+              "ada"
+            ],
+            "rejects": [
+              "a b",
+              "x"
+            ]
+          }
+        },
+        {
+          "name": "email",
+          "note": "company domain only",
+          "own": {
+            "rules": [
+              {
+                "kind": "matches",
+                "value": "email"
+              }
+            ],
+            "accepts": [
+              "ada@acme.com"
+            ],
+            "rejects": [
+              "ada@gmail.com"
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "matches",
+                "value": "email"
+              }
+            ],
+            "accepts": [
+              "ada@acme.com"
+            ],
+            "rejects": [
+              "ada@gmail.com"
+            ]
+          }
+        },
+        {
+          "name": "password",
+          "own": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 12
+              }
+            ],
+            "accepts": [
+              "correct horse battery"
+            ],
+            "rejects": [
+              "short"
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 12
+              }
+            ],
+            "accepts": [
+              "correct horse battery"
+            ],
+            "rejects": [
+              "short"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "tag": "test",
+      "expects": [
+        {
+          "text": "account exists"
+        },
+        {
+          "text": "welcome email queued"
+        }
+      ],
+      "name": "ada_signs_up",
+      "binding": "signup",
+      "events": [
+        {
+          "name": "submit"
+        }
+      ],
+      "fields": [
+        {
+          "name": "username",
+          "own": {
+            "value": "ada"
+          },
+          "resolved": {
+            "value": "ada"
+          }
+        },
+        {
+          "name": "email",
+          "own": {
+            "value": "ada@acme.com"
+          },
+          "resolved": {
+            "value": "ada@acme.com"
+          }
+        },
+        {
+          "name": "password",
+          "own": {
+            "value": "correct horse battery"
+          },
+          "resolved": {
+            "value": "correct horse battery"
+          }
+        }
+      ]
+    },
+    {
+      "tag": "test",
+      "expects": [
+        {
+          "text": "shows 'no spaces'"
+        },
+        {
+          "text": "account exists",
+          "negated": true
+        }
+      ],
+      "name": "spaces_rejected",
+      "binding": "signup",
+      "events": [
+        {
+          "name": "submit"
+        }
+      ],
+      "fields": [
+        {
+          "name": "username",
+          "own": {
+            "value": "a b"
+          },
+          "resolved": {
+            "value": "a b"
+          }
+        },
+        {
+          "name": "email",
+          "own": {
+            "value": "ada@acme.com"
+          },
+          "resolved": {
+            "value": "ada@acme.com"
+          }
+        },
+        {
+          "name": "password",
+          "own": {
+            "value": "correct horse battery"
+          },
+          "resolved": {
+            "value": "correct horse battery"
+          }
+        }
+      ]
+    },
+    {
+      "tag": "test",
+      "expects": [
+        {
+          "text": "account exists",
+          "negated": true
+        }
+      ],
+      "name": "gmail_rejected",
+      "binding": "signup",
+      "events": [
+        {
+          "name": "submit"
+        }
+      ],
+      "fields": [
+        {
+          "name": "username",
+          "own": {
+            "value": "ada"
+          },
+          "resolved": {
+            "value": "ada"
+          }
+        },
+        {
+          "name": "email",
+          "own": {
+            "value": "ada@gmail.com"
+          },
+          "resolved": {
+            "value": "ada@gmail.com"
+          }
+        },
+        {
+          "name": "password",
+          "own": {
+            "value": "correct horse battery"
+          },
+          "resolved": {
+            "value": "correct horse battery"
+          }
+        }
+      ]
+    }
+  ]
+}

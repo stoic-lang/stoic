@@ -1,0 +1,3 @@
+<!-- A small component library: name an element to make it reusable -->
+<button:like @~+click="like photo" @~hover #count(sort) />
+<button:close @click="close" />

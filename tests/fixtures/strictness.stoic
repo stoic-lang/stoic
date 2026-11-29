@@ -1,0 +1,16 @@
+<!-- `!` is strict, `?` can bend; inside an element, its marker is the default -->
+<form:profile=account
+  #email!"work only"("email", -"ada@gmail.com")
+  #bio?(<=500)
+  #name(>=1, <=64, !"\t")
+  #handle->name
+  @submit!="save profile"
+  @~hover?>
+  <avatar? #size(<=2000) @upload="resize to 256px" />
+</form>
+
+<form!:payment #amount(>0) #note?(<=140) @submit="charge card" @~click? />
+<form:refund->payment #-note #reason(>=10) />
+
+<test:empty_bio_saves=profile #email="ada@acme.com" #name="Ada"
+  @submit =>"profile saved" />

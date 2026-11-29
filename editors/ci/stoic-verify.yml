@@ -1,0 +1,57 @@
+# Example GitHub Actions workflow for a project that uses stoic.
+#
+# Copy it to .github/workflows/stoic-verify.yml in your project, set
+# TEST_COMMAND to your project's test command, and adjust the paths. It
+# fails the build when a locked test is missing, skipped or failing, when a
+# test not in the lock shows up (--strict), or when a spec or test drifted
+# from stoic.lock.
+
+name: stoic verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Full history, so the stoic.lock at the base commit can be read below.
+          fetch-depth: 0
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install stoic
+        # Pin a tag or commit with --tag / --rev for reproducible builds.
+        run: cargo install --locked --git https://github.com/stoic-lang/stoic stoic
+
+      # Set up your project's toolchain here (actions/setup-node, setup-python, ...).
+
+      - name: stoic verify
+        # stoic runs your tests itself (--run): it deletes results.txt, runs
+        # TEST_COMMAND, and reads the fresh results.txt your tests wrote (one
+        # `pass ID` / `fail ID: why` / `skip ID: why` line per test). A stale
+        # or committed results file can't count.
+        #
+        # On pull requests, `--against` checks the tests and specs against the
+        # stoic.lock committed on the base branch, so that lock is the trusted
+        # one: a PR that edits stoic.lock to loosen or drop a test still fails
+        # until the lock change is reviewed and merged. The base is pinned to
+        # the commit the pull request event names, not `origin/<base branch>`,
+        # which can move (another merge) while this job runs. On pushes, the
+        # branch's own lock is used.
+        env:
+          # PLACEHOLDER: your project's test command; its tests write results.txt.
+          TEST_COMMAND: echo "set TEST_COMMAND to your test command" && exit 1
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            stoic verify results.txt --run "$TEST_COMMAND" --strict --against "${{ github.event.pull_request.base.sha }}"
+          else
+            stoic verify results.txt --run "$TEST_COMMAND" --strict
+          fi
