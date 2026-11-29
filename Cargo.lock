@@ -76,7 +76,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "stoic"
+name = "stoic-lang"
 version = "0.1.0"
 dependencies = [
  "serde",

@@ -1,5 +1,7 @@
+# The crate is stoic-lang (`stoic` on crates.io is an unrelated project); the
+# library and the binary keep the name stoic: `use stoic::…`, and `stoic` on PATH.
 [package]
-name = "stoic"
+name = "stoic-lang"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.89"
@@ -12,6 +14,14 @@ readme = "README.md"
 keywords = ["spec", "ai-agents", "testing", "llm", "cli"]
 categories = ["command-line-utilities", "development-tools::testing", "compilers"]
 exclude = ["/site", "/editors/vscode", "/editors/nvim", "/editors/tree-sitter-stoic", "/editors/Makefile", "/docs/assets", "/.github"]
+
+[lib]
+name = "stoic"
+path = "src/lib.rs"
+
+[[bin]]
+name = "stoic"
+path = "src/main.rs"
 
 [dependencies]
 serde = { version = "1.0.229", features = ["derive"] }

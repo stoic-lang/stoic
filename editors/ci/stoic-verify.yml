@@ -29,7 +29,7 @@ jobs:
 
       - name: Install stoic
         # Pin a tag or commit with --tag / --rev for reproducible builds.
-        run: cargo install --locked --git https://github.com/stoic-lang/stoic stoic
+        run: cargo install --locked --git https://github.com/stoic-lang/stoic stoic-lang
 
       # Set up your project's toolchain here (actions/setup-node, setup-python, ...).
 
