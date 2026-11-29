@@ -91,8 +91,9 @@ request if it needs it. When it merges, release-plz publishes the crate
 macOS, Linux and Windows and publishes the GitHub release, with the archives,
 their checksums, the shell and PowerShell installers, and the Homebrew formula
 (pushed to `stoic-lang/homebrew-tap`). Don't tag by hand, except for the first
-release below. After changing `dist-workspace.toml`, run `dist generate` and
-commit the workflow it rewrites; `dist plan` lists what a release will contain.
+release below. After changing `dist-workspace.toml`, regenerate the workflow
+with `dist generate` (the comment above `allow-dirty` there says how, and how
+to keep its actions pinned); `dist plan` lists what a release will contain.
 
 The repository needs these, once:
 
