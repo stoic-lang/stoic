@@ -20,8 +20,8 @@ locked 4 tests from 1 file(s) into stoic.lock
 ```sh
 $ stoic lock spec/
 locked 4 tests from 1 file(s) into stoic.lock
-  ~ fee600  test of `fee`: given nothing; on call with "600"; expect `fee` exactly "53" (reported back and compared)
-  value fee600 fee: 52 -> 53 (spec/fees.stoic:5)
+  ~ fee600  test of `fee`: given nothing; on call with "600"; expect `fee` exactly "53" (reported back and compared); expect "52.5 rounds up to 53" (not checked)
+  value fee600 fee: 52 -> 53 (spec/fees.stoic:15)
   tests: 1 changed, 0 only through their target, 0 added, 0 removed
 ```
 
@@ -32,8 +32,8 @@ A test renamed in the same edit would otherwise read as one test removed and an 
 ```sh
 $ stoic lock spec/
 locked 4 tests from 1 file(s) into stoic.lock
-  ~ fee600 -> fee600_round  test of `fee`: given nothing; on call with "600"; expect `fee` exactly "53" (reported back and compared)
-  value fee600 -> fee600_round fee: 52 -> 53 (spec/fees.stoic:5)
+  ~ fee600 -> fee600_round  test of `fee`: given nothing; on call with "600"; expect `fee` exactly "53" (reported back and compared); expect "52.5 rounds to the even 52" (not checked)
+  value fee600 -> fee600_round fee: 52 -> 53 (spec/fees.stoic:15)
   tests: 0 changed, 0 only through their target, 0 added, 0 removed, 1 renamed
 ```
 
@@ -73,7 +73,7 @@ next: 1 WRONG above. Fix the code until every locked test runs under its ID, pas
 | `DISPUTE` | A test objected that it looks wrong. Listed first; fails until an owner settles it, with [`stoic review`](/docs/agents/#owner-review). |
 | `UNKNOWN` | With `--strict`: results name a test that isn't locked. |
 | `SCOPE` | With segments: a part of the spec changed, and no relock by its owner or claim holder made the change. |
-| `STALE` | With claims: a relock made under a claim that has since been taken over or released. |
+| `STALE` | With claims: a relock made under a claim that has since been taken over or released. Its `next:` line says to stop and report it, and names the `stoic claim … --take-over` that would hand the segment back once the claim expires. |
 | `UNSPECIFIED` | With `--coverage`: implementation lines changed since `--against` that no locked test runs. `--strict` fails on them. |
 | `ERROR` | A lock that names a spec out of sight (outside its folder, in a hidden folder, through a symlink), or a name two locked files both define. With `--strict`: a rule with no witness, a test with nothing checked, a spec the lock doesn't cover. |
 
@@ -86,14 +86,14 @@ Verify tells two kinds of change apart. A test whose **own text** changed (an ex
 ```sh
 DRIFT    spec/fees.stoic: the spec changed since it was locked
 DRIFT    test `fee600` changed since it was locked
-VALUE    fee600 fee: 52 -> 53 (spec/fees.stoic:5)
+VALUE    fee600 fee: 52 -> 53 (spec/fees.stoic:15)
 ```
 
 A renamed test is paired as the relock pairs it, so its values still sit side by side:
 
 ```sh
 DRIFT    test `fee600` in spec/fees.stoic was renamed `fee600_round` (same target and steps)
-VALUE    fee600 -> fee600_round fee: 52 -> 53 (spec/fees.stoic:5)
+VALUE    fee600 -> fee600_round fee: 52 -> 53 (spec/fees.stoic:15)
 ```
 
 ## Trust the lock on main
@@ -105,7 +105,7 @@ $ stoic verify results.txt --run "npm test" --strict --against origin/main
 DRIFT    spec/fees.stoic: the spec changed since it was locked
 DRIFT    test `fee600` changed since it was locked
 DRIFT    stoic.lock differs from origin/main: relocking needs review
-VALUE    fee600 fee: 52 -> 53 (spec/fees.stoic:5)
+VALUE    fee600 fee: 52 -> 53 (spec/fees.stoic:15)
 pass     fee_amount_accepts_500
 pass     fee_amount_rejects_0
 pass     fee_amount_rejects_1_5
@@ -132,8 +132,8 @@ pass     fee_amount_rejects_0
 pass     fee_amount_rejects_1_5
 pass     fee600
 pass     fee_minimum
-UNSPECIFIED  src/fees.js:5-6  (changed since origin/main; no locked test runs it)
-coverage: 2/4 changed line(s) in 1 implementation file(s) since origin/main run by locked tests
+UNSPECIFIED  src/fees.js:6-7  (changed since origin/main; no locked test runs it)
+coverage: 3/5 changed line(s) in 1 implementation file(s) since origin/main run by locked tests
 
 NOT verified: 5/5 locked tests passed (5 checked, 0 asserted only, 0 examples), 2 changed line(s) no locked test runs
 next: 1 UNSPECIFIED above. Specify the behaviour first: add or change a test in the spec that runs this code and relock (after review), or remove the code; a test that isn't locked doesn't count.

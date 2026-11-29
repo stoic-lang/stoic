@@ -29,7 +29,7 @@ export async function ogPng(): Promise<Uint8Array> {
         h('span', { color: C.ok, fontStyle: 'italic' }, 'enforced.'),
       ]),
       h('div', { display: 'flex', fontSize: 36, color: C.muted, marginTop: 24 },
-        'A specification language for AI agents. Free and open source.'),
+        'A spec language for AI coding agents. Free and open source.'),
     ]),
     h('div', { display: 'flex', flexDirection: 'column', position: 'absolute', left: 72, top: 500, width: 1056, fontFamily: 'Atkinson Mono', fontSize: 22, borderTop: `1px solid ${C.rule}`, paddingTop: 24, gap: 6 }, [
       h('div', { display: 'flex', color: C.muted }, '$ stoic verify results.txt --strict'),

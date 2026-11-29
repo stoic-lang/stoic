@@ -84,16 +84,19 @@ The skill is guidance. The gate, verify and CI are what enforce.
 
 ```sh
 $ stoic harness --lang node --out support/stoic-results.cjs
+wrote support/stoic-results.cjs
 $ stoic harness --lang python --out support/stoic_results.py
+wrote support/stoic_results.py
 $ stoic harness --lang sh --out support/stoic-results.sh
+wrote support/stoic-results.sh
 ```
 
 ```text
 const { observe, failed, dispute } = require('../support/stoic-results.cjs');
-observe('fee600', 'fee', fee(600));      // pass fee600 fee = 52
+observe('fee600', 'fee', fee(600).fee);  // pass fee600 fee = 52
 ```
 
-Each line is appended in one write, so tests in parallel processes can share the file. A reporter writes to `results.txt`, or to `$STOIC_RESULTS` when it's set, and `stoic verify --run` sets it to the results file you named, so `stoic verify results-a.txt --run "npm test"` finds its results wherever the tests ran. Keep the reporter outside your test runner's glob (`node --test` picks up any file under `test/`), which is why these examples use `support/`.
+Each line is appended in one write, so tests in parallel processes can share the file. A reporter writes to `results.txt`, or to `$STOIC_RESULTS` when it's set, and `stoic verify --run` sets it to the results file you named, so `stoic verify results-a.txt --run "npm test"` finds its results wherever the tests ran. Keep the reporter outside your test runner's glob (`node --test` picks up any file under `test/`), which is why these examples use `support/`; `--out` creates the folder if it's missing.
 
 ## Disputes: a legitimate way to object
 
@@ -160,7 +163,7 @@ $ stoic review results.txt --lock spec/stoic.lock --as product --accept-observed
 accepted team_plan: { name: 'team', seats: 5 } -> { name: 'team', seats: 5, trial: false } (rules.stoic:2)
 locked 2 tests from 2 file(s) into spec/stoic.lock
   ~ team_plan  test of `plan`: given nothing; on call with "'ada'"; expect exactly "{ name: 'team', seats: 5, trial: false }" (reported back and compared)
-  value team_plan: { name: 'team', seats: 5 } -> { name: 'team', seats: 5, trial: false } (rules.stoic:2)
+  value team_plan: { name: 'team', seats: 5 } -> { name: 'team', seats: 5, trial: false } (spec/rules.stoic:2)
   tests: 1 changed, 0 only through their target, 0 added, 0 removed
 relocked segment rules as product; every other entry is copied from spec/stoic.lock
 next: approved as product; rerun the tests, then stoic verify results.txt --lock spec/stoic.lock.
@@ -181,4 +184,4 @@ the brief and include its output in your report.
 
 ## In your editor
 
-`stoic lsp` is a language server: diagnostics as you type, hover that explains what is under the cursor, completion and go-to-definition, with the same compiler underneath. It takes each edit as it's made rather than the whole file, counts columns the way your editor does (UTF-8 bytes or UTF-16 units), checks a burst of edits once, and skips a request the editor cancelled while it waited. Formatting is `stoic fmt`. The repository ships a VS Code extension, bundled into a single file, a Neovim setup and a tree-sitter grammar.
+`stoic lsp` is a language server: diagnostics as you type, hover that explains what is under the cursor, completion and go-to-definition, with the same compiler underneath. It takes each edit as it's made rather than the whole file, counts columns the way your editor does (UTF-8 bytes or UTF-16 units), checks a burst of edits once, and skips a request the editor cancelled while it waited. Formatting is `stoic fmt`, which puts a field too wide for its line one part per line. The repository ships a VS Code extension (no Marketplace listing yet: build it from `editors/vscode` and install the `.vsix`), a Neovim setup and a tree-sitter grammar. In both editors `.stoic` files get the Stoic mark as their icon (in Neovim, through nvim-web-devicons or mini.icons).

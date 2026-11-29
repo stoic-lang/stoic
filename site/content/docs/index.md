@@ -6,7 +6,7 @@ kicker: Start here
 
 # The loop
 
-Stoic is a small language for saying what software must do, and a toolchain that holds the code to it. You'll use five verbs, in a loop: **write**, **read back**, **lock**, **build**, **verify**. This page walks through all five on one real example. It takes about four minutes.
+An agent that can change the code can change the tests too, so a suite can stay green and stop saying what you agreed. Stoic keeps what you agreed where no one can quietly change it: a small language for saying what software must do, and a toolchain that holds the code to it. You'll use five verbs, in a loop: **write**, **read back**, **lock**, **build**, **verify**. This page walks through all five on one real example. It takes about four minutes.
 
 ## Install
 
@@ -27,9 +27,19 @@ Say what it must do. A spec is made of **elements** (things), **fields** (their 
 
 ```stoic title=fees.stoic
 <!--! Amounts are integer cents. A failed call changes nothing. -->
-<method:fee @call="fee(amount): 8.75% of amount, rounded half to even"
-  #amount("an integer", ^"call fee(value)", >=1, +=500, -=0, -=1.5,
-    +=>="{ ok: true }", -=>="{ ok: false, error: 'AMOUNT' }") />
+<method:fee
+  @call="fee(amount): 8.75% of amount, rounded half to even"
+  #amount(
+    "an integer",
+    ^"call fee(value)",
+    >=1,
+    +=500,
+    -=0,
+    -=1.5,
+    +=>="{ ok: true }",
+    -=>="{ ok: false, error: 'AMOUNT' }"
+  )
+/>
 <test:fee600=fee @call="600" =>fee="52" =>"52.5 rounds to the even 52" />
 ```
 
@@ -60,7 +70,7 @@ locked 4 tests from 1 file(s) into stoic.lock
 
 ## 4. Build
 
-Hand the work to whoever builds it: you, a teammate or an agent, in any language.
+Hand the work to whoever builds it: you, someone on your team or an agent, in any language.
 
 ```sh
 $ stoic brief fees.stoic
@@ -70,10 +80,11 @@ The brief is the whole contract in one page: the spec in plain English, every te
 
 ```sh
 $ stoic harness --lang node --out support/stoic-results.cjs
+wrote support/stoic-results.cjs
 ```
 
 ```text
-// in a test:  observe('fee600', 'fee', fee(600));   writes:  pass fee600 fee = 52
+// in a test:  observe('fee600', 'fee', fee(600).fee);   writes:  pass fee600 fee = 52
 ```
 
 ## 5. Verify
@@ -88,10 +99,13 @@ pass     fee600
 verified: 4/4 locked tests passed (4 checked, 0 asserted only, 0 examples)
 ```
 
-`--run` deletes the old results and runs your tests itself, so a stale or hand-written file can't count. Now imagine someone "simplifies" the rounding to `Math.round` and edits the test body to agree:
+`--run` deletes the old results and runs your tests itself, so a stale or hand-written file can't count. Now imagine someone "simplifies" the rounding to `Math.round`. Every test still passes. Stoic doesn't need them to fail, because each one reports what it saw:
 
 ```sh
 $ stoic verify results.txt --run "npm test" --strict
+pass     fee_amount_accepts_500
+pass     fee_amount_rejects_0
+pass     fee_amount_rejects_1_5
 WRONG    fee600 fee: expected 52, observed 53
 
 NOT verified: 3/4 locked tests passed (4 checked, 0 asserted only, 0 examples)

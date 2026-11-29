@@ -21,7 +21,7 @@ Picture it. Another agent, working on a different ticket in parallel, changes fe
 
 Stoic's answer is small and a little stubborn. Say what the software must do in a compact language a compiler can read. Have the compiler read it back to you in English, so you can see whether it understood. Then **freeze** the tests that language defines, and make every test **report what it observed** rather than merely assert it. A separate step, `stoic verify`, compares the observations with the frozen expectations.
 
-That arrangement moves the judgement of "is this right?" out of the test body, which anyone (or anything) can edit, and into a lock that changes only in a reviewed diff. A test can be wrong. Its observation can't hide. When the fee comes back as 45 and the lock says 44, verify says so, by name, and the next agent can put it back.
+That arrangement moves the judgement of "is this right?" out of the test body, which anyone (or anything) can edit, and into a lock that changes only in a reviewed diff. A test can be wrong. Its observation can't hide. When the fee comes back as 53 and the lock says 52, verify says so, by name, and the next agent can put it back.
 
 ## Why a language, not a format
 
@@ -44,6 +44,6 @@ There is a second reason this matters, and it may turn out to be the bigger one.
 
 ## The name
 
-The Stoics were interested in the line between what is up to us and what isn't. Intent is up to us. Whether a dozen agents and teammates, working in parallel on a moving codebase, will honour it next month isn't, unless something holds the line.
+The Stoics were interested in the line between what is up to us and what isn't. Intent is up to us. Whether a dozen agents and people, working in parallel on a moving codebase, will honour it next month isn't, unless something holds the line.
 
 Stoic is that something. It's small on purpose. It's free, and it will stay free.

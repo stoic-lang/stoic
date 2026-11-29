@@ -21,6 +21,8 @@ start at https://stoic-lang.org/llms.txt
    irm https://github.com/stoic-lang/stoic/releases/latest/download/stoic-lang-installer.ps1 | iex
    Or, with Rust: cargo install stoic-lang
    Each puts stoic in ~/.cargo/bin; add it to PATH if it isn't there.
+   Before Stoic's first release, only this works:
+   cargo install --git https://github.com/stoic-lang/stoic stoic-lang
 2. In the repository root, run `stoic init`, then
    `stoic gate --install all git`. That writes an example spec.stoic, a CI
    workflow, hooks that make agent tools ask `stoic gate` before they write

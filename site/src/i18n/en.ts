@@ -7,7 +7,7 @@ export const en = {
     siteName: 'Stoic',
     tagline: 'Intent, enforced.',
     description:
-      'Stoic is a small, free, open-source specification language for working with AI agents. The compiler reads your spec back in English, a lock freezes the tests, and verify holds every change to them.',
+      'Stoic is a small, free, open-source spec language for AI coding agents. The compiler reads your spec back in English, a lock freezes the tests, and verify holds every change to them.',
   },
   nav: {
     skip: 'Skip to content',
@@ -40,7 +40,7 @@ export const en = {
       n === 1 ? 'The example on this page was compiled by Stoic at build time.' : `All ${n} examples on this page were compiled by Stoic at build time.`,
   },
   hero: {
-    eyebrow: 'A specification language for working with AI agents',
+    eyebrow: 'A spec language for AI coding agents',
     title: ['Intent,', 'enforced.'],
     lede:
       'Stoic is a small language for saying what software must do. The compiler reads it back to you in plain English. A lock freezes the tests. And verify holds every change to them, whoever wrote the code, or whatever did.',
@@ -58,8 +58,8 @@ export const en = {
     title: 'The suite was green. The money was wrong.',
     marquee: ['Interfaces', 'Databases', 'Infrastructure', 'Pipelines', 'Modules', 'Stacks', 'Agents', 'Teams'],
     body: [
-      'Here is how it happens. Another agent, working on a different ticket, changes one line of fee rounding, from half-to-even to Math.round, and updates the tests so they pass. Nothing fails. Every fee that ends in a half is now off by a cent, and the checkmark is green, because the tests were taught the new answer.',
-      'Stoic’s tests don’t decide what is right. They report what they observed, and the lock remembers what you said. Verify puts the two side by side, expected 44, observed 45, and the build stops until someone puts it back or a reviewer agrees it changed.',
+      'Here is how it happens. An agent that can change the code can change the tests too. Another agent, working on a different ticket, changes one line of fee rounding, from half-to-even to Math.round, and updates the tests so they pass. Nothing fails. Every fee that ends in a half is now off by a cent, and the suite is green, but it no longer says what you agreed.',
+      'Stoic keeps what you agreed where an agent can’t quietly change it. Its tests don’t decide what is right: they report what they observed, and the lock remembers what you said. Verify puts the two side by side, expected 52, observed 53, and the build stops until someone puts it back or a reviewer agrees it changed.',
     ],
     guaranteesLabel: 'What Stoic guarantees',
     guarantees: [
@@ -117,7 +117,7 @@ export const en = {
       'A frontier model can often guess what you meant. A small one can’t, and shouldn’t have to. Stoic moves the weight from the model’s judgement to the toolchain: the brief says exactly what to build, the compiler refuses contradictions before they reach anyone, and verify decides when it’s done. The contract doesn’t care which model signed it.',
     cards: [
       { title: 'The spec is the plan', cmd: 'stoic brief', body: 'A brief generated from the spec: every rule, every test ID, the verify command. Planning stops being a conversation and becomes a file.' },
-      { title: 'Tests report. The lock judges.', cmd: '=>fee="44"', body: 'A checked value is reported back by the test and compared with the locked one. A test body can be wrong; its observation can’t hide.' },
+      { title: 'Tests report. The lock judges.', cmd: '=>fee="52"', body: 'A checked value is reported back by the test and compared with the locked one. A test body can be wrong; its observation can’t hide.' },
       { title: 'A legitimate way to object', cmd: 'dispute ID: why', body: 'When a locked test looks wrong, an agent records a dispute instead of quietly weakening it. Verify lists disputes first, and fails until an owner settles them.' },
       { title: 'Many agents, one truth', cmd: 'stoic claim billing --as agent-a', body: 'Each part of the spec has an owner. Agents claim parts with fencing tokens that only rise, relock only what they hold, and verify says whose change broke what.' },
       { title: 'Spec first, as it’s written', cmd: 'stoic gate --install all', body: 'Agent tools ask the gate before every file write. Implementation code waits until the ticket’s spec change is locked, and a refusal names the one next step.' },
