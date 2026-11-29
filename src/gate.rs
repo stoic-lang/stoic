@@ -201,7 +201,7 @@ fn shown_in(dir: &Path, name: &str) -> String {
 }
 
 /// `--lock LOCK` when `lock` isn't the default.
-fn lock_arg(lock: &Path) -> String {
+pub fn lock_arg(lock: &Path) -> String {
     if lock == Path::new("stoic.lock") {
         String::new()
     } else {

@@ -3095,6 +3095,7 @@ fn verify_once(o: &Opts) -> bool {
             segments_drift: segments_drift.then(|| seg_path.display().to_string()),
             asks: &fencing.asks,
             stale_reports: &fencing.stale_reports,
+            stale_claims: &fencing.stale_claims,
             theirs: split.and_then(|s| s.next),
         });
         println!("next: {} above. {action}", tally.counts());
@@ -3170,6 +3171,8 @@ struct NextOf<'a> {
     asks: &'a [(String, String)],
     /// What each STALE line says to report.
     stale_reports: &'a [String],
+    /// Each STALE line's segment and the holder it was relocked as.
+    stale_claims: &'a [(String, String)],
     /// With `--as`: the line about others' tests that don't pass.
     theirs: Option<String>,
 }
@@ -3184,11 +3187,39 @@ fn next_action(n: &NextOf) -> String {
     // A claim taken over or released: nothing this agent does makes it merge.
     if !n.stale_reports.is_empty() {
         let quoted: Vec<String> = n.stale_reports.iter().map(|r| format!("\"{r}\"")).collect();
+        // The take-over that would hand the segments back, one command per holder.
+        // (A STALE line is one segment's, so each segment comes once.)
+        let segments: Vec<String> = n.stale_claims.iter().map(|(s, _)| s.clone()).collect();
+        let mut holders: Vec<&str> = Vec::new();
+        for (_, h) in n.stale_claims {
+            if !holders.contains(&h.as_str()) {
+                holders.push(h);
+            }
+        }
+        let lock_arg = stoic::gate::lock_arg(n.path);
+        let commands: Vec<String> = holders
+            .iter()
+            .map(|h| {
+                let held: Vec<&str> = n
+                    .stale_claims
+                    .iter()
+                    .filter(|(_, x)| x == h)
+                    .map(|(s, _)| s.as_str())
+                    .collect();
+                format!(
+                    "stoic claim {} --as {h} --take-over{lock_arg}",
+                    held.join(" ")
+                )
+            })
+            .collect();
         return format!(
             "Stop: a claim this was relocked under was taken over or released, so these changes \
              can't merge. Report {} and wait; don't claim it back, relock, or edit a spec or a \
-             test, to make this pass.",
-            quoted.join(" and ")
+             test, to make this pass. Only a coordinator hands {} back, by taking it over once \
+             its claim expires: {}.",
+            quoted.join(" and "),
+            stoic::segments::and_list(&segments),
+            commands.join(" or ")
         );
     }
     if let Some(r) = &n.o.against

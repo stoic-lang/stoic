@@ -1314,6 +1314,9 @@ pub struct Fencing {
     /// What each STALE line says to report (`my claim 1 on billing was
     /// taken over`), for verify's next line.
     pub stale_reports: Vec<String>,
+    /// `(S, H)` for each STALE line: its segment, and the holder of the
+    /// claim it was relocked under, for the take-over verify's next line names.
+    pub stale_claims: Vec<(String, String)>,
     pub scope: usize,
     /// `(S, owned by O, O)` for each segment an owner's SCOPE line names.
     pub asks: Vec<(String, String)>,
@@ -1444,6 +1447,7 @@ pub fn fencing(trusted: &Lock, working: &Lock, segs: &Segments, against: &str) -
             ),
         ));
         out.stale_reports.push(report);
+        out.stale_claims.push((s.clone(), fence.holder.clone()));
     }
     out
 }

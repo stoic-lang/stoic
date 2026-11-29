@@ -1733,7 +1733,11 @@ stoic release billing --as agent-b          # CI, once agent-b's change is merge
   STALE line, verify's `next:` line is a stop that comes first: `Stop: a
   claim this was relocked under was taken over or released, so these changes
   can't merge. Report "my claim 1 on billing was taken over" and wait; don't
-  claim it back, relock, or edit a spec or a test, to make this pass.`
+  claim it back, relock, or edit a spec or a test, to make this pass. Only a
+  coordinator hands billing back, by taking it over once its claim expires:
+  stoic claim billing --as agent-a --take-over.` (with `--lock LOCK` when the
+  lock isn't `stoic.lock`): the agent stops, and whoever coordinates decides
+  whether its work goes on.
 
 ## Handing a spec to an agent
 
