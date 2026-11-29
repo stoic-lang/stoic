@@ -1703,11 +1703,28 @@ pub fn collect_stoic_files(inputs: &[PathBuf]) -> Result<Vec<PathBuf>, String> {
             let key = std::fs::canonicalize(&f).unwrap_or_else(|_| f.clone());
             if !seen.contains(&key) {
                 seen.push(key);
-                out.push(f);
+                out.push(forward(f));
             }
         }
     }
     Ok(out)
+}
+
+/// `path` as Stoic prints it. Windows takes either separator, so there each
+/// `\` becomes `/` (as [`slashed`] prints it) and every line naming the file
+/// reads as on Unix; a verbatim path (`\\?\…`) takes only `\` and is kept.
+#[cfg(windows)]
+fn forward(path: PathBuf) -> PathBuf {
+    match path.to_str() {
+        Some(s) if !s.starts_with(r"\\") => PathBuf::from(s.replace('\\', "/")),
+        _ => path,
+    }
+}
+
+/// `path` as Stoic prints it: on Unix as it is, `\` being part of a name.
+#[cfg(not(windows))]
+fn forward(path: PathBuf) -> PathBuf {
+    path
 }
 
 fn walk(dir: &Path, out: &mut Vec<PathBuf>) -> std::io::Result<()> {
