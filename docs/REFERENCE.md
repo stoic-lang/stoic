@@ -1958,8 +1958,8 @@ order, not one that sets out to evade it. That remains the job of CI.
 
 ## CI
 
-`editors/ci/stoic-verify.yml` is an example
-workflow to copy into `.github/workflows/`. It installs stoic and gates the
+`editors/ci/stoic-verify.yml` is the workflow `stoic init` writes to
+`.github/workflows/stoic-verify.yml` (or copy it there yourself). It installs stoic and gates the
 build by having stoic run your tests itself:
 
 ```sh
@@ -2030,7 +2030,8 @@ so tools can tell them apart without matching their wording. A malformed message
 JSON-RPC error reply instead of stopping the server, and messages over 64 MiB
 are refused. `exit` without `shutdown` ends with status 1.
 
-**VS Code**: build and install the extension from `editors/vscode`:
+**VS Code**: the extension has no Marketplace listing yet, so build it from
+`editors/vscode` and install the `.vsix` that makes:
 
 ```sh
 cd editors/vscode

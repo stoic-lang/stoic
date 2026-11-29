@@ -1,10 +1,10 @@
-# Example GitHub Actions workflow for a project that uses stoic.
+# GitHub Actions workflow for a project that uses stoic.
 #
-# Copy it to .github/workflows/stoic-verify.yml in your project, set
-# TEST_COMMAND to your project's test command, and adjust the paths. It
-# fails the build when a locked test is missing, skipped or failing, when a
-# test not in the lock shows up (--strict), or when a spec or test drifted
-# from stoic.lock.
+# It belongs at .github/workflows/stoic-verify.yml (`stoic init` writes it
+# there). Set TEST_COMMAND to your project's test command, and adjust the
+# paths. It fails the build when a locked test is missing, skipped or
+# failing, when a test not in the lock shows up (--strict), or when a spec or
+# test drifted from stoic.lock.
 
 name: stoic verify
 
