@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="615" viewBox="0 0 720 615" role="img" aria-labelledby="t d">
+<title id="t">stoic verify: the tests pass, the values are wrong</title>
+<desc id="d">A terminal. stoic verify results.txt --strict prints four pass lines and: verified: 4/4 locked tests passed (4 checked, 0 asserted only, 0 examples). Then fees.js is changed to round with Math.round. node --test still reports all four tests passing, pass 4, fail 0. stoic verify results.txt --strict now prints: WRONG fee600 fee: expected 52, observed 53. NOT verified: 3/4 locked tests passed. next: 1 WRONG above. Fix the code until every locked test runs under its ID, passes and reports the values it checks; don't edit a spec or the lock to make this pass.</desc>
+<rect x="0.5" y="0.5" width="719" height="614" rx="10" fill="#f6f8fa" stroke="#d1d9e0"/>
+<path d="M0.5 28 V10.5 a10 10 0 0 1 10 -10 H709.5 a10 10 0 0 1 10 10 V28 z" fill="#eaeef2"/>
+<line x1="0.5" y1="28" x2="719.5" y2="28" stroke="#d1d9e0"/>
+<circle cx="18" cy="14.5" r="5" fill="#d1d9e0"/>
+<circle cx="34" cy="14.5" r="5" fill="#d1d9e0"/>
+<circle cx="50" cy="14.5" r="5" fill="#d1d9e0"/>
+<g font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="13">
+<text x="20" y="50"><tspan fill="#59636e">$ </tspan><tspan fill="#1f2328" font-weight="600">stoic verify results.txt --strict</tspan></text>
+<text x="20" y="69" xml:space="preserve"><tspan fill="#1a7f37">pass</tspan><tspan fill="#1f2328">     fee_amount_accepts_500</tspan></text>
+<text x="20" y="88" xml:space="preserve"><tspan fill="#1a7f37">pass</tspan><tspan fill="#1f2328">     fee_amount_rejects_0</tspan></text>
+<text x="20" y="107" xml:space="preserve"><tspan fill="#1a7f37">pass</tspan><tspan fill="#1f2328">     fee_amount_rejects_1_5</tspan></text>
+<text x="20" y="126" xml:space="preserve"><tspan fill="#1a7f37">pass</tspan><tspan fill="#1f2328">     fee600</tspan></text>
+<text x="20" y="164" fill="#1a7f37" font-weight="700">verified: 4/4 locked tests passed (4 checked, 0 asserted only, 0 examples)</text>
+<text x="20" y="202" fill="#59636e"># someone "simplifies" fees.js to round with Math.round</text>
+<text x="20" y="221"><tspan fill="#59636e">$ </tspan><tspan fill="#1f2328" font-weight="600">rm -f results.txt; node --test</tspan></text>
+<text x="20" y="240"><tspan fill="#1a7f37">✔</tspan><tspan fill="#59636e"> fee_amount_accepts_500 (0.921125ms)</tspan></text>
+<text x="20" y="259"><tspan fill="#1a7f37">✔</tspan><tspan fill="#59636e"> fee_amount_rejects_0 (0.195458ms)</tspan></text>
+<text x="20" y="278"><tspan fill="#1a7f37">✔</tspan><tspan fill="#59636e"> fee_amount_rejects_1_5 (0.124958ms)</tspan></text>
+<text x="20" y="297"><tspan fill="#1a7f37">✔</tspan><tspan fill="#59636e"> fee600 (0.349542ms)</tspan></text>
+<text x="20" y="316" fill="#59636e">ℹ tests 4</text>
+<text x="20" y="335" fill="#59636e">ℹ suites 0</text>
+<text x="20" y="354" fill="#59636e">ℹ pass 4</text>
+<text x="20" y="373" fill="#59636e">ℹ fail 0</text>
+<text x="20" y="392" fill="#59636e">…</text>
+<text x="20" y="411"><tspan fill="#59636e">$ </tspan><tspan fill="#1f2328" font-weight="600">stoic verify results.txt --strict</tspan></text>
+<text x="20" y="430" xml:space="preserve"><tspan fill="#1a7f37">pass</tspan><tspan fill="#1f2328">     fee_amount_accepts_500</tspan></text>
+<text x="20" y="449" xml:space="preserve"><tspan fill="#1a7f37">pass</tspan><tspan fill="#1f2328">     fee_amount_rejects_0</tspan></text>
+<text x="20" y="468" xml:space="preserve"><tspan fill="#1a7f37">pass</tspan><tspan fill="#1f2328">     fee_amount_rejects_1_5</tspan></text>
+<text x="20" y="487" xml:space="preserve"><tspan fill="#cf222e" font-weight="700">WRONG</tspan><tspan fill="#1f2328">    fee600 fee: expected 52, observed 53</tspan></text>
+<text x="20" y="525" fill="#cf222e" font-weight="700">NOT verified: 3/4 locked tests passed (4 checked, 0 asserted only, 0 examples)</text>
+<text x="20" y="544"><tspan fill="#9a6700" font-weight="700">next:</tspan><tspan fill="#1f2328"> 1 WRONG above. Fix the code until every locked test runs under its ID,</tspan></text>
+<text x="66.8" y="563" fill="#1f2328">passes and reports the values it checks; don't edit a spec or the lock to</text>
+<text x="66.8" y="582" fill="#1f2328">make this pass.</text>
+</g></svg>
