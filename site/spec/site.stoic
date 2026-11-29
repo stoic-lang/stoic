@@ -94,7 +94,7 @@
   <brand:mark
     #height"one cap height of the wordmark"="1cap"
     #alignment"the mark's bottom edge on the word's baseline"="baseline"
-    @measure="lay out the header in a browser once the fonts load, and compare the mark's top and bottom edges with the word's cap height and baseline, in whole pixels"
+    @measure="lay out the header in a browser once the fonts load, and compare the mark's top and bottom edges with the word's cap height and baseline, in whole pixels; the cap height is the top of the word's H as the font draws it, drawn at 16 times the scale, so a renderer that snaps the glyph to whole pixels (Linux hinting) doesn't move it"
   />
 
   <routes:pages
