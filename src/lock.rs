@@ -2307,7 +2307,11 @@ fn verify_in(
                     .find(|d| d.level == Level::Error)
                     .map(|d| d.message.clone());
                 report.drift.push(if lock_dir.join(&f.path).exists() {
-                    format!("{} doesn't compile: {}", shown(&f.path), first.unwrap_or_default())
+                    format!(
+                        "{} doesn't compile: {}",
+                        shown(&f.path),
+                        first.unwrap_or_default()
+                    )
                 } else {
                     format!(
                         "{} was removed (or moved) since it was locked: restore it, or relock \
@@ -2327,9 +2331,10 @@ fn verify_in(
                 );
                 if snap.spec != f.spec {
                     spec_changed.push((report.drift.len(), &f.path));
-                    report
-                        .drift
-                        .push(format!("{}: the spec changed since it was locked", shown(&f.path)));
+                    report.drift.push(format!(
+                        "{}: the spec changed since it was locked",
+                        shown(&f.path)
+                    ));
                     // Said once the tests are compared, below.
                     report.drift_about.push(Vec::new());
                 }
@@ -2418,9 +2423,11 @@ fn verify_in(
                     id: t.id.clone(),
                     change: TestChange::Removed,
                 });
-                report
-                    .drift
-                    .push(format!("test `{}` was removed from {}", t.id, shown(&t.file)));
+                report.drift.push(format!(
+                    "test `{}` was removed from {}",
+                    t.id,
+                    shown(&t.file)
+                ));
                 report.drift_about.push(changed(&t.file, &t.id));
             }
             Some(&i) if now.tests[i].hash != t.hash => {
@@ -2450,9 +2457,13 @@ fn verify_in(
                     .get(&(t.file.clone(), t.id.clone()))
                     .cloned()
                     .unwrap_or_default();
-                report
-                    .values
-                    .extend(value_changes(&t.id, &t.checks, &c.checks, &shown(&t.file), &at));
+                report.values.extend(value_changes(
+                    &t.id,
+                    &t.checks,
+                    &c.checks,
+                    &shown(&t.file),
+                    &at,
+                ));
             }
             // The definition is as locked, and it holds the checked values,
             // so the lock's copy of them must say the same. Nothing hashes
