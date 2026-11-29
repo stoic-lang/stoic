@@ -1,0 +1,50 @@
+# release-plz (.github/workflows/release-plz.yml) keeps a release pull request
+# open on main: the next version and its CHANGELOG.md entry, worked out from
+# the Conventional Commits merged since the version on crates.io. Merging it
+# publishes the crate to crates.io and pushes the tag vX.Y.Z; cargo-dist
+# (dist-workspace.toml, .github/workflows/release.yml) then builds the
+# binaries for that tag and publishes the GitHub release.
+[workspace]
+# The tag cargo-dist's release workflow runs on.
+git_tag_name = "v{{ version }}"
+# cargo-dist creates the GitHub release, with the binaries, the installers and
+# this version's CHANGELOG.md entry as its notes, so release-plz doesn't.
+git_release_enable = false
+# Release only when a release pull request merges, not on every push to main.
+release_always = false
+# cargo-semver-checks against the version on crates.io: a breaking change to
+# the library's API asks for the next breaking version.
+semver_check = true
+pr_name = "chore: release v{{ version }}"
+pr_labels = ["release"]
+
+[changelog]
+# A breaking change is listed whatever its type.
+protect_breaking_commits = true
+# Shown: feat, fix, perf, refactor, docs and revert. Hidden: everything else,
+# chore, ci, test, style and build included (and the release pull request's
+# own chore commit). The <!-- n --> prefixes order the sections and don't render.
+commit_parsers = [
+  { message = "^feat", group = "<!-- 0 -->Features" },
+  { message = "^fix", group = "<!-- 1 -->Bug fixes" },
+  { message = "^perf", group = "<!-- 2 -->Performance" },
+  { message = "^refactor", group = "<!-- 3 -->Refactoring" },
+  { message = "^docs", group = "<!-- 4 -->Documentation" },
+  { message = "^revert", group = "<!-- 5 -->Reverts" },
+  { message = ".*", skip = true },
+]
+# release-plz's default entry, with the order prefixes stripped from the headings.
+body = """
+
+## [{{ version }}]{%- if release_link -%}({{ release_link }}){% endif %} - {{ timestamp | date(format="%Y-%m-%d") }}
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group | striptags | trim | upper_first }}
+
+{% for commit in commits %}
+{%- if commit.scope -%}
+- *({{commit.scope}})* {% if commit.breaking %}[**breaking**] {% endif %}{{ commit.message }}{%- if commit.links %} ({% for link in commit.links %}[{{link.text}}]({{link.href}}) {% endfor -%}){% endif %}
+{% else -%}
+- {% if commit.breaking %}[**breaking**] {% endif %}{{ commit.message }}
+{% endif -%}
+{% endfor -%}
+{% endfor %}"""
