@@ -1,0 +1,33 @@
+---
+import Essay from '../layouts/Essay.astro';
+import { renderEssay } from '../lib/docs';
+import { site } from '../config';
+const page = renderEssay('sponsor');
+// The essay comes first; the ways to support it sit where the Markdown says, after the essay and before the other ways to help.
+const ways = [
+  { name: 'GitHub Sponsors', href: site.sponsor, track: 'sponsor-github', note: 'Once or monthly, from your GitHub account.' },
+  { name: 'Open Collective', href: site.collective, track: 'sponsor-collective', note: 'For an organisation that needs an invoice. Every expense is public.' },
+];
+---
+<Essay page={page}>
+  <section class="prose ways" aria-labelledby="ways-to-support">
+    <h2 id="ways-to-support"><a class="anchor" href="#ways-to-support" aria-hidden="true" tabindex="-1">§</a>Ways to support it</h2>
+    <ul class="ways-list">
+      {ways.map((w) => (
+        <li>
+          <a href={w.href} rel="noopener" data-track={w.track}>{w.name}<span class="arrow" aria-hidden="true">→</span></a>
+          <p>{w.note}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+</Essay>
+<style>
+  .ways-list { list-style: none; padding: 0; border-bottom: var(--hairline) solid var(--rule); }
+  .ways-list li { margin: 0; padding-block: var(--space-s); border-top: var(--hairline) solid var(--rule); display: grid; gap: var(--space-3xs); }
+  .ways-list a { font-family: var(--font-display); font-size: var(--step-2); line-height: var(--lead-head); letter-spacing: var(--track-2); text-decoration: none; justify-self: start; }
+  .ways-list a:hover { text-decoration: underline; text-underline-offset: 0.15em; text-decoration-thickness: var(--hairline); }
+  .ways-list .arrow { display: inline-block; margin-left: 0.3em; transition: transform var(--d-2) var(--ease-out); }
+  .ways-list a:hover .arrow { transform: translateX(0.2em); }
+  .ways-list p { color: var(--fg-2); font-size: var(--step-n1); }
+</style>

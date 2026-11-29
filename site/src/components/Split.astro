@@ -1,0 +1,10 @@
+---
+// A headline, word by word, so each word can rise from behind its own line.
+// Every word is real text in the HTML; motion only reveals it.
+interface Props { text: string; start?: number }
+const { text, start = 0 } = Astro.props;
+const words = text.split(' ');
+---
+{words.map((word, i) => (
+  <><span class="w"><span class="wi" style={`--w:${start + i}`}>{word}</span></span>{i < words.length - 1 && ' '}</>
+))}

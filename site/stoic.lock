@@ -1,0 +1,1357 @@
+{
+  "version": 1,
+  "roots": [
+    "spec"
+  ],
+  "files": [
+    {
+      "path": "spec/site.stoic",
+      "spec": "3177b864f3d8028720f423c2c8ffd9348713dd59761dfeb50c9f47b7f2d4f915",
+      "rest": "29950a961ed6e75930418c5007296006bb220aef452500fd6fa127d90af9a645"
+    }
+  ],
+  "defs": [
+    {
+      "name": "web",
+      "file": "spec/site.stoic",
+      "hash": "8168e5029cd20747390834d7df8bba417b452a836535511b1d15a132e28443db"
+    },
+    {
+      "name": "tokens",
+      "file": "spec/site.stoic",
+      "top": "web",
+      "hash": "7dc42b42cd0af76c42d77026cf025a7943b240e7380574992afa9f660368fb06"
+    },
+    {
+      "name": "type",
+      "file": "spec/site.stoic",
+      "top": "web",
+      "hash": "c019f21e00b6e28a2ee78fcd3d89825109c5d56a4f81618d8c0afc22a3e5544b"
+    },
+    {
+      "name": "rhythm",
+      "file": "spec/site.stoic",
+      "top": "web",
+      "hash": "ea1ffbb407256cc952d20cd0ca5a31e18a9e2a5039d81604bbbda877f21043de"
+    },
+    {
+      "name": "wow",
+      "file": "spec/site.stoic",
+      "top": "web",
+      "hash": "a5e860d22659483d39ae4433c3a0ca3169d85f37461ed0093ab0e75250b93939"
+    },
+    {
+      "name": "steadiness",
+      "file": "spec/site.stoic",
+      "top": "web",
+      "hash": "f8336ddbaa1ec6fec577421a24af6311605c6b29f0e3d952d88810155e4906ae"
+    },
+    {
+      "name": "claims",
+      "file": "spec/site.stoic",
+      "top": "web",
+      "hash": "dd991a483fabeb0eaa3c2655cc31e60fe98b39d292c82278c8d7b60321a1df5e"
+    },
+    {
+      "name": "cost",
+      "file": "spec/site.stoic",
+      "top": "web",
+      "hash": "05ee902d55a02721c539e960edcd49cd7017816ce428223f851510caa2591a88"
+    },
+    {
+      "name": "mark",
+      "file": "spec/site.stoic",
+      "top": "web",
+      "hash": "2aea98a104bb547d0262e841696a9e485801439b4f08ccd703bf4cdd83956676"
+    },
+    {
+      "name": "pages",
+      "file": "spec/site.stoic",
+      "top": "web",
+      "hash": "95c0e94e0cabd927698f8ab1310ba38a807927cf9cd886d4ba35139c7e34792c"
+    },
+    {
+      "name": "start",
+      "file": "spec/site.stoic",
+      "top": "web",
+      "hash": "a656d55ec5902eaadec97698506b855008272e47cc92c888d18ffd27e73b1599"
+    },
+    {
+      "name": "domain",
+      "file": "spec/site.stoic",
+      "top": "web",
+      "hash": "c1fb464bb3e71c8ca2c7b53b6ac2652847782b5d2cfb8aaedb5c86d3e2a4b6ee"
+    },
+    {
+      "name": "weight",
+      "file": "spec/site.stoic",
+      "top": "web",
+      "hash": "f5878554ed68044cac17073a0dcae321aaa090d2bfd0f7d67aa0ead7139b3151"
+    }
+  ],
+  "tests": [
+    {
+      "id": "pages_path_accepts_blank",
+      "file": "spec/site.stoic",
+      "target": "pages",
+      "hash": "c51180876e7088155286e943526c1453953be7a9750dc2cb0d1317e1df62b471",
+      "own": "939e2c5a68499c80bf8685fb05249a75792c0e70851280edbbafa86c10682dd3",
+      "summary": "`pages.path`: given look for the built page at that path; accepts \"/\"; expect exactly \"true\" (reported back and compared)",
+      "checks": [
+        {
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "id": "pages_path_accepts_docs",
+      "file": "spec/site.stoic",
+      "target": "pages",
+      "hash": "8d649303a8e04c808e1673e4e57ea8b195d2324b7d5e748d772b6633a17107a3",
+      "own": "7db00a022f61509caec34d469fbc74003320d5820022b14cefd267083397c047",
+      "summary": "`pages.path`: given look for the built page at that path; accepts \"/docs/\"; expect exactly \"true\" (reported back and compared)",
+      "checks": [
+        {
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "id": "pages_path_accepts_docs_glyphs",
+      "file": "spec/site.stoic",
+      "target": "pages",
+      "hash": "36f5d212363bc9796af3758257d8a83d3d062dbb1f234acbb93520cb8dabe284",
+      "own": "92498e915c8c29639736b1c9c39c479681bb0085e8eaac53662780f5fd477970",
+      "summary": "`pages.path`: given look for the built page at that path; accepts \"/docs/glyphs/\"; expect exactly \"true\" (reported back and compared)",
+      "checks": [
+        {
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "id": "pages_path_accepts_docs_tests",
+      "file": "spec/site.stoic",
+      "target": "pages",
+      "hash": "7dfa6a46088131fffad628b9bbe76ea4ca9f61a4de63a5843dbf0ed050b232a8",
+      "own": "9bd5641763f0153d0121d4b249fa21941206e44c0b98f3b84e8593a2a235e9f0",
+      "summary": "`pages.path`: given look for the built page at that path; accepts \"/docs/tests/\"; expect exactly \"true\" (reported back and compared)",
+      "checks": [
+        {
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "id": "pages_path_accepts_docs_lock_and_verify",
+      "file": "spec/site.stoic",
+      "target": "pages",
+      "hash": "37b9c1dd8845cc8c7d83896536870d967d72e89ec4ac1a8f877dee15fdb2d385",
+      "own": "1557eb8456a63b1cb087775c86cc9640b7193c84ec8f5935a5a39ecc5bd7d179",
+      "summary": "`pages.path`: given look for the built page at that path; accepts \"/docs/lock-and-verify/\"; expect exactly \"true\" (reported back and compared)",
+      "checks": [
+        {
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "id": "pages_path_accepts_docs_agents",
+      "file": "spec/site.stoic",
+      "target": "pages",
+      "hash": "5c1e3fec4fcfd57115329345492d99e39430236f0ca2c120c660c7b2d78ac043",
+      "own": "d3dece73d098ca930a1bbc3d38cadb89bcf528c3321cff60d1a7dbdeab4ed70f",
+      "summary": "`pages.path`: given look for the built page at that path; accepts \"/docs/agents/\"; expect exactly \"true\" (reported back and compared)",
+      "checks": [
+        {
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "id": "pages_path_accepts_docs_everywhere",
+      "file": "spec/site.stoic",
+      "target": "pages",
+      "hash": "484eea83d83407039bc62d68b201c664b03b0c96e1e644c51918471078b2c460",
+      "own": "9d5c1d75b67424c67a6fdfa2d4017f859a4cd8b3482bf72c02f9338dce4ad411",
+      "summary": "`pages.path`: given look for the built page at that path; accepts \"/docs/everywhere/\"; expect exactly \"true\" (reported back and compared)",
+      "checks": [
+        {
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "id": "pages_path_accepts_docs_writing",
+      "file": "spec/site.stoic",
+      "target": "pages",
+      "hash": "ffafa68ee5c4b66296b04c53eddbc79af2ebfcecc73abc3bc057e091971cda50",
+      "own": "e1e84050fe1e8ce00c25e38480d997fcc176b8303f1647c9a056d984060aff49",
+      "summary": "`pages.path`: given look for the built page at that path; accepts \"/docs/writing/\"; expect exactly \"true\" (reported back and compared)",
+      "checks": [
+        {
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "id": "pages_path_accepts_docs_reference",
+      "file": "spec/site.stoic",
+      "target": "pages",
+      "hash": "f688ea2a6e9e441fd1d958d938a66c3ea10a8fda7748e2fe30731f9cca939cf8",
+      "own": "a86a80cd202b7511bc7e1d7bfd69ce7ffcb4ebc1207a3413a3f04bad0a269be2",
+      "summary": "`pages.path`: given look for the built page at that path; accepts \"/docs/reference/\"; expect exactly \"true\" (reported back and compared)",
+      "checks": [
+        {
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "id": "pages_path_accepts_docs_start_with_an_agent",
+      "file": "spec/site.stoic",
+      "target": "pages",
+      "hash": "d473749ca37c09202899375bf52ec905b62210d7bab7e3e32b37af3798b5e113",
+      "own": "85e4faacd273d9ef1950daa8d8a310b2834fe91363f9a91526d215ccad098d5d",
+      "summary": "`pages.path`: given look for the built page at that path; accepts \"/docs/start-with-an-agent/\"; expect exactly \"true\" (reported back and compared)",
+      "checks": [
+        {
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "id": "pages_path_accepts_why",
+      "file": "spec/site.stoic",
+      "target": "pages",
+      "hash": "9cc416be2cc1441f7f4555ef3ec7eba744e33cd249cba3ac92212cdd1dab9aa3",
+      "own": "48c904bab4f3c4036c36356fcf310e3b34daec2b025cfbb71ec974ca8be2f3dd",
+      "summary": "`pages.path`: given look for the built page at that path; accepts \"/why/\"; expect exactly \"true\" (reported back and compared)",
+      "checks": [
+        {
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "id": "pages_path_accepts_sponsor",
+      "file": "spec/site.stoic",
+      "target": "pages",
+      "hash": "6a132e6a797c0f82c3083d3e502a7289da6661ffb7335e8861e40390ad225ab6",
+      "own": "16b5fe3a23f65b243b0a196a946e78138665b4383d0be91f1dc94e9cdc0e8b77",
+      "summary": "`pages.path`: given look for the built page at that path; accepts \"/sponsor/\"; expect exactly \"true\" (reported back and compared)",
+      "checks": [
+        {
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "id": "pages_path_rejects_docs_syntax",
+      "file": "spec/site.stoic",
+      "target": "pages",
+      "hash": "5e84e225c42fb6cd2d85e76be15cd9fed392e5b2b5abea2a4358f2165fb7f912",
+      "own": "5dfb93a787b63f534cc728d1e17d2086e7ea5d1d47853c407767550c8fd96c2f",
+      "summary": "`pages.path`: given look for the built page at that path; rejects \"/docs/syntax/\"; expect exactly \"false\" (reported back and compared)",
+      "checks": [
+        {
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "id": "pages_path_rejects_evidence",
+      "file": "spec/site.stoic",
+      "target": "pages",
+      "hash": "00382f1c18753b0d79f1e644b95f04a2f9e8d312282c91a4f47e1a060e62bd97",
+      "own": "22420efa205f6b289a75a4214649d36c5e9ec237a8be6f6bd7a1bcaabeba8362",
+      "summary": "`pages.path`: given look for the built page at that path; rejects \"/evidence/\"; expect exactly \"false\" (reported back and compared)",
+      "checks": [
+        {
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "id": "pages_path_rejects_blog",
+      "file": "spec/site.stoic",
+      "target": "pages",
+      "hash": "e18f8b5f09f9943e68ec3690392ad08eedba0a1359420b20a93e3bbe53f04f7f",
+      "own": "69f272d483c246ef5a312fc36107e348c5787022a1ef505e03827bdd291064d0",
+      "summary": "`pages.path`: given look for the built page at that path; rejects \"/blog/\"; expect exactly \"false\" (reported back and compared)",
+      "checks": [
+        {
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "id": "palette_locked",
+      "file": "spec/site.stoic",
+      "target": "tokens",
+      "hash": "44f192a0e9252ccfe6f8a88d514c1e74a1a0f21385cbb522bda414c8871f205f",
+      "own": "15b374e3e27402eca69643e9a21595f9e94584eb7cf8360a135cdbeb349840ce",
+      "skeleton": "38c360344d6616b0dec704fcbacf494ec70cfdec91fd31ca23d13d8d088f2fc0",
+      "summary": "test of `tokens`: given nothing; on measure; expect `marble` exactly \"'#F3F0E8'\" (reported back and compared); expect `ink` exactly \"'#17160F'\" (reported back and compared); expect `muted` exactly \"'#575347'\" (reported back and compared); expect `basalt` exactly \"'#11110E'\" (reported back and compared); expect `chalk` exactly \"'#ECE8DD'\" (reported back and compared); expect `verdigris` exactly \"'#2D6A58'\" (reported back and compared); expect `cinnabar` exactly \"'#B0341D'\" (reported back and compared); expect `ochre` exactly \"'#875810'\" (reported back and compared)",
+      "checks": [
+        {
+          "label": "marble",
+          "value": "'#F3F0E8'"
+        },
+        {
+          "label": "ink",
+          "value": "'#17160F'"
+        },
+        {
+          "label": "muted",
+          "value": "'#575347'"
+        },
+        {
+          "label": "basalt",
+          "value": "'#11110E'"
+        },
+        {
+          "label": "chalk",
+          "value": "'#ECE8DD'"
+        },
+        {
+          "label": "verdigris",
+          "value": "'#2D6A58'"
+        },
+        {
+          "label": "cinnabar",
+          "value": "'#B0341D'"
+        },
+        {
+          "label": "ochre",
+          "value": "'#875810'"
+        }
+      ]
+    },
+    {
+      "id": "faces_locked",
+      "file": "spec/site.stoic",
+      "target": "type",
+      "hash": "f9392d723772bacff1665a37b689e42d816aa1bd8b1b88bd6fcfb397f9634985",
+      "own": "e9141479e030de6991a1e65432e2ff65473cc805a4ca5b1af618ebaaad71e1af",
+      "skeleton": "7d85b433ded144719471dcbdfe621a53cc842dd7a0651d444e4bd5301f077839",
+      "summary": "test of `type`: given nothing; on measure; expect `display` exactly \"'Newsreader'\" (reported back and compared); expect `text` exactly \"'Schibsted Grotesk'\" (reported back and compared); expect `mono` exactly \"'Atkinson Hyperlegible Mono'\" (reported back and compared); expect `font_hosts` exactly \"[]\" (reported back and compared); expect \"every @font-face src is a local /_astro/ file\" (not checked)",
+      "checks": [
+        {
+          "label": "display",
+          "value": "'Newsreader'"
+        },
+        {
+          "label": "text",
+          "value": "'Schibsted Grotesk'"
+        },
+        {
+          "label": "mono",
+          "value": "'Atkinson Hyperlegible Mono'"
+        },
+        {
+          "label": "font_hosts",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "rhythm_locked",
+      "file": "spec/site.stoic",
+      "target": "rhythm",
+      "hash": "f3c602bc360727634f367f27be8131e35f0f3a74c986a78d3973534eb999ab49",
+      "own": "451ebe19d5f2ebe954c8c8c675006bb71b3faaf84ece318e83f031f3f6c70ffc",
+      "skeleton": "e63c6b1d6669553aff9c8581806d4cfd31d8acf961e79ec932715a7577132fab",
+      "summary": "test of `rhythm`: given nothing; on measure; expect `space` exactly \"[0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8]\" (reported back and compared); expect `radius` exactly \"[0, 3, 6, 10]\" (reported back and compared); expect `duration` exactly \"[120, 240, 480, 960]\" (reported back and compared)",
+      "checks": [
+        {
+          "label": "space",
+          "value": "[0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8]"
+        },
+        {
+          "label": "radius",
+          "value": "[0, 3, 6, 10]"
+        },
+        {
+          "label": "duration",
+          "value": "[120, 240, 480, 960]"
+        }
+      ]
+    },
+    {
+      "id": "mark_aligned",
+      "file": "spec/site.stoic",
+      "target": "mark",
+      "hash": "e131370c286e1d189a255c359aa0243b18317bfda6744da6e449f53b863bea30",
+      "own": "932723bca6a7c8ac05e294fc7948c9a832b4f8d06c6b879f7546d6d126102766",
+      "skeleton": "5b035af024776794072d85c4d9fce403d4c3a7be9130042600de886a830747b7",
+      "summary": "test of `mark`: given nothing; on measure with \"at 1440px and at 390px wide\"; expect `desktop` exactly \"{ top: 0, bottom: 0 }\" (reported back and compared); expect `phone` exactly \"{ top: 0, bottom: 0 }\" (reported back and compared); expect \"each is how far the mark's edge is from the cap height and the baseline, in pixels\" (not checked)",
+      "checks": [
+        {
+          "label": "desktop",
+          "value": "{ top: 0, bottom: 0 }"
+        },
+        {
+          "label": "phone",
+          "value": "{ top: 0, bottom: 0 }"
+        }
+      ]
+    },
+    {
+      "id": "field_alive",
+      "file": "spec/site.stoic",
+      "target": "wow",
+      "hash": "fd994826106923ae082f546dd8ee2cf7b3ea6bbac2bb36558186f045d5f9eb3a",
+      "own": "747e6cc7167d7aa1b34bed3672c29ab720add487f5f6dc1e4bbcdde3d15502e7",
+      "skeleton": "76b482ce61254bf6f38a70a32112aef8abe7e634b5630f64efe28e67b6f9e457",
+      "summary": "test of `wow`: given nothing; on measure with \"count the field's frames for one second on screen, then one second scrolled away\"; expect `on_screen` exactly \"true\" (reported back and compared); expect `off_screen` exactly \"0\" (reported back and compared); expect \"on_screen: it drew more than 20 frames in that second (it is capped at 30); off_screen: frames drawn while away\" (not checked)",
+      "checks": [
+        {
+          "label": "on_screen",
+          "value": "true"
+        },
+        {
+          "label": "off_screen",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "id": "still_when_reduced",
+      "file": "spec/site.stoic",
+      "target": "wow",
+      "hash": "dfd46ce549c2c2ea98e6e5b5763fe70e3f2187f02738d100a9c860a5854261ab",
+      "own": "c5f5aae5bd7a2685014f415b18dc049a0d7cec20e5d00f63b4c7fc56737a1ba9",
+      "skeleton": "3034de77fb014f7f687b01d2d07bcca397873cf7c05a326d9eb4ba2f3cb75749",
+      "summary": "test of `wow`: given nothing; on measure with \"load the landing page with prefers-reduced-motion: reduce\"; expect `looping` exactly \"0\" (reported back and compared); expect `field_frames` exactly \"1\" (reported back and compared); expect \"looping: infinite animations running anywhere on the page\" (not checked)",
+      "checks": [
+        {
+          "label": "looping",
+          "value": "0"
+        },
+        {
+          "label": "field_frames",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "id": "headlines_whole",
+      "file": "spec/site.stoic",
+      "target": "wow",
+      "hash": "854f744c049a88c0e5dba953fad64edc23a0671bd2f1fedecdcf27b840c44336",
+      "own": "15eb42c1c4e1a172b05d7350ddc060fbec1564e1b50f15933be0605c41f2580b",
+      "skeleton": "1a69eae2acb0bbb807a17a5f6a0bfac28c33abed3064a7c8c1e393d5739e13f1",
+      "summary": "test of `wow`: given nothing; on measure with \"with motion reduced, read every split headline\"; expect `hidden_words` exactly \"0\" (reported back and compared)",
+      "checks": [
+        {
+          "label": "hidden_words",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "id": "no_layout_shift",
+      "file": "spec/site.stoic",
+      "target": "steadiness",
+      "hash": "e689db52c0a70c239bc32fb6c48c24b7928dcd69aa51263402918a45df1d1e0e",
+      "own": "4c3f81444046bb04c2f155677ea706e26ab8cb783aa7f2dc3e348a33ab1c31f8",
+      "skeleton": "d16d446817a0d5a297f4bc88fd3c69c714f1822053e1a3fd5c2d96ee8356720c",
+      "summary": "test of `steadiness`: given nothing; on measure with \"hover, click, copy, switch tabs and themes on the landing page\"; expect `shift` exactly \"0\" (reported back and compared); expect \"the summed layout-shift score, times 1000, rounded\" (not checked)",
+      "checks": [
+        {
+          "label": "shift",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "id": "labels_keep_width",
+      "file": "spec/site.stoic",
+      "target": "steadiness",
+      "hash": "b7b1b1b339c4c12c5e54b58d855fbeb97fcd9e32ab3f7e8e17ca6b4d0e7826da",
+      "own": "0072bfa77a873e103b80552c19dcd297d3e847e25e477447f12a4e13e6a4790f",
+      "skeleton": "152a07438153b63e1e4643c533dd971f94e2923f42c92ad6920db2b734161dbd",
+      "summary": "test of `steadiness`: given nothing; on measure with \"click each control whose label changes\"; expect `resized` exactly \"[]\" (reported back and compared)",
+      "checks": [
+        {
+          "label": "resized",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "tabs_keep_height",
+      "file": "spec/site.stoic",
+      "target": "steadiness",
+      "hash": "0e2367ac82d97220ee0a1f747334b5bee4bcfe35dd3131ff19d9e699e708045a",
+      "own": "33ac567dabc84ee97999db3814d56205d9cf6b86ce85041a5206c2eccb780623",
+      "skeleton": "ae46d9054acba4e1c19e4db197be185cbd87ab6dbc784fe32e16b58e5d82eef2",
+      "summary": "test of `steadiness`: given nothing; on measure with \"select each domain tab in turn\"; expect `jump` exactly \"0\" (reported back and compared); expect \"the largest change in the tab box's height, in pixels\" (not checked)",
+      "checks": [
+        {
+          "label": "jump",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "id": "hover_steady",
+      "file": "spec/site.stoic",
+      "target": "steadiness",
+      "hash": "4fc3de5515dd09f2fbcf61d9659d6047878c75c914a7059316cc86396db6165b",
+      "own": "849bf5255eb4257791a22158e197b2a6da217846fc84a44e9167f929a302ad62",
+      "skeleton": "ae935f0fe6119cdf0963ed7ecb80b5417f7d8aaf407f1a1dfe3ca32595317b1f",
+      "summary": "test of `steadiness`: given nothing; on measure with \"sweep the pointer across five tokens of an example\"; expect `flips` exactly \"1\" (reported back and compared); expect \"how often the example's highlight turned on or off during the sweep\" (not checked)",
+      "checks": [
+        {
+          "label": "flips",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "id": "theme_switch_whole",
+      "file": "spec/site.stoic",
+      "target": "steadiness",
+      "hash": "d22c7397c09168c30574d9c69603f655f6c24a681338e052d18a0005f976b08d",
+      "own": "64384267088bdf25307cae3f1f6a53d9ea5b931e1907e76cc23aa8f66140a9a9",
+      "skeleton": "d9c38510ff97eeb6ed58cb6eafd1b916a417b3d41fe4e8a94f7073e31590a6ca",
+      "summary": "test of `steadiness`: given nothing; on measure with \"switch the theme, then count the colour transitions still running\"; expect `running` exactly \"0\" (reported back and compared)",
+      "checks": [
+        {
+          "label": "running",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "id": "glyph_hover_still",
+      "file": "spec/site.stoic",
+      "target": "steadiness",
+      "hash": "05122934389700adca4251a6c74011694820c315de0748a1e1d0221b403ed4a6",
+      "own": "db5d37661963363237c34a4758cdd17f7ef4777f2e33c00006819e78a028dd80",
+      "skeleton": "6f8e24b5d749aaaddcffdaf327a70b0e924f4682ce7a7920556acb4adde38e7f",
+      "summary": "test of `steadiness`: given nothing; on measure with \"hover every glyph tile and let its animation run\"; expect `resize` exactly \"0\" (reported back and compared); expect \"the largest change in a glyph's layout box (offsetWidth, offsetHeight) during its hover, in pixels\" (not checked)",
+      "checks": [
+        {
+          "label": "resize",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "id": "focus_keeps_shape",
+      "file": "spec/site.stoic",
+      "target": "steadiness",
+      "hash": "e37cb836ce13e1ba38d12619b1291324bf2f0cda401685fe4cda19774e2e68f1",
+      "own": "26575e9c903a26a8ce76c90e0209e0697c34b1edd7a1dde0ac584dac6ceb04f6",
+      "skeleton": "ebf70b978a8fb8a656cfb969b9bde677102719ce2e41c11c88bd654ce5d73638",
+      "summary": "test of `steadiness`: given nothing; on measure with \"read every :focus and :focus-visible rule in the built CSS\"; expect `reshaping` exactly \"[]\" (reported back and compared); expect \"rules that change border-radius, padding, margin, width, height or border-width on focus\" (not checked)",
+      "checks": [
+        {
+          "label": "reshaping",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "header_persists",
+      "file": "spec/site.stoic",
+      "target": "steadiness",
+      "hash": "fc885167183c72f0cd7f19b1c3e5dfcd067083d95dba9767d9b39232815e920a",
+      "own": "f14057828554dd059e8bc827851391fb3b05194b1add9d04586937e5ffefe8c1",
+      "skeleton": "9db13ef8cf4269a09d0f454a235ad5cb96f5a09525d8a05f0f402d3a6d567acb",
+      "summary": "test of `steadiness`: given nothing; on measure with \"read the header's view-transition name\"; expect `name` exactly \"'site-header'\" (reported back and compared)",
+      "checks": [
+        {
+          "label": "name",
+          "value": "'site-header'"
+        }
+      ]
+    },
+    {
+      "id": "no_metrics",
+      "file": "spec/site.stoic",
+      "target": "claims",
+      "hash": "aa614fbfcc9f046734103a54044920d423803563131c868504d1bff5aa7b4114",
+      "own": "1f4d3f5e587743d0b43f5966f2049b2e68f779deda99dad093276f960e423943",
+      "skeleton": "ea240de44c8b7b4f0f62d4f4e748ad8743100f603b3d78e357df48ac1777f30a",
+      "summary": "test of `claims`: given nothing; on audit with \"the visible prose of /, /why/, /sponsor/ and every /docs/ page, the reference and the writing guide rendered from the repository included\"; expect `found` exactly \"[]\" (reported back and compared); expect \"each is the page and what was found: a percentage, a benchmark or study, or a comparison\" (not checked)",
+      "checks": [
+        {
+          "label": "found",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "loop_node_whole",
+      "file": "spec/site.stoic",
+      "target": "steadiness",
+      "hash": "1e63b5e27c1601ae1755048fdf473a2a7567a5d603e5309be24f4ab920e09d34",
+      "own": "348d5abe15bd39660f4ef457f6f46cab7a6767e1fca8d83d02a3d5faed8839b4",
+      "skeleton": "90b488be91ad8d2a507cf8f951a9658e19821bf27f059b7b2382bbb35f782a40",
+      "summary": "test of `steadiness`: given nothing; on measure with \"on a docs page, compare the lit node's halo with the nav's visible box\"; expect `clipped` exactly \"0\" (reported back and compared); expect \"how many pixels of the halo fall outside the nav, on any side\" (not checked)",
+      "checks": [
+        {
+          "label": "clipped",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "id": "glyph_techniques",
+      "file": "spec/site.stoic",
+      "target": "steadiness",
+      "hash": "5bd68edceb5a73cc3c7b9081a2c36bac6384b05734a3b851278c27ec994d7781",
+      "own": "5a72dab0364b875eafb7b797fe81ecf7b744771fffcab552351e7fee1fd6c109",
+      "skeleton": "1dfbb62d9c1b7f264e147a666a9d402b90ad7a9b7a996aa81cecce1f3ec33d54",
+      "summary": "test of `steadiness`: given nothing; on measure with \"hover every glyph tile and name the techniques its act runs\"; expect `used` exactly \"['draw', 'elastic', 'glitch', 'mask', 'viscous']\" (reported back and compared); expect \"draw: an animated stroke-dashoffset; mask: an animated clip-path; elastic: a spring easing that overshoots; viscous: a part moving under the goo filter; glitch: a torn colour copy moving\" (not checked)",
+      "checks": [
+        {
+          "label": "used",
+          "value": "['draw', 'elastic', 'glitch', 'mask', 'viscous']"
+        }
+      ]
+    },
+    {
+      "id": "glyphs_in_card",
+      "file": "spec/site.stoic",
+      "target": "steadiness",
+      "hash": "6fa59d69d85b6b4dfd43ebf5d6d2c33236a87fccd6ad8ed7ec013ba4c3bf873c",
+      "own": "0e6987667b64d5e179749b596428fac81dcdcae56ce97fb303b4698a3a241d56",
+      "skeleton": "d04126ae70e6cc4558667cebcfa956085f0ec442151f2a7659ed942e2d17c8a5",
+      "summary": "test of `steadiness`: given nothing; on measure with \"hover every glyph tile and follow everything its act draws, frame by frame\"; expect `escaped` exactly \"[]\" (reported back and compared); expect \"tiles where any part of the act left the card\" (not checked)",
+      "checks": [
+        {
+          "label": "escaped",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "glyphs_act",
+      "file": "spec/site.stoic",
+      "target": "steadiness",
+      "hash": "6d1822d1d57329f49cb3e149c06ec98c4e54315137b24fb1dc372820c591fde0",
+      "own": "680b7bcba42efa64c3d96b88b04bbc6c26afc72a9441e1131a7c3d930e1aaa94",
+      "skeleton": "14d0ea51bf842854e3630ae48d360cd527b251badb5f486b29f36550cc14d9df",
+      "summary": "test of `steadiness`: given nothing; on measure with \"hover every glyph tile and count the ones whose characters animate\"; expect `animated` exactly \"18\" (reported back and compared); expect `distinct` exactly \"18\" (reported back and compared); expect \"distinct: how many different animations they run, so no two glyphs move alike\" (not checked)",
+      "checks": [
+        {
+          "label": "animated",
+          "value": "18"
+        },
+        {
+          "label": "distinct",
+          "value": "18"
+        }
+      ]
+    },
+    {
+      "id": "guarantees_shown",
+      "file": "spec/site.stoic",
+      "target": "claims",
+      "hash": "7dae09efc0f41b3a8e273a76e2636bf01af1cb07e5b0ca9868e4d942c7fc1551",
+      "own": "8c2bbbd1ae52fe9da1efe560f668e0f1b681572f8a48cb2f67225d4d0fe7de1e",
+      "skeleton": "8af1f1ec57bb27faea360d7871838a60c89bc4f8573bed38d22b8fba79fbbf1f",
+      "summary": "test of `claims`: given nothing; on audit with \"the landing page's guarantees\"; expect `count` exactly \"3\" (reported back and compared); expect \"each guarantee is something Stoic does by construction, shown with the glyph or command that does it\" (not checked)",
+      "checks": [
+        {
+          "label": "count",
+          "value": "3"
+        }
+      ]
+    },
+    {
+      "id": "cheap_to_draw",
+      "file": "spec/site.stoic",
+      "target": "cost",
+      "hash": "ca3a78b3789bf95a98a3483481f7791c42c5c2a443b5bca5af9530a65d338cef",
+      "own": "391cf3bc9b163d501b8674d4ff33251c393edacf29ce403aa74fc937b850f190",
+      "skeleton": "0c3661397ac66281e01847054b258388ef68216b0832f3c968732afe010f671f",
+      "summary": "test of `cost`: given nothing; on audit; expect `expensive` exactly \"[]\" (reported back and compared); expect \"each is a pattern found in the build that makes the browser redo the whole screen every frame\" (not checked)",
+      "checks": [
+        {
+          "label": "expensive",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "glyphs_return",
+      "file": "spec/site.stoic",
+      "target": "steadiness",
+      "hash": "5ff40a893ca98f56a2e2c9d945e7a5a329007b381e62fbe4ab9e3a81e21cf044",
+      "own": "3960d238247c228a9493e3dc3704172659f5953cdfad8af8e9c5ae8334a772ba",
+      "skeleton": "d50424600bddfbfffec08a01d97f61cc54f7317a7e2fe20ee655c1af40cfdd41",
+      "summary": "test of `steadiness`: given nothing; on measure with \"hover every glyph tile, then read each character's transform once its act is over\"; expect `unsettled` exactly \"[]\" (reported back and compared); expect \"glyphs whose characters don't come back exactly to rest\" (not checked)",
+      "checks": [
+        {
+          "label": "unsettled",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "anatomy_exact",
+      "file": "spec/site.stoic",
+      "target": "steadiness",
+      "hash": "f6a57d976603dad8919afd31feb9a595606d6518ae7e408d2a12218100b824a9",
+      "own": "752fef50f619fb68b215b7ab3438c7de2658f8fbd9cb97c5ceed009dea587b5f",
+      "skeleton": "55c47f8f86eedd63d36e71ccb13b5607dbfedb20615ec0bbf9cb593fbc4712e1",
+      "summary": "test of `steadiness`: given nothing; on measure with \"at 1440px and 390px wide, compare each part's mark with its characters in the line, and every label with every other label, line and the figure\"; expect `layout` exactly \"{ misaligned: [], overlaps: [], crossed: [], outside: [], miscoloured: [], unmet: [] }\" (reported back and compared); expect \"misaligned: marks more than 1px off their characters; miscoloured: marks not in their characters' colour; unmet: stems more than 1px from their label's left edge; overlaps: labels touching labels; crossed: stems drawn over another part's label; outside: anything past the figure's edges\" (not checked)",
+      "checks": [
+        {
+          "label": "layout",
+          "value": "{ misaligned: [], overlaps: [], crossed: [], outside: [], miscoloured: [], unmet: [] }"
+        }
+      ]
+    },
+    {
+      "id": "no_false_controls",
+      "file": "spec/site.stoic",
+      "target": "steadiness",
+      "hash": "667120392a7fea66974e16005068784d4116d7392d8337cfda93f8479e1da699",
+      "own": "c76dd2a7dd04dc3a180a846659deaa8687d008edba8de05dc29d39b249b0719e",
+      "skeleton": "569eec3e836065b53f33bf6231141e3ba9122a95459c7a116af26b3c068d5619",
+      "summary": "test of `steadiness`: given nothing; on measure with \"every element in the hero console shaped like a tab or button\"; expect `fake` exactly \"[]\" (reported back and compared); expect \"something shaped like a control that isn't one: a status must not look clickable\" (not checked)",
+      "checks": [
+        {
+          "label": "fake",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "scrollbars_ours",
+      "file": "spec/site.stoic",
+      "target": "steadiness",
+      "hash": "f41cfc751897a92e1344db9df537b1757eabb39e079724539fa608d8c6a1dd92",
+      "own": "21a24aabce1e3e83f5d836e3f69ebed11b7f6d56fdf356eacd225abe21c6f357",
+      "skeleton": "0e30018d87ead9724d377a84a3a8af9ea5aaf4561d3df1d3cc4540f48cf04e74",
+      "summary": "test of `steadiness`: given nothing; on measure with \"every element that scrolls sideways on the landing page and the docs\"; expect `foreign` exactly \"[]\" (reported back and compared); expect \"scrollers whose scrollbar isn't thin or isn't coloured by the site\" (not checked)",
+      "checks": [
+        {
+          "label": "foreign",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "all_revealed",
+      "file": "spec/site.stoic",
+      "target": "steadiness",
+      "hash": "bae7b6aadeef5e5da5916d8be42dc4fc20b7e77faecf7a411adbdca10267ea6b",
+      "own": "eccd0fb2af603a939f4886a9d64949caaf4c4a2b0f773c49bdcb0fd5f8feb117",
+      "skeleton": "125aaa27c8ebeada09fae8ec37602ff0608380b2d5eae5187a133e7b73a87069",
+      "summary": "test of `steadiness`: given nothing; on measure with \"scroll each page to its very end, slowly, then look for anything still waiting to be revealed\"; expect `hidden` exactly \"[]\" (reported back and compared)",
+      "checks": [
+        {
+          "label": "hidden",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "opens_whole",
+      "file": "spec/site.stoic",
+      "target": "steadiness",
+      "hash": "9720b07adefb545773f90aef6b8e998ece9d1d41cbce83c29600e58ebc599183",
+      "own": "a22559b5f2d94c08aa5e14954dd626ede1c65f0415492853e60fef7e69a35d0d",
+      "skeleton": "055c05e25c8fc4a51d50980dadd1d11bcdf40694611c2f448a84d7a5b562bcba",
+      "summary": "test of `steadiness`: given nothing; on measure with \"open each page and watch its first screen for two and a half seconds\"; expect `shift` exactly \"0\" (reported back and compared); expect `fading` exactly \"[]\" (reported back and compared); expect \"shift: the layout-shift score while opening, times 1000; fading: things on the first screen still fading in after the first paint\" (not checked)",
+      "checks": [
+        {
+          "label": "shift",
+          "value": "0"
+        },
+        {
+          "label": "fading",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "no_outlined_text",
+      "file": "spec/site.stoic",
+      "target": "steadiness",
+      "hash": "03d9fee5ac612675295c0914839fec875fe31968be9262000c74adb7cb5e58cc",
+      "own": "52c3318bfa60a53db34d07e64306640aec2a0f7d995451b9c9f1f649c1390518",
+      "skeleton": "b54bed10213dc33e19adf5d62113cc8f05edf5a81fa005bb50852845ceabf269",
+      "summary": "test of `steadiness`: given nothing; on measure with \"read the built CSS\"; expect `stroked` exactly \"[]\" (reported back and compared)",
+      "checks": [
+        {
+          "label": "stroked",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "impeccable_clean",
+      "file": "spec/site.stoic",
+      "target": "steadiness",
+      "hash": "7edc84bf504fa659586933a1d7152c18d1a8e0e2bbdba6e53df562c4df1bc700",
+      "own": "d1010464ab0a4bd1446bde33f731c41c9365b4c620da0989d16b09f56bc8dab3",
+      "skeleton": "a9485110065a1a2df1ee906dc7de6e189b8224002b5d7800cf496280c4aa49b7",
+      "summary": "test of `steadiness`: given nothing; on measure with \"run Impeccable over /, /docs/, /docs/glyphs/ and /why/, served from dist\"; expect `findings` exactly \"[]\" (reported back and compared); expect \"each is the page and the anti-pattern, after the accepted ones\" (not checked)",
+      "checks": [
+        {
+          "label": "findings",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "glyphs_visibly_act",
+      "file": "spec/site.stoic",
+      "target": "steadiness",
+      "hash": "ed4c19f47c544cfe63dcf27dde0277d0a61fdc3ef76ec769c7b3f4e826b9828a",
+      "own": "d81dec58c486583de1780a07edff34f152600d4ab17b078d6f1d816ec8baadae",
+      "skeleton": "a57b400cd94476e3ad02e142e549fc30d9c397ce82fe9c8b53e5c4846879aa0d",
+      "summary": "test of `steadiness`: given nothing; on measure with \"hover each glyph tile and photograph its glyph at rest and through its act\"; expect `unseen` exactly \"[]\" (reported back and compared); expect \"tiles whose act runs but never changes a pixel: a copy drawn under its own ink\" (not checked)",
+      "checks": [
+        {
+          "label": "unseen",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "glyph_acts_smooth",
+      "file": "spec/site.stoic",
+      "target": "steadiness",
+      "hash": "e2b4c7c58a4ed9297c92d4bd603127b671528b5792fc613ca343d048d28fd728",
+      "own": "74cb74190143f72c5a024d0fe3f5f147ae289414a66067816797174e5cc4c31d",
+      "skeleton": "5b96eb8ee25fd43e1c7d4c9b652fd72cf8ac1ce1f5a5dd0d70097dbcc5f38d79",
+      "summary": "test of `steadiness`: given nothing; on measure with \"hover every glyph tile and follow each character's ink centre, frame by frame, through its act and its end\"; expect `jumps` exactly \"[]\" (reported back and compared); expect \"glyphs whose ink moves more than a seventh of an em between two frames: a jump, not motion\" (not checked)",
+      "checks": [
+        {
+          "label": "jumps",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "glyphs_stay_visible",
+      "file": "spec/site.stoic",
+      "target": "steadiness",
+      "hash": "7b775bbdcb254244b629921e4e3b7d2ebdadd5f261fe2cc108e7660b159dbca8",
+      "own": "5338e3bab5eb5c64806f9f0eb0e0297335db59fbaf5d97537c98c88fbb920f47",
+      "skeleton": "ad06369816df839c781cc4992f262f3a5dd1a0aa43ec92f36ea869dc4d06d859",
+      "summary": "test of `steadiness`: given nothing; on measure with \"sample every glyph tile's characters through its act\"; expect `vanished` exactly \"[]\" (reported back and compared); expect \"glyphs whose characters fall below a fifth of their opacity at any moment\" (not checked)",
+      "checks": [
+        {
+          "label": "vanished",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "hero_title_on_cue",
+      "file": "spec/site.stoic",
+      "target": "wow",
+      "hash": "13e0ddd74b80cd6d679935224d41b8f98b2bc3111aa6b57005313aa12b237240",
+      "own": "2bfb47e52a0ed80742c17d4f1ce90ef7d7cbab23def05f4993eb00452da16807",
+      "skeleton": "18405111f6cf1e20d4fd539a4411a1f63b1e3ee92bf0cb0004b3cfdd600c75d5",
+      "summary": "test of `wow`: given nothing; on measure with \"when the headline starts, and where each letter snaps against where the verify line is\"; expect `fonts_ready` exactly \"true\" (reported back and compared); expect `in_step` exactly \"true\" (reported back and compared); expect \"in_step: the line crosses the words' own width, and every letter snaps within 2% of the line reaching its centre\" (not checked)",
+      "checks": [
+        {
+          "label": "fonts_ready",
+          "value": "true"
+        },
+        {
+          "label": "in_step",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "id": "hero_words_clear",
+      "file": "spec/site.stoic",
+      "target": "wow",
+      "hash": "3943d377714ef3cf8193678dd8bed4b16c5d5b5f7e26fc09239079b35f1b80d3",
+      "own": "de59cac49d96cce9a587793a4bd150278ef9331c1e13d7882766d95a247321be",
+      "skeleton": "4e03179f1c07d6d4508780018ae61d2c3a5ed39a9af918a2d33ddf1166d04646",
+      "summary": "test of `wow`: given nothing; on measure with \"the field's pixels under the headline, the lede and the buttons\"; expect `under_words` exactly \"0\" (reported back and compared); expect \"the most opaque field pixel inside those boxes, out of 255\" (not checked)",
+      "checks": [
+        {
+          "label": "under_words",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "id": "hero_title_lands",
+      "file": "spec/site.stoic",
+      "target": "wow",
+      "hash": "a7099c1f5fb769ec86a13298dde2572d9c11dec6a8d79f0ff6abd357c3c3326e",
+      "own": "5d2a4f267778c08c996c9ffa4e337ca28ddb44c08d7d07d0b8ecdf48d87537e6",
+      "skeleton": "ddac7060088f3d723ba96b6272f029da4785ad68343439a810f4e1f4bc04f221",
+      "summary": "test of `wow`: given nothing; on measure with \"read every letter of the hero headline once its animation is over, and with motion reduced\"; expect `settled` exactly \"{ motion: true, reduced: true }\" (reported back and compared); expect `green` exactly \"'enforced.'\" (reported back and compared); expect \"settled: every letter on its baseline, upright and opaque; green: the word the verify line turns green\" (not checked)",
+      "checks": [
+        {
+          "label": "settled",
+          "value": "{ motion: true, reduced: true }"
+        },
+        {
+          "label": "green",
+          "value": "'enforced.'"
+        }
+      ]
+    },
+    {
+      "id": "fonts_budget",
+      "file": "spec/site.stoic",
+      "target": "weight",
+      "hash": "a926224a6ec13189d36b71168bfdeb1d53734e6eddafda302629a7686b1e03a8",
+      "own": "655ec9a21af919fa87d429518c1d4be93075c07ca30abfaf36e6db0fea9ceb2a",
+      "skeleton": "abdb80274a32f308cbe8738570eb078887759a0a37f2db050e0652b372e45028",
+      "summary": "test of `weight`: given nothing; on measure with \"sum the font files the landing page downloads\"; expect `within` exactly \"true\" (reported back and compared)",
+      "checks": [
+        {
+          "label": "within",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "id": "fonts_cover_text",
+      "file": "spec/site.stoic",
+      "target": "type",
+      "hash": "b55c61814933caae6d5e2f492ca3cf2f0b589e6fe9908ccef340edb8ef90df56",
+      "own": "27312ad526cff934129ed944e6807fcaf4555aae7d9167fedcbef26d9b168528",
+      "skeleton": "64abd0358918d7b9c774f907530c4e47314e76f1bb86d12a94c8fdc9fcb57433",
+      "summary": "test of `type`: given nothing; on measure with \"every character of visible text in the built pages, against the characters the subset fonts keep\"; expect `missing` exactly \"[]\" (reported back and compared)",
+      "checks": [
+        {
+          "label": "missing",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "fonts_preloaded",
+      "file": "spec/site.stoic",
+      "target": "type",
+      "hash": "1339cf95db4f7727aabd12cbf7c5a972ac39bee76c759238ba7effb15294a5dc",
+      "own": "74c60fd0ef10a0810a47a27c101b5e8a4ee0efaa78c4be7110ad3e8253843200",
+      "skeleton": "11d1564d7b7a34e3ad40c0fe9d28efb34392b3c2a8476ec37ee70fe5be086f67",
+      "summary": "test of `type`: given nothing; on measure with \"the fonts the landing page downloads, against its preload links and the early hints in _headers\"; expect `unpreloaded` exactly \"[]\" (reported back and compared); expect `unhinted` exactly \"[]\" (reported back and compared)",
+      "checks": [
+        {
+          "label": "unpreloaded",
+          "value": "[]"
+        },
+        {
+          "label": "unhinted",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "fallbacks_fitted",
+      "file": "spec/site.stoic",
+      "target": "type",
+      "hash": "e212b7c1e93fa6a3ef483192aff42234915155b93552c3adf1d105ec12506efe",
+      "own": "e0ca6f2b4f44b9ab4c29de71f9eb7d62ff2602678aa0767c2c6e1fb43fba290e",
+      "skeleton": "6a2eb08bd538674263d73be9f552d435fa3a98edfa8779ee801bb16a3c2a7d95",
+      "summary": "test of `type`: given nothing; on measure with \"each font variable's fallback face in the built CSS\"; expect `unfitted` exactly \"[]\" (reported back and compared); expect \"a fallback is fitted when its @font-face sets size-adjust and ascent-override\" (not checked)",
+      "checks": [
+        {
+          "label": "unfitted",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "contrast_text",
+      "file": "spec/site.stoic",
+      "target": "tokens",
+      "hash": "915c9d3f2bae52f062a5094ebdc17b67ccf3b12e0c50d669520a94088699567d",
+      "own": "a733e466e272962aa7339b10ab3f8f10ec658e31c4b977ef6062b4c9fe7c1490",
+      "skeleton": "93f05d6caceaebfa9a9b2eed8e29939d1aaf353921a20b6092e4b0ecabf2f2b5",
+      "summary": "test of `tokens`: given nothing; on measure with \"ink on marble, chalk on basalt\"; expect `light` exactly \"'AAA'\" (reported back and compared); expect `dark` exactly \"'AAA'\" (reported back and compared)",
+      "checks": [
+        {
+          "label": "light",
+          "value": "'AAA'"
+        },
+        {
+          "label": "dark",
+          "value": "'AAA'"
+        }
+      ]
+    },
+    {
+      "id": "contrast_secondary",
+      "file": "spec/site.stoic",
+      "target": "tokens",
+      "hash": "87546083a7a0ff410a15b6d35fa0cf6578fd3d006db3673a46c7fb413d3bd467",
+      "own": "1a3ead20c6842d594d76830ce448dd13ae485059b251be60b559d58b5cecd0c8",
+      "skeleton": "707d6e53268125dc2b19f4cc98faaf6d32528257fc63ebc1e60d69fe07197e80",
+      "summary": "test of `tokens`: given nothing; on measure with \"muted on marble\"; expect `level` exactly \"'AA'\" (reported back and compared)",
+      "checks": [
+        {
+          "label": "level",
+          "value": "'AA'"
+        }
+      ]
+    },
+    {
+      "id": "contrast_signals",
+      "file": "spec/site.stoic",
+      "target": "tokens",
+      "hash": "4e837086d5d51ff724652a8986639b8cd5447de505e4f389f9da78f947219c21",
+      "own": "afa376b8c04fa2325a6bdf23b2f2291d05d528633b1747f0c8c072d30aedf3b8",
+      "skeleton": "eac7f42d0cd3965882a00363b3cbd98f34c516a44ce9b2c431633a94d651c769",
+      "summary": "test of `tokens`: given nothing; on measure with \"verdigris, cinnabar and ochre on marble\"; expect `verdigris` exactly \"'AA'\" (reported back and compared); expect `cinnabar` exactly \"'AA'\" (reported back and compared); expect `ochre` exactly \"'AA'\" (reported back and compared)",
+      "checks": [
+        {
+          "label": "verdigris",
+          "value": "'AA'"
+        },
+        {
+          "label": "cinnabar",
+          "value": "'AA'"
+        },
+        {
+          "label": "ochre",
+          "value": "'AA'"
+        }
+      ]
+    },
+    {
+      "id": "one_h1",
+      "file": "spec/site.stoic",
+      "target": "web",
+      "hash": "12f070c2c9c212f1b22c9662c6eaabeb25a244d716d1d08a9e04b2a4ed314cd1",
+      "own": "bea4af72fb5b33e5ffa299d53ff7adb8e35901943c82653a3fbca06620da0066",
+      "skeleton": "8432398768ac5902c497d50666b99c1971e39162e3b94c9b3957f3df3808782c",
+      "summary": "test of `web`: given nothing; on audit; expect `offenders` exactly \"[]\" (reported back and compared); expect \"each page has exactly one h1\" (not checked)",
+      "checks": [
+        {
+          "label": "offenders",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "lang_set",
+      "file": "spec/site.stoic",
+      "target": "web",
+      "hash": "53a6fe38a2a123b1fcacfc74bf3e521e948b5f2020cd2ca1340c4c2f9fee79b5",
+      "own": "bf31662d3eacb10cbd00613d6251854867821055fa2dd4f7ec542c5d60093b66",
+      "skeleton": "834ebc667996739e261514951cbe7cb3d339bf0d827c5e67cd423d8167f184d2",
+      "summary": "test of `web`: given nothing; on audit; expect `offenders` exactly \"[]\" (reported back and compared); expect \"<html lang=en dir=ltr> on every page\" (not checked)",
+      "checks": [
+        {
+          "label": "offenders",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "titled_and_described",
+      "file": "spec/site.stoic",
+      "target": "web",
+      "hash": "b4fa101fd34b733c3f2f12e8ea4a6365e8158ce1d28b61245103412077a9929e",
+      "own": "5bc078c57ff6d3b1c00c7c7bdc3c6babee3bb3247a810f8d80e3d7c9f8a90c58",
+      "skeleton": "15c05f5dedaecf09f26cc4a0e1e225849efa6d842783e0d5fdc0c21468629208",
+      "summary": "test of `web`: given nothing; on audit; expect `untitled` exactly \"[]\" (reported back and compared); expect `undescribed` exactly \"[]\" (reported back and compared)",
+      "checks": [
+        {
+          "label": "untitled",
+          "value": "[]"
+        },
+        {
+          "label": "undescribed",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "images_have_alt",
+      "file": "spec/site.stoic",
+      "target": "web",
+      "hash": "ccc62902bf1a0ae3b476fd8975e3319206b7409db51739bb781979ffbd01b654",
+      "own": "0613cc81656f25cee83634dcb147eac3ff5b8af9b04255dc15ea69497aa6b3a4",
+      "skeleton": "7aadb9482c2c424fbae74b78d393f188600e5e31c523b0e50161e7081a06e5c3",
+      "summary": "test of `web`: given nothing; on audit; expect `offenders` exactly \"[]\" (reported back and compared)",
+      "checks": [
+        {
+          "label": "offenders",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "skip_link",
+      "file": "spec/site.stoic",
+      "target": "web",
+      "hash": "5d1d901fdf47565577e26e4bbd48df4efdb621f017fd53f97bb0b3d073979712",
+      "own": "5df047b538d6c2bca6e394ea8109cb7707c389802206c46f965998b7edff4d08",
+      "skeleton": "a1a285a77f890f6333d1ff6441c162fadcfca047561ce54412cc54822f3ad73c",
+      "summary": "test of `web`: given nothing; on audit; expect `offenders` exactly \"[]\" (reported back and compared); expect \"the first focusable element skips to #main\" (not checked)",
+      "checks": [
+        {
+          "label": "offenders",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "reduced_motion",
+      "file": "spec/site.stoic",
+      "target": "web",
+      "hash": "e62ea5ba237d94f355e511d672a3a2dfda602c194e268101653468e2846d522a",
+      "own": "f84fa7c1b445087eac1faa16114c030387877751bb95fc7cd00f77a8328176e3",
+      "skeleton": "60eea0b1544cbbb8f35be252330cddc7250011921a0575bc1e8759f577852964",
+      "summary": "test of `web`: given nothing; on measure; expect `respected` exactly \"true\" (reported back and compared); expect \"the CSS has a prefers-reduced-motion block that stops animation\" (not checked)",
+      "checks": [
+        {
+          "label": "respected",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "id": "animations_pausable",
+      "file": "spec/site.stoic",
+      "target": "web",
+      "hash": "abb698a641d5c242726d6cbf0468d1a876d96834ecb49b35900e5a523bdb8ad8",
+      "own": "f15cf6ff3f27798792ba313760f8032dafaa95beca1aa6c8b9f58149ed1f29e5",
+      "skeleton": "826e6f55f917a4b8bdb364ff08775d4d119e4890f8ec374d25c0170a3f1912b7",
+      "summary": "test of `web`: given nothing; on audit with \"the landing page\"; expect `pause_control` exactly \"true\" (reported back and compared); expect \"the hero sequence runs over 5 seconds, so it has a pause button (WCAG 2.2.2)\" (not checked)",
+      "checks": [
+        {
+          "label": "pause_control",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "id": "links_resolve",
+      "file": "spec/site.stoic",
+      "target": "web",
+      "hash": "2be96756f3944c758fb217894012448efc8f5db6dae6a62c6be1a4e4c094a6f9",
+      "own": "d16a03ae7792922a6a69592ef5ba05e37e7a0e4af2edaa0777e0bc0aa1518aea",
+      "skeleton": "68269aae98c1f9e6790fc57a01244a3c715b91a6c3378327826b1110ca524aea",
+      "summary": "test of `web`: given nothing; on audit with \"every internal href and anchor\"; expect `broken` exactly \"[]\" (reported back and compared)",
+      "checks": [
+        {
+          "label": "broken",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "examples_compiled",
+      "file": "spec/site.stoic",
+      "target": "web",
+      "hash": "858142e95040eee93b4f321a0142765a8e62fb8b1da85d8c1051e2eff88030b7",
+      "own": "4f6cb94472a7aa63c2676820814386c14f7b3b51f9b21f53fc277dcee8b54da8",
+      "skeleton": "9b895ae5fc30b7c732e978107b9f0e8945b731c57ce6936cc785016997c585f5",
+      "summary": "test of `web`: given nothing; on audit with \"every Stoic example block\"; expect `uncompiled` exactly \"[]\" (reported back and compared); expect \"each one carries the compiler's own prose\" (not checked)",
+      "checks": [
+        {
+          "label": "uncompiled",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "markdown_twins",
+      "file": "spec/site.stoic",
+      "target": "web",
+      "hash": "71cf4ef8f860f5c24af6c3a3df7830945deb090b366b74db929566fb70a5c858",
+      "own": "50c6f87f2f8f19275f5bb7e25a6b03903b762f5d384b2d47ca0e7828a7bf71c6",
+      "skeleton": "f5d374e838ac0a34f6b353afda2701cb5abc98dda3783979ee71943ae9ac7bae",
+      "summary": "test of `web`: given nothing; on audit with \"every /docs/ page has /docs/<slug>.md beside it\"; expect `missing` exactly \"[]\" (reported back and compared)",
+      "checks": [
+        {
+          "label": "missing",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "llms_txt",
+      "file": "spec/site.stoic",
+      "target": "web",
+      "hash": "623a00ad5e1b996ff181eac1dffed4d16d54a0bc48a7e9189c0d96e89f41504b",
+      "own": "407a66b0d59d9e9a083ab0a590e894c72b36581188301186c5f16ed25d4ac68f",
+      "skeleton": "e04046e9add2fbfcff9f3f04722aedaa93b317413cca6dd92d25bd8d009e817d",
+      "summary": "test of `web`: given nothing; on audit with \"/llms.txt\"; expect `unlisted` exactly \"[]\" (reported back and compared); expect \"every docs page is listed\" (not checked)",
+      "checks": [
+        {
+          "label": "unlisted",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "sitemap",
+      "file": "spec/site.stoic",
+      "target": "web",
+      "hash": "42f5b91f1e97e72ef7b389e35e4648b0df7221718d019a97da2182f803534b8a",
+      "own": "cbaad36264381aaaaf9cec59455be8587865abae7c6ab51af61e27351cb0fc41",
+      "skeleton": "aca648e041f03a0d699f4d140141cec2c772a8cc91467a381e3ae82398037336",
+      "summary": "test of `web`: given nothing; on audit with \"/sitemap.xml\"; expect `unlisted` exactly \"[]\" (reported back and compared)",
+      "checks": [
+        {
+          "label": "unlisted",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "structured_data",
+      "file": "spec/site.stoic",
+      "target": "web",
+      "hash": "b4cd9160e5ec5cdb490f015cb12bca0f9501c6b5c145d8098592057a53eb068f",
+      "own": "7ccb5c5c3778790bf92a6157e31e88103ab5ecdb70f1bf590bb91763286d19fc",
+      "skeleton": "6a9e900dcec7bd73376301aabafea7a7d35b755b5c19f2d9ff196f9716f43e0a",
+      "summary": "test of `web`: given nothing; on audit with \"the landing page\"; expect `type` exactly \"'SoftwareSourceCode'\" (reported back and compared)",
+      "checks": [
+        {
+          "label": "type",
+          "value": "'SoftwareSourceCode'"
+        }
+      ]
+    },
+    {
+      "id": "agent_start",
+      "file": "spec/site.stoic",
+      "target": "start",
+      "hash": "589fbfa545271f89e4fbf55b3d59125c1925ffd3d4c8a9a4b801955ba768211b",
+      "own": "7f1f9747578f4cfa942bdb557e7de5b4ed8e906b30cb81e0984610d6b5b0ef00",
+      "skeleton": "844da6f36f3a446a1db1f8f4f6e5e13753645d424ba89cefea75d460880c2776",
+      "summary": "test of `start`: given nothing; on audit with \"the landing page, /docs/start-with-an-agent/ and the stoic binary's help\"; expect `hero_link` exactly \"true\" (reported back and compared); expect `prompts` exactly \"1\" (reported back and compared); expect `unknown` exactly \"[]\" (reported back and compared); expect \"hero_link: the hero links to the page; prompts: the prompts on the page with a copy control; unknown: stoic commands or flags in the prompt that the binary's help doesn't list\" (not checked)",
+      "checks": [
+        {
+          "label": "hero_link",
+          "value": "true"
+        },
+        {
+          "label": "prompts",
+          "value": "1"
+        },
+        {
+          "label": "unknown",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "llms_txt_leads",
+      "file": "spec/site.stoic",
+      "target": "start",
+      "hash": "cfa46d6184348c01b0f6ddc09de34d5670f3ded9051312b980600d59becafaaa",
+      "own": "3a116e95a0c1b5ba4bc00da66d650373475153197909c94ee9e7f7e30c6f7c6a",
+      "skeleton": "b5c88b7a86bf3e9e7a30b5bc432608179f45ebfb6c92b4765bd063b27d03e792",
+      "summary": "test of `start`: given nothing; on audit with \"/llms.txt\"; expect `first` exactly \"'/docs/start-with-an-agent.md'\" (reported back and compared); expect \"the path of the first link in the file\" (not checked)",
+      "checks": [
+        {
+          "label": "first",
+          "value": "'/docs/start-with-an-agent.md'"
+        }
+      ]
+    },
+    {
+      "id": "copy_page",
+      "file": "spec/site.stoic",
+      "target": "start",
+      "hash": "01c7c115a637fa6b77492ebc4fa338a8030f6351d6c3124218297d4c2dc539f5",
+      "own": "5604f92539177dbfe1751b96b997b7f2a92299276bb83759900d7910220ad299",
+      "skeleton": "836e556ae474c4341e8e3c23595e4552f1f519a4b107e1e5fbb42fc1cd33f301",
+      "summary": "test of `start`: given nothing; on audit with \"every /docs/ page, /why/ and /sponsor/\"; expect `missing` exactly \"[]\" (reported back and compared); expect \"pages without a control that copies their Markdown twin, or whose twin isn't built\" (not checked)",
+      "checks": [
+        {
+          "label": "missing",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "canonical_domain",
+      "file": "spec/site.stoic",
+      "target": "domain",
+      "hash": "dfd53dab4055743a60e7815eda2e33fc09c8ec4ad1665f23372014709e549345",
+      "own": "9bad3f42dce3d2178d179325306b0896485d88596fbc79d30a5c183a1fdbaa3b",
+      "skeleton": "4c877f6007833bebb83d87936bff0316069133c53b2e8331a801c54a9c492b00",
+      "summary": "test of `domain`: given nothing; on audit with \"every page's canonical link, the sitemap and /llms.txt\"; expect `offsite` exactly \"[]\" (reported back and compared); expect \"each is a URL of this site that isn't on https://stoic-lang.org\" (not checked)",
+      "checks": [
+        {
+          "label": "offsite",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "one_contact",
+      "file": "spec/site.stoic",
+      "target": "domain",
+      "hash": "3f351eedf34b3d9d1a741f0c719afd2a186895fe436d7e1d3dd503351744bd5b",
+      "own": "dd69a1553c0c4b489627ca0dff9cc9f1fb2676c3402cdb8bdb888cf2ed4b1b3e",
+      "skeleton": "43ad4b68a1d26404ed9d714983ae501094e3b85a8525681c3cae14ab3dab899c",
+      "summary": "test of `domain`: given nothing; on audit with \"/sponsor/, then the text of every file in dist outside code\"; expect `support` exactly \"'emir@stoic-lang.org'\" (reported back and compared); expect `others` exactly \"[]\" (reported back and compared); expect \"support: the mailto address on /sponsor/; others: any other email address in the build\" (not checked)",
+      "checks": [
+        {
+          "label": "support",
+          "value": "'emir@stoic-lang.org'"
+        },
+        {
+          "label": "others",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "landing_js_budget",
+      "file": "spec/site.stoic",
+      "target": "weight",
+      "hash": "dd3a1f0d8e3763d1b9c145cd23ae31aca17113e4221d4b15cf9c614601b8893b",
+      "own": "02cff295bc3713cd13245062f1e0bdd9f557f24f09bac808f1518458cb108f7e",
+      "skeleton": "7c0067ac61969bc38cea1d809a538b8e1611cb18bce57d5dc9935737a6096e14",
+      "summary": "test of `weight`: given nothing; on measure; expect `within` exactly \"true\" (reported back and compared)",
+      "checks": [
+        {
+          "label": "within",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "id": "css_budget",
+      "file": "spec/site.stoic",
+      "target": "weight",
+      "hash": "f8ab90eb8b99b509faf67b1c9a14e52eaba07b388143704e219eceac6d7b9da0",
+      "own": "10952b17ccc7c81b9ac7d3eca3b1b0575fa838a9977826abc48b3378dccf55cf",
+      "skeleton": "7c0067ac61969bc38cea1d809a538b8e1611cb18bce57d5dc9935737a6096e14",
+      "summary": "test of `weight`: given nothing; on measure; expect `within` exactly \"true\" (reported back and compared)",
+      "checks": [
+        {
+          "label": "within",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "id": "no_third_party",
+      "file": "spec/site.stoic",
+      "target": "web",
+      "hash": "71f45ded83a992047e73b5d1021fa56973974682ad74a22ceee9b23b3370392c",
+      "own": "4dd3700bb9625ff8747e9737f167cbeeb005a501b80cc677af6b08c343458d6f",
+      "skeleton": "0ad06899afb70eabfa03799d0296de9a4366027e9dab328be1129568a23c711d",
+      "summary": "test of `web`: given nothing; on audit with \"every src and stylesheet href\"; expect `hosts` exactly \"[]\" (reported back and compared); expect \"analytics is opt-in at deploy time and not part of the build\" (not checked)",
+      "checks": [
+        {
+          "label": "hosts",
+          "value": "[]"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+---
+import { rosetta } from '../lib/docs';
+interface Props { source: string; title?: string; expect?: 'ok' | 'error' | 'source' }
+const { source, title, expect } = Astro.props;
+---
+<Fragment set:html={rosetta(source, { title, expect })} />

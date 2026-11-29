@@ -1,0 +1,96 @@
+---
+import Mark from './Mark.astro';
+import { site } from '../config';
+import { strings } from '../i18n';
+import { stoicVersion } from '../lib/stoic';
+import { outline } from '../lib/glyphpaths';
+// the name, as filled outlines: a shape, not text, so nothing about it is read as text
+const word = await outline('stoic', 'display');
+const t = strings(Astro.currentLocale);
+const year = new Date().getFullYear();
+const cols = [
+  {
+    title: t.footer.columns.learn,
+    links: [
+      ['/docs/', 'The loop'],
+      ['/docs/glyphs/', 'Glyphs'],
+      ['/docs/tests/', 'Tests'],
+      ['/docs/lock-and-verify/', 'Lock and verify'],
+      ['/docs/agents/', 'Agents'],
+      ['/docs/reference/', 'Reference'],
+    ],
+  },
+  {
+    title: t.footer.columns.project,
+    links: [
+      ['/why/', 'Why Stoic'],
+      ['/sponsor/', 'Support'],
+      [site.repo, 'Source'],
+    ],
+  },
+  {
+    title: t.footer.columns.machines,
+    links: [
+      ['/llms.txt', t.footer.llms],
+      ['/llms-full.txt', t.footer.llmsFull],
+      ['/docs/index.md', 'Docs as Markdown'],
+      ['/sitemap.xml', t.footer.sitemap],
+      [`${site.repo}/blob/main/site/spec/site.stoic`, t.footer.spec],
+    ],
+  },
+];
+---
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="top">
+      <div class="sign">
+        <Mark size={28} />
+        <p class="line">{t.footer.line}</p>
+        <p class="verdict" data-verdict>stoic verify --strict: <span>see the build log</span></p>
+      </div>
+      {cols.map((c) => (
+        <nav aria-label={c.title}>
+          <h2 class="label">{c.title}</h2>
+          <ul>
+            {c.links.map(([href, label]) => (
+              <li><a href={href} rel={href.startsWith('http') ? 'noopener' : undefined}>{label}</a></li>
+            ))}
+          </ul>
+        </nav>
+      ))}
+    </div>
+    <div class="base">
+      <span>© {year} Stoic. {t.footer.rights}</span>
+      <span class="num">{stoicVersion()}</span>
+    </div>
+  </div>
+  <svg class="giant" viewBox={word.viewBox} aria-hidden="true" focusable="false"><path d={word.chars.map((c) => c.d).join('')} /></svg>
+</footer>
+
+<style>
+  .site-footer { border-top: var(--hairline) solid var(--rule); padding-top: var(--space-3xl); overflow: hidden; }
+  .top { display: grid; grid-template-columns: 2fr repeat(3, 1fr); gap: var(--space-xl) var(--space-m); }
+  .sign { display: grid; gap: var(--space-xs); align-content: start; }
+  .line { font-family: var(--font-display); font-size: var(--step-2); line-height: 1.1; letter-spacing: var(--track-2); max-width: 14ch; }
+  .verdict { font-family: var(--font-mono); font-size: var(--step-n2); color: var(--fg-2); }
+  .verdict :global(.ok) { color: var(--ok); font-weight: 700; }
+  ul { list-style: none; padding: 0; display: grid; gap: var(--space-3xs); margin-top: var(--space-xs); }
+  li a { text-decoration: none; color: var(--fg-2); font-size: var(--step-n1); }
+  li a:hover { color: var(--fg); text-decoration: underline; }
+  .base {
+    display: flex; justify-content: space-between; gap: var(--space-s); flex-wrap: wrap;
+    margin-top: var(--space-2xl); padding-block: var(--space-s);
+    border-top: var(--hairline) solid var(--rule);
+    font-size: var(--step-n2); color: var(--fg-3); font-family: var(--font-mono);
+  }
+  /* the name, cut into the bottom of the page and half below it */
+  .giant {
+    display: block; width: min(100%, 78rem); height: auto; margin-inline: auto; overflow: visible;
+    fill: color-mix(in oklab, var(--fg) 6%, var(--bg)); user-select: none;
+    margin-bottom: -6%; /* cut by the bottom of the page */
+  }
+  @media (max-width: 47.99em) {
+    .top { grid-template-columns: 1fr 1fr; }
+    .sign { grid-column: 1 / -1; }
+  }
+</style>

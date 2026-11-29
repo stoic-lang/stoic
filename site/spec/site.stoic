@@ -1,0 +1,427 @@
+<!--! The Stoic website. Astro builds it into site/dist as static HTML; every test reads dist after `pnpm build`, never the source. -->
+<!--! A page must work with JavaScript off and with motion reduced. Motion is decoration: every animated thing has its final state in the HTML. -->
+<!--! Agents are readers too. Every docs page has a Markdown twin, and /llms.txt lists them. -->
+<!--! Most people will meet Stoic through a coding agent, so the site has one path for that: a page with one prompt to paste into any agent, linked from the landing page above the fold, and the first thing /llms.txt points to. -->
+
+<site!:web
+  #framework="astro"
+  #output="static HTML in site/dist"
+  #lang="en"
+  #dir="ltr"
+  @build="astro build; every ```stoic example is compiled by the real stoic binary, and a compile error fails the build"
+  @audit="read every HTML page in dist"
+  @measure="compute from the built CSS, HTML and scripts"
+>
+  <palette:tokens
+    #marble"light background"="#F3F0E8"
+    #ink"light text"="#17160F"
+    #muted"light secondary text"="#575347"
+    #basalt"dark background"="#11110E"
+    #chalk"dark text"="#ECE8DD"
+    #verdigris"verified, links"="#2D6A58"
+    #cinnabar"WRONG, errors"="#B0341D"
+    #ochre"DRIFT, warnings"="#875810"
+    @measure="read the :root custom properties of the built CSS"
+  />
+
+  <typefaces:type
+    #display"headlines, optical sizes"="Newsreader"
+    #text"body and UI, a grotesque made for reading news on screens, beside a serif made for the same"="Schibsted Grotesk"
+    #mono"code and terminals"="Atkinson Hyperlegible Mono"
+    #hosting="self-hosted; no font CDN"
+    #subset"each face is cut to the characters the site's text uses, and its weight axis to the weights it uses (Newsreader 340 to 500 at optical sizes 24 to 72; its italic 340 to 420 at its display size, 72; Schibsted Grotesk 400 to 700; Mono 300 to 700)"="subset"
+    #preload"every face the landing page draws above the fold is preloaded, and announced to the CDN as an early hint"="preloaded"
+    #fallback"each face has a fallback fitted to its metrics, so text doesn't move when the font arrives"="fitted"
+    @measure="read the @font-face rules of the built CSS"
+  />
+
+  <scale:rhythm
+    #ratio"every distance is 2^n or 3*2^n quarter-lines"="1 : 1.5 : 2 : 3 : 4 : 6 : 8"
+    #radius"stone is cut, not moulded"="0, 3px, 6px, 10px"
+    #motion"durations double"="120ms, 240ms, 480ms, 960ms"
+    @measure="read the :root custom properties of the built CSS"
+  />
+
+  <!--! The landing page is immersive: a living field of Stoic's glyphs behind the hero that answers the pointer, a hero headline that is enforced as you watch (once its fonts are in, a baseline rule draws, the letters rise onto a loose wave just off it, a verify line crosses exactly the width of the words, and each letter snaps onto the rule as the line reaches its centre, enforced. turning green; then the rule, kept, fades), section headlines that rise word by word, light that follows the pointer. All of it is decoration over HTML that already says everything, and all of it stops for a reader who asked for less motion. -->
+  <motion:wow
+    #field"the hero's glyph field draws every frame while it is on screen, and none while it is off screen"="alive"
+    #reduced"with reduced motion the field draws one still frame, and nothing on the page loops"="still"
+    #words"every word of a split headline is in the HTML and visible without motion"="whole"
+    @measure="drive the landing page in a browser, with motion allowed and with motion reduced"
+  />
+
+  <!--! Interaction is steady: nothing the reader didn't touch moves, resizes or blinks. Motion may run inside what was touched (a colour, an arrow), never reflow it or its neighbours. -->
+  <interaction:steadiness
+    #layout"no layout shift while the reader hovers, clicks, copies, switches tabs or themes"="0"
+    #labels"a control keeps its width when its label changes (Copy, Copied; System, Light, Dark; Pause, Play, Replay)"="fixed"
+    #tabs"switching tabs keeps the tab box's height, so the page below stays put"="fixed"
+    #hover"moving across an example's tokens keeps the highlight on, without blinking off in between"="continuous"
+    #theme"a theme switch is one change, not each element fading at its own speed"="instant"
+    #glyphs"every glyph tile acts out its meaning on hover with the glyph itself, drawn as outlines of the mono face so it can be drawn, masked and melted: each glyph a different idea (the tag shears and snaps back, the name stretches and springs, the bind's bars are pulled apart and snap together, the reuse fans out copies, the field fills to its limit like a gauge, the event sends out rings, the note types itself between opening quotes, the wave runs through its own window while the background steps back, the strict mark lands with a shockwave, the reed bends, the or-value tears, the given rises from its own steps, the expectation is drawn back and fired as liquid, the checked value is clamped by a green seal, any word flips like a departure board); strokes that draw, masks that wipe, springs that overshoot and settle, liquid that merges and drips, glitches that tear; every act stays inside its card, and the glyph's layout box never changes size"="acts, never reflows"
+    #header"the header stays still while pages change"="named view transition"
+    #whole"nothing is cut by its own container: the docs loop's lit node and its halo sit wholly inside the nav"="whole"
+    #anatomy"the landing's one-line anatomy marks each part exactly under its characters, in its characters' own colour, each stem meeting its label at the label's left edge; no two labels overlap, no line crosses a label, and nothing leaves the figure"="exact"
+    #affordance"only what can be clicked looks clickable"="honest"
+    #scrollbars"a block that scrolls sideways (code, tables, the anatomy) shows a thin scrollbar in the site's own colours; where you swipe instead (the nav, the tabs, the install line) it shows none"="thin, ours"
+    #revealed"everything that waits to be revealed is revealed by the time the reader reaches it, even at the very end of a page"="always"
+    #first_paint"a page opens whole: what is on screen at load is there from the first paint, with no fade, flash or shift (the hero headline's deliberate entrance aside); only what is further down waits to be revealed"="whole"
+    #outlines"no text is drawn as an outline: a variable font's overlapping contours show through a stroke"="filled"
+    #audited"Impeccable (npx impeccable detect) finds no design anti-pattern on the landing page, the docs or the essays. Accepted, with reasons: the cream palette (the brand's marble, a decision, not a default), the compiler's own repeated names inside an example, and advisories (a CLI's --flags read as em-dashes)"="clean"
+    #focus"a focus ring is drawn around a control's own shape; focusing never reshapes it"="outline only"
+    @measure="drive the built site in a browser with real pointer and click events, after the fonts load and the reveals settle"
+  />
+
+  <!--! Stoic speaks for itself. The site says what Stoic does and shows it working; it never scores it. No statistics, percentages, benchmarks, studies or comparisons with other tools or ways of working: a language doesn't argue its speed, it runs. Code on the page (a spec that says 8.75%) is the product working, not a claim. -->
+  <voice:claims
+    #metrics"no percentage, score or benchmark figure in the prose"="none"
+    #comparisons"no comparison with other tools or ways of working"="none"
+    #shown"what Stoic does is shown: its real output, its guarantees by construction"="shown"
+    @audit="read the visible prose of the landing page, the essays and every docs page, outside code and terminals"
+  />
+
+  <!--! Smooth on an ordinary laptop: nothing on the page makes the browser re-blend, re-blur or re-mask the whole screen on every frame. Texture is painted once; motion is transforms and opacity. -->
+  <render:cost
+    #blend"no fixed or full-page layer uses mix-blend-mode"="none"
+    #backdrop"no backdrop-filter"="none"
+    #blur"no transition or animation runs a blur filter"="none"
+    #layers"will-change only on single elements, never on repeated ones"="few"
+    #canvas"the hero field draws at most 30 frames a second, at most 1.5 device pixels per CSS pixel, with no CSS mask"="light"
+    #speculation"links are prefetched on hover, never prerendered"="prefetch"
+    @audit="read the built CSS, HTML and scripts"
+  />
+
+  <!--! The mark and the wordmark read as one line: the mark stands on the word's baseline and reaches its cap height (the top of a flat letter, H). Round letters may overshoot it. -->
+  <brand:mark
+    #height"one cap height of the wordmark"="1cap"
+    #alignment"the mark's bottom edge on the word's baseline"="baseline"
+    @measure="lay out the header in a browser once the fonts load, and compare the mark's top and bottom edges with the word's cap height and baseline, in whole pixels"
+  />
+
+  <routes:pages
+    #path("a page Astro built: dist<path>index.html", ^"look for the built page at that path", +"/", +"/docs/", +"/docs/glyphs/", +"/docs/tests/", +"/docs/lock-and-verify/", +"/docs/agents/", +"/docs/everywhere/", +"/docs/writing/", +"/docs/reference/", +"/docs/start-with-an-agent/", +"/why/", +"/sponsor/", -"/docs/syntax/", -"/evidence/", -"/blog/", +=>="true", -=>="false")
+    @audit="read every HTML page in dist"
+  />
+
+  <!--! Starting with an agent: one prompt, and every command in it is one the stoic binary really has. Every page can be handed to an agent whole. -->
+  <agents:start
+    #path"the page someone using a coding agent starts from"="/docs/start-with-an-agent/"
+    #prompt"one prompt to paste into any coding agent; every stoic command and flag in it is in the binary's own help"="one, real"
+    #lead"the hero links to the page, and it is the first link in /llms.txt"="first"
+    #copy"every docs page and essay has a control that copies the page as Markdown, its twin"="copy page"
+    @audit="read the built pages, /llms.txt and the stoic binary's help"
+  />
+
+  <!--! The site lives at its own domain, and names one address to write to. -->
+  <home:domain
+    #url="https://stoic-lang.org"
+    #contact"the address on the support page, and the only email address on the site outside code examples"="emir@stoic-lang.org"
+    @audit="read every built page and text file"
+  />
+
+  <budget:weight
+    #landing_js"every script the landing page loads, gzipped"="at most 24 KB"
+    #css"all CSS, gzipped"="at most 48 KB"
+    #fonts"every font file the landing page loads, together"="at most 140 KB"
+    @measure="gzip what each page loads"
+  />
+</site>
+
+<!-- tokens: a change to the palette, the faces or the rhythm is a deliberate relock, never a drift -->
+<test:palette_locked=tokens
+  @measure
+  =>marble="'#F3F0E8'"
+  =>ink="'#17160F'"
+  =>muted="'#575347'"
+  =>basalt="'#11110E'"
+  =>chalk="'#ECE8DD'"
+  =>verdigris="'#2D6A58'"
+  =>cinnabar="'#B0341D'"
+  =>ochre="'#875810'"
+/>
+<test:faces_locked=type
+  @measure
+  =>display="'Newsreader'"
+  =>text="'Schibsted Grotesk'"
+  =>mono="'Atkinson Hyperlegible Mono'"
+  =>font_hosts="[]"
+  =>"every @font-face src is a local /_astro/ file"
+/>
+<test:rhythm_locked=rhythm
+  @measure
+  =>space="[0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8]"
+  =>radius="[0, 3, 6, 10]"
+  =>duration="[120, 240, 480, 960]"
+/>
+<test:mark_aligned=mark
+  @measure="at 1440px and at 390px wide"
+  =>desktop="{ top: 0, bottom: 0 }"
+  =>phone="{ top: 0, bottom: 0 }"
+  =>"each is how far the mark's edge is from the cap height and the baseline, in pixels"
+/>
+
+<!-- wow: measured in a browser -->
+<test:field_alive=wow
+  @measure="count the field's frames for one second on screen, then one second scrolled away"
+  =>on_screen="true"
+  =>off_screen="0"
+  =>"on_screen: it drew more than 20 frames in that second (it is capped at 30); off_screen: frames drawn while away"
+/>
+<test:still_when_reduced=wow
+  @measure="load the landing page with prefers-reduced-motion: reduce"
+  =>looping="0"
+  =>field_frames="1"
+  =>"looping: infinite animations running anywhere on the page"
+/>
+<test:headlines_whole=wow
+  @measure="with motion reduced, read every split headline"
+  =>hidden_words="0"
+/>
+
+<!-- steadiness: measured with real pointer events in a browser -->
+<test:no_layout_shift=steadiness
+  @measure="hover, click, copy, switch tabs and themes on the landing page"
+  =>shift="0"
+  =>"the summed layout-shift score, times 1000, rounded"
+/>
+<test:labels_keep_width=steadiness
+  @measure="click each control whose label changes"
+  =>resized="[]"
+/>
+<test:tabs_keep_height=steadiness
+  @measure="select each domain tab in turn"
+  =>jump="0"
+  =>"the largest change in the tab box's height, in pixels"
+/>
+<test:hover_steady=steadiness
+  @measure="sweep the pointer across five tokens of an example"
+  =>flips="1"
+  =>"how often the example's highlight turned on or off during the sweep"
+/>
+<test:theme_switch_whole=steadiness
+  @measure="switch the theme, then count the colour transitions still running"
+  =>running="0"
+/>
+<test:glyph_hover_still=steadiness
+  @measure="hover every glyph tile and let its animation run"
+  =>resize="0"
+  =>"the largest change in a glyph's layout box (offsetWidth, offsetHeight) during its hover, in pixels"
+/>
+<test:focus_keeps_shape=steadiness
+  @measure="read every :focus and :focus-visible rule in the built CSS"
+  =>reshaping="[]"
+  =>"rules that change border-radius, padding, margin, width, height or border-width on focus"
+/>
+<test:header_persists=steadiness
+  @measure="read the header's view-transition name"
+  =>name="'site-header'"
+/>
+
+<!-- voice: what it does, never how it scores -->
+<test:no_metrics=claims
+  @audit="the visible prose of /, /why/, /sponsor/ and every /docs/ page, the reference and the writing guide rendered from the repository included"
+  =>found="[]"
+  =>"each is the page and what was found: a percentage, a benchmark or study, or a comparison"
+/>
+<test:loop_node_whole=steadiness
+  @measure="on a docs page, compare the lit node's halo with the nav's visible box"
+  =>clipped="0"
+  =>"how many pixels of the halo fall outside the nav, on any side"
+/>
+<test:glyph_techniques=steadiness
+  @measure="hover every glyph tile and name the techniques its act runs"
+  =>used="['draw', 'elastic', 'glitch', 'mask', 'viscous']"
+  =>"draw: an animated stroke-dashoffset; mask: an animated clip-path; elastic: a spring easing that overshoots; viscous: a part moving under the goo filter; glitch: a torn colour copy moving"
+/>
+<test:glyphs_in_card=steadiness
+  @measure="hover every glyph tile and follow everything its act draws, frame by frame"
+  =>escaped="[]"
+  =>"tiles where any part of the act left the card"
+/>
+<test:glyphs_act=steadiness
+  @measure="hover every glyph tile and count the ones whose characters animate"
+  =>animated="18"
+  =>distinct="18"
+  =>"distinct: how many different animations they run, so no two glyphs move alike"
+/>
+<test:guarantees_shown=claims
+  @audit="the landing page's guarantees"
+  =>count="3"
+  =>"each guarantee is something Stoic does by construction, shown with the glyph or command that does it"
+/>
+
+<!-- rendering cost: structural, because a headless browser can't feel a laptop's GPU -->
+<test:cheap_to_draw=cost
+  @audit
+  =>expensive="[]"
+  =>"each is a pattern found in the build that makes the browser redo the whole screen every frame"
+/>
+<test:glyphs_return=steadiness
+  @measure="hover every glyph tile, then read each character's transform once its act is over"
+  =>unsettled="[]"
+  =>"glyphs whose characters don't come back exactly to rest"
+/>
+<test:anatomy_exact=steadiness
+  @measure="at 1440px and 390px wide, compare each part's mark with its characters in the line, and every label with every other label, line and the figure"
+  =>layout="{ misaligned: [], overlaps: [], crossed: [], outside: [], miscoloured: [], unmet: [] }"
+  =>"misaligned: marks more than 1px off their characters; miscoloured: marks not in their characters' colour; unmet: stems more than 1px from their label's left edge; overlaps: labels touching labels; crossed: stems drawn over another part's label; outside: anything past the figure's edges"
+/>
+<test:no_false_controls=steadiness
+  @measure="every element in the hero console shaped like a tab or button"
+  =>fake="[]"
+  =>"something shaped like a control that isn't one: a status must not look clickable"
+/>
+<test:scrollbars_ours=steadiness
+  @measure="every element that scrolls sideways on the landing page and the docs"
+  =>foreign="[]"
+  =>"scrollers whose scrollbar isn't thin or isn't coloured by the site"
+/>
+<test:all_revealed=steadiness
+  @measure="scroll each page to its very end, slowly, then look for anything still waiting to be revealed"
+  =>hidden="[]"
+/>
+<test:opens_whole=steadiness
+  @measure="open each page and watch its first screen for two and a half seconds"
+  =>shift="0"
+  =>fading="[]"
+  =>"shift: the layout-shift score while opening, times 1000; fading: things on the first screen still fading in after the first paint"
+/>
+<test:no_outlined_text=steadiness @measure="read the built CSS" =>stroked="[]" />
+<test:impeccable_clean=steadiness
+  @measure="run Impeccable over /, /docs/, /docs/glyphs/ and /why/, served from dist"
+  =>findings="[]"
+  =>"each is the page and the anti-pattern, after the accepted ones"
+/>
+<test:glyphs_visibly_act=steadiness
+  @measure="hover each glyph tile and photograph its glyph at rest and through its act"
+  =>unseen="[]"
+  =>"tiles whose act runs but never changes a pixel: a copy drawn under its own ink"
+/>
+<test:glyph_acts_smooth=steadiness
+  @measure="hover every glyph tile and follow each character's ink centre, frame by frame, through its act and its end"
+  =>jumps="[]"
+  =>"glyphs whose ink moves more than a seventh of an em between two frames: a jump, not motion"
+/>
+<test:glyphs_stay_visible=steadiness
+  @measure="sample every glyph tile's characters through its act"
+  =>vanished="[]"
+  =>"glyphs whose characters fall below a fifth of their opacity at any moment"
+/>
+<test:hero_title_on_cue=wow
+  @measure="when the headline starts, and where each letter snaps against where the verify line is"
+  =>fonts_ready="true"
+  =>in_step="true"
+  =>"in_step: the line crosses the words' own width, and every letter snaps within 2% of the line reaching its centre"
+/>
+<test:hero_words_clear=wow
+  @measure="the field's pixels under the headline, the lede and the buttons"
+  =>under_words="0"
+  =>"the most opaque field pixel inside those boxes, out of 255"
+/>
+<test:hero_title_lands=wow
+  @measure="read every letter of the hero headline once its animation is over, and with motion reduced"
+  =>settled="{ motion: true, reduced: true }"
+  =>green="'enforced.'"
+  =>"settled: every letter on its baseline, upright and opaque; green: the word the verify line turns green"
+/>
+
+<!-- fonts and rendering work: what the first visit costs -->
+<test:fonts_budget=weight
+  @measure="sum the font files the landing page downloads"
+  =>within="true"
+/>
+<test:fonts_cover_text=type
+  @measure="every character of visible text in the built pages, against the characters the subset fonts keep"
+  =>missing="[]"
+/>
+<test:fonts_preloaded=type
+  @measure="the fonts the landing page downloads, against its preload links and the early hints in _headers"
+  =>unpreloaded="[]"
+  =>unhinted="[]"
+/>
+<test:fallbacks_fitted=type
+  @measure="each font variable's fallback face in the built CSS"
+  =>unfitted="[]"
+  =>"a fallback is fitted when its @font-face sets size-adjust and ascent-override"
+/>
+
+<!-- accessibility: WCAG 2.2 contrast levels, computed from the locked palette -->
+<test:contrast_text=tokens
+  @measure="ink on marble, chalk on basalt"
+  =>light="'AAA'"
+  =>dark="'AAA'"
+/>
+<test:contrast_secondary=tokens @measure="muted on marble" =>level="'AA'" />
+<test:contrast_signals=tokens
+  @measure="verdigris, cinnabar and ochre on marble"
+  =>verdigris="'AA'"
+  =>cinnabar="'AA'"
+  =>ochre="'AA'"
+/>
+<test:one_h1=web @audit =>offenders="[]" =>"each page has exactly one h1" />
+<test:lang_set=web @audit =>offenders="[]" =>"<html lang=en dir=ltr> on every page" />
+<test:titled_and_described=web @audit =>untitled="[]" =>undescribed="[]" />
+<test:images_have_alt=web @audit =>offenders="[]" />
+<test:skip_link=web @audit =>offenders="[]" =>"the first focusable element skips to #main" />
+<test:reduced_motion=web
+  @measure
+  =>respected="true"
+  =>"the CSS has a prefers-reduced-motion block that stops animation"
+/>
+<test:animations_pausable=web
+  @audit="the landing page"
+  =>pause_control="true"
+  =>"the hero sequence runs over 5 seconds, so it has a pause button (WCAG 2.2.2)"
+/>
+
+<!-- the site is honest about itself -->
+<test:links_resolve=web @audit="every internal href and anchor" =>broken="[]" />
+<test:examples_compiled=web
+  @audit="every Stoic example block"
+  =>uncompiled="[]"
+  =>"each one carries the compiler's own prose"
+/>
+
+<!-- agents -->
+<test:markdown_twins=web @audit="every /docs/ page has /docs/<slug>.md beside it" =>missing="[]" />
+<test:llms_txt=web @audit="/llms.txt" =>unlisted="[]" =>"every docs page is listed" />
+<test:sitemap=web @audit="/sitemap.xml" =>unlisted="[]" />
+<test:structured_data=web @audit="the landing page" =>type="'SoftwareSourceCode'" />
+
+<!-- starting with an agent -->
+<test:agent_start=start
+  @audit="the landing page, /docs/start-with-an-agent/ and the stoic binary's help"
+  =>hero_link="true"
+  =>prompts="1"
+  =>unknown="[]"
+  =>"hero_link: the hero links to the page; prompts: the prompts on the page with a copy control; unknown: stoic commands or flags in the prompt that the binary's help doesn't list"
+/>
+<test:llms_txt_leads=start
+  @audit="/llms.txt"
+  =>first="'/docs/start-with-an-agent.md'"
+  =>"the path of the first link in the file"
+/>
+<test:copy_page=start
+  @audit="every /docs/ page, /why/ and /sponsor/"
+  =>missing="[]"
+  =>"pages without a control that copies their Markdown twin, or whose twin isn't built"
+/>
+<test:canonical_domain=domain
+  @audit="every page's canonical link, the sitemap and /llms.txt"
+  =>offsite="[]"
+  =>"each is a URL of this site that isn't on https://stoic-lang.org"
+/>
+<test:one_contact=domain
+  @audit="/sponsor/, then the text of every file in dist outside code"
+  =>support="'emir@stoic-lang.org'"
+  =>others="[]"
+  =>"support: the mailto address on /sponsor/; others: any other email address in the build"
+/>
+
+<!-- speed -->
+<test:landing_js_budget=weight @measure =>within="true" />
+<test:css_budget=weight @measure =>within="true" />
+<test:no_third_party=web
+  @audit="every src and stylesheet href"
+  =>hosts="[]"
+  =>"analytics is opt-in at deploy time and not part of the build"
+/>

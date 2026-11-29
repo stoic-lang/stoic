@@ -1,0 +1,275 @@
+---
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { siteRoot } from '../lib/paths';
+import Base from '../layouts/Base.astro';
+import Hero from '../components/Hero.astro';
+import Anatomy from '../components/Anatomy.astro';
+import GlyphTable from '../components/GlyphTable.astro';
+import Domains from '../components/Domains.astro';
+import Split from '../components/Split.astro';
+import { strings } from '../i18n';
+import { site } from '../config';
+import { highlight } from '../lib/stoic';
+import { terminalHtml } from '../lib/docs';
+
+const t = strings(Astro.currentLocale);
+
+// This site's own spec, excerpted live from site/spec/site.stoic.
+const spec = readFileSync(path.join(siteRoot, 'spec/site.stoic'), 'utf8');
+const palette = /^  <palette:tokens[\s\S]*?\/>/m.exec(spec)?.[0].replace(/^  /gm, '') ?? '';
+const tests = ['contrast_text', 'one_h1', 'links_resolve', 'landing_js_budget']
+  .map((id) => new RegExp(`<test:${id}=[\\s\\S]*?/>`).exec(spec)?.[0] ?? '')
+  .join('\n');
+const excerpt = `${palette}\n\n${tests}`;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareSourceCode',
+  name: 'Stoic',
+  description: t.meta.description,
+  url: site.url,
+  codeRepository: site.repo,
+  programmingLanguage: { '@type': 'ComputerLanguage', name: 'Rust' },
+  runtimePlatform: 'macOS, Linux, Windows',
+  isAccessibleForFree: true,
+  keywords: 'specification language, AI agents, test locking, verification, LLM, coding agents, CI',
+};
+---
+<Base title="Stoic" description={t.meta.description} markdown="/docs/index.md" jsonLd={jsonLd}>
+  <Hero />
+
+  <!-- 2. tension -->
+  <section class="section problem" aria-labelledby="problem-title">
+    <div class="wrap grid">
+      <h2 id="problem-title" class="h-1 title" data-split><Split text={t.problem.title} /></h2>
+      <div class="body stack" data-reveal style="--delay:120">
+        {t.problem.body.map((p) => <p>{p}</p>)}
+      </div>
+      <ol class="guarantees" aria-label={t.problem.guaranteesLabel}>
+        {t.problem.guarantees.map((g, i) => (
+          <li class="guarantee" data-reveal style={`--delay:${i * 120}`}>
+            <code class="g-mark" aria-hidden="true">{g.mark}</code>
+            <p class="g-title">{g.title}</p>
+            <p class="g-body">{g.body} <code>{g.cmd}</code></p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+
+  <!-- 3. mechanism -->
+  <section class="section loop" aria-labelledby="loop-title">
+    <div class="wrap">
+      <div class="head">
+        <h2 id="loop-title" class="h-1" data-split><Split text={t.loop.title} /></h2>
+        <p class="lede" data-reveal>{t.loop.lede}</p>
+      </div>
+      <ol class="verbs">
+        {t.loop.steps.map((s, i) => (
+          <li data-reveal style={`--delay:${i * 90};--k:${i}`}>
+            <span class="rule draw" aria-hidden="true"></span>
+            <span class="n num">0{i + 1}</span>
+            <h3 class="h-3 verb">{s.verb}</h3>
+            <code class="cmd">{s.cmd.split(' ').map((w, j) => <>{j > 0 && ' '}<span class="nw">{w}</span></>)}</code>
+            <p>{s.body}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <!-- 4. the language -->
+  <section class="section language" aria-labelledby="glyphs-title">
+    <div class="wrap">
+      <div class="split">
+        <div>
+          <h2 id="glyphs-title" class="h-1" data-split><Split text={t.glyphs.title} /></h2>
+        </div>
+        <p class="lede" data-reveal>{t.glyphs.body}</p>
+      </div>
+      <p class="label sub">{t.glyphs.anatomyLabel}</p>
+      <Anatomy />
+      <div class="table-wrap">
+        <GlyphTable compact />
+      </div>
+      <p class="more"><a class="btn" href="/docs/glyphs/">{t.glyphs.cta}<span class="arrow" aria-hidden="true">→</span></a></p>
+    </div>
+  </section>
+
+  <!-- 5. range -->
+  <section class="section everywhere" aria-labelledby="everywhere-title">
+    <div class="wrap">
+      <div class="split">
+        <div>
+          <h2 id="everywhere-title" class="h-1" data-split><Split text={t.everywhere.title} /></h2>
+        </div>
+        <p class="lede" data-reveal>{t.everywhere.lede}</p>
+      </div>
+      <Domains />
+    </div>
+  </section>
+
+  <!-- 6. agents and cheap models -->
+  <section class="section agents" aria-labelledby="agents-title">
+    <div class="wrap">
+      <div class="split">
+        <div>
+          <h2 id="agents-title" class="h-1" data-split><Split text={t.agents.title} /></h2>
+        </div>
+        <p class="lede" data-reveal>{t.agents.lede}</p>
+      </div>
+      <ul class="cards" role="list" data-spot-area>
+        {t.agents.cards.map((c, i) => (
+          <li class="card" data-spot data-reveal style={`--delay:${(i % 3) * 90}`}>
+            <code class="cmd">{c.cmd}</code>
+            <h3 class="h-4">{c.title}</h3>
+            <p>{c.body}</p>
+          </li>
+        ))}
+      </ul>
+      <p class="more"><a class="btn" href="/docs/start-with-an-agent/" data-track="landing-agent-start">{t.agents.cta}<span class="arrow" aria-hidden="true">→</span></a></p>
+    </div>
+  </section>
+
+
+  <!-- 8. proof of work -->
+  <section class="section self" aria-labelledby="self-title">
+    <div class="wrap grid">
+      <div class="s-head">
+        <h2 id="self-title" class="h-1" data-split><Split text={t.self.title} /></h2>
+        <p class="lede" data-reveal>{t.self.body}</p>
+        <p><a href={`${site.repo}/blob/main/site/spec/site.stoic`} rel="noopener">{t.self.specLink} →</a></p>
+      </div>
+      <div class="s-body">
+        <figure class="rosetta is-source" data-stoic="source">
+          <div class="ro-head"><span class="ro-file">site/spec/site.stoic</span><span class="ro-tag">excerpt</span></div>
+          <pre class="ro-code" tabindex="0"><code set:html={highlight(excerpt)} /></pre>
+        </figure>
+        <pre class="term" aria-label={t.self.verdictLabel}><code set:html={terminalHtml('$ pnpm verify')} />
+<code class="verdict-line" data-verdict-line>{'run `pnpm verify` to stamp this line with the real verdict'}</code></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. free -->
+  <section class="section open" aria-labelledby="open-title">
+    <div class="wrap grid">
+      <div class="o-main">
+        <h2 id="open-title" class="h-1" data-split><Split text={t.open.title} /></h2>
+        <p class="lede" data-reveal>{t.open.body}</p>
+      </div>
+      <aside class="o-sponsor" data-reveal aria-labelledby="sponsor-title">
+        <h3 id="sponsor-title" class="h-3">{t.open.sponsorTitle}</h3>
+        <p>{t.open.sponsorBody}</p>
+        <a class="btn btn-solid" href="/sponsor/" data-track="landing-sponsor">{t.open.sponsorCta}<span class="arrow" aria-hidden="true">→</span></a>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 10. close -->
+  <section class="section final" aria-labelledby="final-title">
+    <div class="wrap">
+      <h2 id="final-title" class="display" data-split>
+        <Split text={t.final.title[0]} /> <span class="ok"><Split text={t.final.title[1]} start={3} /></span>
+      </h2>
+      <div class="final-row" data-reveal style="--delay:200">
+        <div class="copy">
+          <code>{site.install}</code>
+          <button type="button" class="swap" data-copy={site.install} data-track="copy-install-final"><span data-when="idle">{t.ui.copy}</span><span data-when="done">{t.ui.copied}</span></button>
+        </div>
+        <a class="btn btn-solid" href="/docs/" data-track="final-start" data-magnetic>{t.final.cta}<span class="arrow" aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .split { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--space-m); row-gap: var(--space-m); align-items: end; margin-bottom: var(--space-2xl); }
+  .split > :first-child { grid-column: 1 / span 7; }
+  .split > .lede { grid-column: 8 / -1; max-width: 40ch; }
+  .split .label, .head .label, .c-head .label, .s-head .label, .o-main .label { margin-bottom: var(--space-s); }
+
+  /* problem */
+  .problem { background: var(--bg-2); }
+  .problem .title { grid-column: 1 / span 8; }
+  .problem .body { grid-column: 7 / -1; margin-top: var(--space-xl); max-width: 58ch; font-size: var(--step-0); }
+  /* three guarantees: what Stoic does by construction, each with what does it */
+  .guarantees { grid-column: 1 / -1; list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-m); margin-top: var(--space-3xl); }
+  .guarantee { border-top: var(--hairline) solid var(--rule-strong); padding-top: var(--space-m); display: grid; gap: var(--space-xs); align-content: start; }
+  .g-mark { font-family: var(--font-mono); font-size: var(--step-5); line-height: 1; letter-spacing: -0.04em; color: var(--ok); font-weight: 300; background: none; padding: 0; }
+  .g-title { font-family: var(--font-display); font-size: var(--step-2); line-height: 1.15; letter-spacing: var(--track-2); max-width: 18ch; }
+  .g-body { color: var(--fg-2); font-size: var(--step-n1); max-width: 36ch; }
+
+  /* loop */
+  .head { display: grid; gap: 0; margin-bottom: var(--space-2xl); }
+  .head .lede { margin-top: var(--space-m); max-width: 46ch; }
+  .verbs { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-m); counter-reset: v; }
+  .verbs li { position: relative; padding-top: var(--space-m); display: grid; gap: var(--space-2xs); align-content: start; }
+  .verbs .rule { position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--fg); }
+  .verbs .n { font-family: var(--font-mono); font-size: var(--step-n2); color: var(--fg-3); }
+  .verbs .verb { font-style: italic; font-weight: 360; }
+  .verbs .cmd, .cards .cmd { justify-self: start; font-size: var(--step-n2); padding: 0.3em 0.55em; border-radius: var(--r-1); background: var(--bg-2); color: var(--fg-2); }
+  .nw { white-space: nowrap; }
+  .verbs p { color: var(--fg-2); font-size: var(--step-n1); }
+
+  /* the five verbs light up in order as the loop scrolls through */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .loop { view-timeline: --loop block; }
+      .verbs li { animation: verb-on linear both; animation-timeline: --loop; animation-range: cover calc(28% + var(--k) * 5%) cover calc(36% + var(--k) * 5%); }
+      .verbs .verb { animation: verb-ink linear both; animation-timeline: --loop; animation-range: cover calc(30% + var(--k) * 5%) cover calc(40% + var(--k) * 5%); }
+    }
+  }
+  @keyframes verb-on { from { opacity: 0.15; transform: translateY(1.5em); } to { opacity: 1; transform: none; } }
+  @keyframes verb-ink { from { color: var(--fg-3); } to { color: var(--fg); } }
+
+  /* agent cards: a soft light follows the pointer across the grid */
+  .card { transition: background var(--d-3) var(--ease-out); }
+
+  /* language */
+  .sub { margin-bottom: var(--space-m); }
+  .table-wrap { margin-top: var(--space-3xl); }
+  .more { margin-top: var(--space-l); }
+
+  /* agents */
+  .agents { background: var(--term-bg); color: var(--term-fg); --fg: var(--chalk); --fg-2: var(--chalk-muted); --fg-3: #8F8B7E; --bg-2: var(--basalt-2); --rule: #ffffff1a; --rule-strong: #ffffff33; --ok: var(--verdigris-dark); --link: var(--verdigris-dark); }
+  .cards { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--rule); border-left: 1px solid var(--rule); }
+  .card { padding: var(--space-l) var(--space-m); border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); display: grid; gap: var(--space-xs); align-content: start; }
+  .card p { color: var(--fg-2); font-size: var(--step-n1); }
+  .cards .cmd { background: #ffffff0d; color: var(--ok); }
+
+
+  /* self */
+  .s-head { grid-column: 1 / span 5; display: grid; align-content: start; }
+  .s-head .lede { margin-block: var(--space-m); }
+  .s-head a { color: var(--link); }
+  .s-body { grid-column: 7 / -1; }
+  .s-body .rosetta { margin-top: 0; }
+  .s-body .ro-code { max-height: 26rem; overflow: auto; }
+  .verdict-line { color: var(--term-2); }
+
+  /* open */
+  .o-main { grid-column: 1 / span 7; }
+  .o-main .lede { margin-top: var(--space-m); max-width: 40ch; }
+  .o-sponsor { grid-column: 9 / -1; align-self: end; display: grid; gap: var(--space-s); justify-items: start; padding: var(--space-m); border: var(--hairline) solid var(--rule-strong); border-radius: var(--r-3); }
+  .o-sponsor p { color: var(--fg-2); font-size: var(--step-n1); }
+
+  /* close */
+  .final { padding-bottom: var(--space-3xl); }
+  .final { position: relative; overflow: clip; }
+  .final .display { font-size: var(--step-6); letter-spacing: var(--track-6); max-width: 12ch; }
+  .final-row { display: flex; flex-wrap: wrap; gap: var(--space-s); margin-top: var(--space-xl); align-items: center; }
+
+  @media (max-width: 63.99em) {
+    .split > :first-child, .split > .lede, .problem .title, .problem .body, .s-head, .s-body, .o-main, .o-sponsor { grid-column: 1 / -1; }
+    .problem .body { margin-top: var(--space-m); }
+    .verbs { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--space-xl); }
+    .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .c-table, .s-body, .o-sponsor { margin-top: var(--space-xl); }
+  }
+  @media (max-width: 47.99em) {
+    .verbs, .cards, .guarantees { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

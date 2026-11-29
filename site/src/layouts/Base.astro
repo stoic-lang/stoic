@@ -1,0 +1,79 @@
+---
+import '../styles/base.css';
+import { Font } from 'astro:assets';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { site } from '../config';
+import { strings } from '../i18n';
+
+interface Props {
+  title: string;
+  description: string;
+  /** Markdown twin of this page, for agents */
+  markdown?: string;
+  jsonLd?: Record<string, unknown>;
+  ogImage?: string;
+  bare?: boolean;
+}
+const { title, description, markdown, jsonLd, ogImage = '/og.png', bare = false } = Astro.props;
+const t = strings(Astro.currentLocale);
+const canonical = new URL(Astro.url.pathname, Astro.site ?? site.url).href;
+const fullTitle = title === t.meta.siteName ? `${t.meta.siteName} — ${t.meta.tagline}` : `${title} · ${t.meta.siteName}`;
+const og = new URL(ogImage, Astro.site ?? site.url).href;
+// Prefetch likely next pages on hover, with no script of our own (Speculation Rules). Prefetch, not prerender: a prerender runs the whole page in the background.
+const speculation = JSON.stringify({ prefetch: [{ where: { href_matches: '/*' }, eagerness: 'moderate' }] });
+const { cloudflareToken, plausibleDomain } = site.analytics;
+---
+<!doctype html>
+<html lang={t.meta.lang} dir={t.meta.dir}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <Font cssVariable="--font-display" preload />
+    <Font cssVariable="--font-text" preload />
+    <Font cssVariable="--font-mono" preload />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="sitemap" href="/sitemap.xml" />
+    <link rel="alternate" hreflang="en" href={canonical} />
+    <link rel="alternate" hreflang="x-default" href={canonical} />
+    {markdown && <link rel="alternate" type="text/markdown" href={markdown} title="Markdown" />}
+    <link rel="help" type="text/plain" href="/llms.txt" title="llms.txt" />
+    <meta name="theme-color" content="#F3F0E8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#11110E" media="(prefers-color-scheme: dark)" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={t.meta.siteName} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={og} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={og} />
+    <script is:inline>(function(){var d=document.documentElement;d.classList.add('js');setTimeout(function(){if(!d.hasAttribute('data-ready'))d.classList.remove('js')},2500);try{var t=localStorage.getItem('stoic-theme');if(t==='light'||t==='dark')d.dataset.theme=t}catch(e){}})();</script>
+    <script type="speculationrules" set:html={speculation} />
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+    {cloudflareToken && (
+      <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: cloudflareToken })} />
+    )}
+    {plausibleDomain && <script defer data-domain={plausibleDomain} src="https://plausible.io/js/script.outbound-links.tagged-events.js" />}
+  </head>
+  <body>
+    <a class="skip" href="#main">{t.nav.skip}</a>
+    {!bare && <Header />}
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    {!bare && <Footer />}
+    <script>
+      import '../scripts/site';
+    </script>
+  </body>
+</html>
