@@ -16,7 +16,7 @@
     },
     {
       "path": "cli.stoic",
-      "spec": "94e8b6352865ab603967e1664a7e660ebe865680f7962d0a4720daa4bb599eec",
+      "spec": "91bbab9b42e83a6d3ae8fd6c0a7d55cb9275ed87fd647530ece9e6fac136b689",
       "rest": "cb39c26b6017cc97ffc8d9859ddb2e49a9b195282bf884c68c13e301404f6dff"
     },
     {
@@ -151,7 +151,7 @@
     {
       "name": "cli",
       "file": "cli.stoic",
-      "hash": "ff68e0393bdb8f5589257acf173301e546eabe697b5add1f7aab8720f82b03d3"
+      "hash": "d138020468f9ed73973d7c45904e767bb3924bfcab508fde98a690fe4bb5288d"
     },
     {
       "name": "fmt",
@@ -199,7 +199,7 @@
       "name": "check",
       "file": "cli.stoic",
       "top": "cli",
-      "hash": "db5000ee4eadd3456773f9ae49989d9e11c8ef0159f1f8ada14659f13e08b6c2"
+      "hash": "93bf7e205f519c3ef7680f1d1188a1e453e11259c17a330b37a461f07354b364"
     },
     {
       "name": "version",
@@ -2454,7 +2454,7 @@
       "id": "cli_check_clean",
       "file": "cli.stoic",
       "target": "check",
-      "hash": "973af87748d2651cf440abda13661d0112167ba3bd8d3abe85f90fbbffaa5355",
+      "hash": "630ee808a63e845564fe96698240c15d4b6a766ddfef614839b829c8572b7eff",
       "own": "87045622ef894a015ad2419dbbf42aaf442fa11ecc20353ae54d8d98a5d4a773",
       "skeleton": "00252ea644bbd4ccd01ab64e8f454be44bb1f5cf2beb9430af8122c3df936a70",
       "summary": "test of `check`: given a temp project with a.stoic holding F, locked with stoic lock a.stoic; on run with \"a.stoic\"; expect \"stdout is the summary alone, exit 0\" (not checked); expect `summary` exactly \"checked 1 file(s): they compile, are formatted and match stoic.lock\" (reported back and compared)",
@@ -2469,7 +2469,7 @@
       "id": "cli_check_drift",
       "file": "cli.stoic",
       "target": "check",
-      "hash": "4599ac45d58cb5cd8c08b44bf6caa89627160d4d49bc0ba92cf76be539ffbcfb",
+      "hash": "8e63e65a4ba1801667f7bf7ba6c471e0c918365882ba5c30aec45b08a0f6743c",
       "own": "559b934aadd35fbc78227823b6691290f2a423287f68c29841142cb5e57e5d4c",
       "skeleton": "c11c0aeea7ac467505a988a38ce8f5db459b668b17134ad7c8fca147387a560c",
       "summary": "test of `check` (\"what stoic verify /dev/null --no-against shows, without a MISSING line per locked test\"): given a temp project with a.stoic holding F, locked with stoic lock a.stoic, then t1's =>\"done\" changed to =>\"done!\"; on run with \"a.stoic\"; expect \"stdout is exactly 'DRIFT    a.stoic: the spec changed since it was locked', 'DRIFT    test `t1` changed since it was locked' and the summary, exit 1\" (not checked); expect `summary` exactly \"checked 1 file(s): 2 change(s) since stoic.lock (tests: 1 changed, 0 only through their target, 0 added, 0 removed); review them, then relock: stoic lock a.stoic\" (reported back and compared)",
@@ -2484,7 +2484,7 @@
       "id": "cli_check_compile_and_format",
       "file": "cli.stoic",
       "target": "check",
-      "hash": "538ccb2bd3118a83ac66b9567ea709a9d8904b37bea5c24a04fbf0b3e3e27ac7",
+      "hash": "06312780e94c43a8c0f00f4b82f42b7cdaf77010ffd73eaa847b4df685d0b138",
       "own": "3622da10c5c44d4688463c98597d2ee4731eb295838042cfb232e7f863047ddb",
       "skeleton": "7250097a7b3d0fd1fc5f9bf13bcea5848919ad02b7d7c7f0ca73be504d5a341e",
       "summary": "test of `check`: given a temp project with a.stoic holding <a   @go/>, b.stoic holding <a></b>, and no lock, paths = \".\"; on run with \".\"; expect \"stderr has b.stoic's error, 'error: mismatched closing tag: expected `</a>`, found `</b>`'\" (not checked); expect `format` exactly \"FORMAT   ./a.stoic: not formatted (stoic fmt ./a.stoic)\" (reported back and compared); expect `summary` exactly \"checked 2 file(s): 1 doesn't compile, 1 not formatted, stoic.lock doesn't exist yet (stoic lock writes it)\" (reported back and compared); expect \"exit 1\" (not checked)",
