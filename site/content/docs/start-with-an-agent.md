@@ -15,8 +15,12 @@ Set this repository up with Stoic, a small spec language whose toolchain
 locks tests and checks every change against them. Its docs, as Markdown,
 start at https://stoic-lang.org/llms.txt
 
-1. If `stoic --version` fails, install it:
-   cargo install --git https://github.com/stoic-lang/stoic stoic
+1. If `stoic --version` fails, install it. On macOS or Linux:
+   curl --proto '=https' --tlsv1.2 -LsSf https://github.com/stoic-lang/stoic/releases/latest/download/stoic-lang-installer.sh | sh
+   On Windows (PowerShell):
+   irm https://github.com/stoic-lang/stoic/releases/latest/download/stoic-lang-installer.ps1 | iex
+   Or, with Rust: cargo install stoic-lang
+   Each puts stoic in ~/.cargo/bin; add it to PATH if it isn't there.
 2. In the repository root, run `stoic init`, then
    `stoic gate --install all git`. That writes an example spec.stoic, a CI
    workflow, hooks that make agent tools ask `stoic gate` before they write

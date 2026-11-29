@@ -10,12 +10,14 @@ Stoic is a small language for saying what software must do, and a toolchain that
 
 ## Install
 
-Stoic is a single binary, written in Rust, for macOS, Linux and Windows. Nothing runs in the background and nothing phones home.
+Stoic is a single binary, written in Rust, for macOS, Linux and Windows, and you don't need Rust to install it. Nothing runs in the background and nothing phones home. On macOS and Linux:
 
 ```sh
-$ cargo install --git https://github.com/stoic-lang/stoic stoic
+$ curl --proto '=https' --tlsv1.2 -LsSf https://github.com/stoic-lang/stoic/releases/latest/download/stoic-lang-installer.sh | sh
 $ stoic --version
 ```
+
+On Windows, in PowerShell, `powershell -ExecutionPolicy Bypass -c "irm https://github.com/stoic-lang/stoic/releases/latest/download/stoic-lang-installer.ps1 | iex"`. With Homebrew, `brew install stoic-lang/tap/stoic`; with Rust, `cargo install stoic-lang` (the crate is `stoic-lang`, the command `stoic`). These work once the first release is published; until then, `cargo install --git https://github.com/stoic-lang/stoic stoic-lang` builds it from the repository.
 
 To start a project with an example spec, a CI workflow and a merge rule for the lock, run `stoic init`. To have your agent's tools refuse implementation code until its spec change is locked, and give them the skill that teaches the loop, run `stoic gate --install all`.
 

@@ -230,6 +230,16 @@ run('agent_start', () => {
   }
   observe('agent_start', 'unknown', unknown);
 });
+run('install_line', () => {
+  // the install lines: a <code> beside a copy control, in a .copy box
+  const boxes = [...landing.html.matchAll(/<div\b[^>]*class="copy"[^>]*>([\s\S]*?)<\/div>/g)].map((m) => m[1]);
+  const shown = boxes.map((b) => /<code\b[^>]*>([\s\S]*?)<\/code>/.exec(b)?.[1]).filter(Boolean).map(unescape);
+  const copied = boxes.map((b) => /data-copy="([^"]+)"/.exec(b)?.[1]).filter(Boolean).map(unescape);
+  const commands = [...new Set([...shown, ...copied].map((c) => c.trim()))];
+  observe('install_line', 'commands', commands.length);
+  observe('install_line', 'downloads', [...new Set(commands.flatMap((c) => c.match(/https:\/\/\S+/g) ?? []))]);
+  observe('install_line', 'cargo', commands.some((c) => /\bcargo\b/.test(c)));
+});
 run('llms_txt_leads', () => {
   const llms = readFileSync(path.join(dist, 'llms.txt'), 'utf8');
   const first = /\]\(([^)]+)\)/.exec(llms)?.[1];
