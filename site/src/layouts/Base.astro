@@ -57,7 +57,8 @@ const { cloudflareToken, plausibleDomain } = site.analytics;
     <meta name="twitter:title" content={fullTitle} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={og} />
-    <script is:inline>(function(){var d=document.documentElement;d.classList.add('js');setTimeout(function(){if(!d.hasAttribute('data-ready'))d.classList.remove('js')},2500);try{var t=localStorage.getItem('stoic-theme');if(t==='light'||t==='dark')d.dataset.theme=t}catch(e){}})();</script>
+    {/* Before the first paint: html.js (with a failsafe), the saved theme, and html[data-os] (windows, macos or linux) for the install box. */}
+    <script is:inline>(function(){var d=document.documentElement;d.classList.add('js');setTimeout(function(){if(!d.hasAttribute('data-ready'))d.classList.remove('js')},2500);try{var t=localStorage.getItem('stoic-theme');if(t==='light'||t==='dark')d.dataset.theme=t}catch(e){}var n=navigator,p=((n.userAgentData&&n.userAgentData.platform)||n.platform||'')+' '+n.userAgent,o=/\bwin/i.test(p)?'windows':/\bmac|iphone|ipad/i.test(p)?'macos':/linux|x11|cros/i.test(p)?'linux':'';if(o)d.dataset.os=o})();</script>
     <script type="speculationrules" set:html={speculation} />
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
     {cloudflareToken && (

@@ -13,7 +13,7 @@ export const GET: APIRoute = ({ site: base }) => {
 
 > ${en.meta.description}
 
-To set a repository up with Stoic, start at [Start with an agent](${url('/docs/start-with-an-agent.md')}): one prompt that installs Stoic (on macOS and Linux \`${site.install}\`; on Windows \`${site.installWindows}\`; or \`brew install stoic-lang/tap/stoic\`, or \`cargo install stoic-lang\`), runs \`stoic init\` and \`stoic gate --install all git\`, writes the spec first, has the user confirm the compiler's reading of it, then locks it and runs the loop until \`stoic verify --strict\` passes.
+To set a repository up with Stoic, start at [Start with an agent](${url('/docs/start-with-an-agent.md')}): one prompt that installs Stoic (${site.installs.map((i) => `${en.install.plain[i.id]}: \`${i.command}\``).join('; ')}; until the first release is published, \`${site.installFromSource}\`), runs \`stoic init\` and \`stoic gate --install all git\`, writes the spec first, has the user confirm the compiler's reading of it, then locks it and runs the loop until \`stoic verify --strict\` passes.
 
 Stoic is a compiler and toolchain (one Rust binary, \`stoic\`, from the crate \`stoic-lang\`, for macOS, Linux and Windows). The loop: write a .stoic spec; \`stoic FILE\` reads it back in English; \`stoic lock\` freezes the tests it defines into stoic.lock; \`stoic brief\` prints the exact instructions for an implementing agent; the tests report results (\`pass ID = observed value\`) and \`stoic verify results.txt --strict\` checks them against the lock.
 

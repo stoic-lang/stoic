@@ -167,6 +167,38 @@ kbd { padding: 0.1em 0.4em; border: var(--hairline) solid var(--rule-strong); bo
 }
 .copy button:hover { color: var(--fg); }
 .copy button[data-done] { color: var(--ok); }
+.copy[data-os='windows'] code::before { content: '> '; }
+
+/* ---------- the install box (lib/install.ts): a tab per way to install, one command each ----------
+   Without scripts every panel shows under its own label. With them, the panels share one
+   cell behind the tabs, so the box is as wide and tall as its longest command whichever tab
+   is open, and the visitor's system (html[data-os]) is on show from the first paint. */
+.install { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--space-xs); width: fit-content; max-width: 100%; min-width: 0; }
+.install .tablist { display: none; }
+.install-panel { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: var(--space-3xs); min-width: 0; }
+.install-panel + .install-panel { margin-top: var(--space-2xs); }
+.install .copy { width: 100%; }
+/* the note wraps to the box; it never widens it */
+.install-note { width: 0; min-width: 100%; font-size: var(--step-n1); color: var(--fg-2); text-wrap: pretty; }
+.js .install .tablist { display: flex; gap: var(--space-3xs); overflow-x: auto; scrollbar-width: none; border-bottom: var(--hairline) solid var(--rule); }
+.install [role='tab'] {
+  padding: var(--space-2xs) var(--space-xs); font-weight: 600; font-size: var(--step-n1); white-space: nowrap;
+  color: var(--fg-2); border-bottom: 2px solid transparent; margin-bottom: -1px;
+  transition: color var(--d-1) var(--ease-out), border-color var(--d-2) var(--ease-out);
+}
+.install [role='tab']:first-child { padding-left: 0; }
+@media (max-width: 29.99em) { .install [role='tab'] { padding-inline: var(--space-2xs); } }
+.install [role='tab']:hover { color: var(--fg); }
+.install [role='tab'][aria-selected='true'] { color: var(--fg); border-color: var(--ok); }
+.js .install-panels { display: grid; }
+.js .install-panel { grid-area: 1 / 1; margin-top: 0; }
+.js .install-panel[data-off] { visibility: hidden; }
+.js .install-label { display: none; }
+/* a Windows visitor's tab is on show before the tab script runs */
+:root.js[data-os='windows'] .install:not(.is-tabbed) .install-panel[data-os='unix'] { visibility: hidden; }
+:root.js[data-os='windows'] .install:not(.is-tabbed) .install-panel[data-os='windows'] { visibility: visible; }
+:root.js[data-os='windows'] .install:not(.is-tabbed) [role='tab'][data-os='unix'] { color: var(--fg-2); border-color: transparent; }
+:root.js[data-os='windows'] .install:not(.is-tabbed) [role='tab'][data-os='windows'] { color: var(--fg); border-color: var(--ok); }
 
 /* ---------- reveals: present in the HTML, animated only when motion is welcome ---------- */
 @media (prefers-reduced-motion: no-preference) {

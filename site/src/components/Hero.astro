@@ -1,6 +1,7 @@
 ---
 import { strings } from '../i18n';
 import { site } from '../config';
+import { copyBox } from '../lib/install';
 import { esc, highlight } from '../lib/stoic';
 import { terminalHtml } from '../lib/docs';
 import { heroSession, heroSpec, otherAgentDiff } from '../lib/demo';
@@ -8,6 +9,7 @@ import GlyphField from './GlyphField.astro';
 
 const t = strings(Astro.currentLocale);
 const s = heroSession();
+const heroInstalls = site.installs.filter((i) => i.os.length);
 
 // One timeline, computed here, played by CSS. --at is when a line starts, --n its length.
 let clock = 500;
@@ -98,9 +100,10 @@ const letters = t.hero.title.map((word) =>
           <a class="btn btn-solid" href="/docs/" data-track="hero-start" data-magnetic>{t.hero.primary}<span class="arrow" aria-hidden="true">→</span></a>
           <a class="btn" href="/why/" data-track="hero-why">{t.hero.secondary}</a>
         </div>
-        <div class="copy">
-          <code id="install-cmd">{site.install}</code>
-          <button type="button" class="swap" data-copy={site.install} data-track="copy-install"><span data-when="idle">{t.ui.copy}</span><span data-when="done">{t.ui.copied}</span></button>
+        <div class="hero-install">
+          {/* the visitor's command: macOS & Linux unless html[data-os] says Windows; the others are a link away */}
+          {heroInstalls.map((i, n) => <Fragment set:html={copyBox(i, `copy-install-hero-${i.id}`, n ? ' data-off' : '')} />)}
+          <a class="install-more" href="/docs/#install" data-track="hero-install-more">{t.install.more}<span class="arrow" aria-hidden="true">→</span></a>
         </div>
         <p class="agent-start">{t.hero.agentLead} <a href="/docs/start-with-an-agent/" data-track="hero-agent">{t.hero.agentCta}<span class="arrow" aria-hidden="true">→</span></a></p>
         <p class="free">{t.hero.free}</p>
@@ -313,6 +316,15 @@ const letters = t.hero.title.map((word) =>
   .ctas { min-width: 0; grid-column: 8 / -1; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-s); justify-items: start; }
   .row { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
   .free { font-size: var(--step-n1); color: var(--fg-2); }
+  /* one command, the visitor's: set:html boxes, so their rules are global, under .hero-install */
+  .hero-install { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; row-gap: var(--space-2xs); max-width: 100%; min-width: 0; }
+  .hero-install :global(.copy[data-off]) { display: none; }
+  :global(:root[data-os='windows']) .hero-install :global(.copy[data-os='windows']) { display: flex; }
+  :global(:root[data-os='windows']) .hero-install :global(.copy[data-os='unix']) { display: none; }
+  .install-more { font-size: var(--step-n1); color: var(--fg-2); text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 0.25em; transition: color var(--d-1) var(--ease-out); }
+  .install-more:hover { color: var(--fg); }
+  .install-more .arrow { display: inline-block; margin-left: 0.3em; transition: transform var(--d-2) var(--ease-out); }
+  .install-more:hover .arrow { transform: translateX(0.2em); }
   .agent-start { font-size: var(--step-0); color: var(--fg-2); }
   .agent-start a { color: var(--link); font-weight: 600; text-underline-offset: 0.2em; }
   .agent-start .arrow { display: inline-block; margin-left: 0.3em; transition: transform var(--d-2) var(--ease-out); }

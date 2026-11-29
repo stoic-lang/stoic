@@ -1,11 +1,12 @@
 // The docs: Markdown files rendered at build time. The same files are served
-// verbatim as each page's Markdown twin (/docs/<slug>.md), so humans and agents
-// read one source.
+// as each page's Markdown twin (/docs/<slug>.md), so humans and agents
+// read one source (an ```install box becomes the plain list of its commands).
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { Marked, type Tokens } from 'marked';
 import { compile, esc, highlight, proseHtml } from './stoic';
 import { site } from '../config';
+import { installHtml, installMarkdown } from './install';
 
 import { siteRoot as root } from './paths';
 
@@ -208,6 +209,7 @@ export function render(doc: Doc): Rendered {
         const [kind, ...rest] = (lang ?? '').split(/\s+/);
         const title = rest.find((r) => r.startsWith('title='))?.slice(6);
         if (kind === 'prompt') return promptHtml(text);
+        if (kind === 'install') return installHtml(doc.slug || 'docs');
         if (kind === 'stoic') {
           const mode = rest.includes('error') ? 'error' : rest.includes('source') ? 'source' : 'ok';
           return rosetta(text, { title, expect: mode });
@@ -242,7 +244,8 @@ export function render(doc: Doc): Rendered {
     kicker: data.kicker ?? doc.verb ?? '',
     html,
     headings,
-    markdown: raw,
+    // the twin is the file as written, with the install box as the list of its commands
+    markdown: raw.replace(/^```install[^\n]*\n(?:(?!```)[^\n]*\n)*```$/m, installMarkdown()),
     examples: exampleCount - before,
   };
 }
@@ -264,7 +267,7 @@ export const twinHref = (slug: string) => `/docs/${slug || 'index'}.md`;
 /** Long-form pages outside the docs, rendered the same way, with Markdown twins at /<slug>.md. */
 export const essays: Doc[] = [
   { slug: 'why', file: 'content/pages/why.md' },
-  { slug: 'sponsor', file: 'content/pages/sponsor.md' },
+  { slug: 'support', file: 'content/pages/support.md' },
 ];
 const essayMemo = new Map<string, Rendered>();
 export function renderEssay(slug: string): Rendered {

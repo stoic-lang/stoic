@@ -192,6 +192,9 @@ document.querySelectorAll<HTMLElement>('[data-tabs]').forEach((box) => {
     if (focus) tabs[i].focus();
   };
   box.classList.add('is-tabbed');
+  // A tab may name the systems it is for (data-for, the install box's); it opens for a visitor on one.
+  const os = root.dataset.os;
+  const mine = os ? tabs.findIndex((t) => (t.dataset.for ?? '').split(' ').includes(os)) : -1;
   tabs.forEach((t, i) => {
     t.addEventListener('click', () => select(i));
     t.addEventListener('keydown', (e) => {
@@ -203,7 +206,7 @@ document.querySelectorAll<HTMLElement>('[data-tabs]').forEach((box) => {
       }
     });
   });
-  select(0);
+  select(Math.max(0, mine));
 });
 
 // --- analytics: only when a provider was configured at build time ----------------
