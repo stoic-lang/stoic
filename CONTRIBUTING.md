@@ -57,6 +57,28 @@ An `UNSPECIFIED src/…` line is code no locked test runs: specify it or remove 
 [`AGENTS.md`](AGENTS.md) has the full checklist, written for AI coding agents and humans
 alike.
 
+## Commit messages
+
+Commit messages are [Conventional Commits](https://www.conventionalcommits.org/):
+`type(scope): summary`, the summary lowercase and imperative (`fix(lock): name the
+relock command's paths with /`). The type is one of `feat`, `fix`, `perf`, `refactor`,
+`docs`, `test`, `style`, `build`, `ci`, `chore` or `revert`. The scope is optional, and
+`!` before the colon marks a breaking change. Git's own `Merge …`, `Revert "…"`,
+`fixup!` and `squash!` subjects pass too. Don't credit an AI agent: no `Co-Authored-By:`
+trailer naming one, and no "Generated with …" line.
+
+Releases come from these messages. release-please turns `feat`, `fix`, `perf`,
+`refactor` and `docs` commits into the changelog and the next version. To have the
+check run on every commit:
+
+```sh
+scripts/install-hooks.sh   # installs the commit-msg hook (scripts/hooks/commit-msg)
+```
+
+It writes only `commit-msg` and leaves the pre-commit gate (`stoic gate --install git`)
+alone. CI runs the same script on every commit of a pull request and on its title,
+because a squash merge commits the title.
+
 ## Pull requests
 
 - Keep each pull request to one change, with the spec, tests and code together.

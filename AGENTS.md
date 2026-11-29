@@ -49,3 +49,12 @@ Fixing code to meet the spec as it is needs a failing locked test in the results
 with `stoic gate --refactor "WHY" --lock spec/stoic.lock`. Never edit `spec/stoic.lock` by hand to get past
 the gate.
 <!-- stoic gate: end -->
+
+## Commit messages
+
+Use Conventional Commits, `type(scope): lowercase imperative summary`, with type one of
+feat, fix, docs, style, refactor, perf, test, build, ci, chore or revert. Add no
+`Co-Authored-By:` trailer naming an AI agent and no "Generated with" line. The
+`commit-msg` hook (`scripts/install-hooks.sh`) checks this, and so does CI, on every
+commit of a pull request and on its title. release-please builds the changelog from
+these messages.

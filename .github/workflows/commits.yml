@@ -1,0 +1,49 @@
+name: Commits
+
+# Every commit a pull request adds, and its title (what a squash merge
+# commits), must be a Conventional Commits message that credits no AI agent:
+# the same check as the commit-msg hook (scripts/hooks/commit-msg), which
+# release-please's changelog depends on.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  messages:
+    name: Conventional commit messages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The check, as the base branch has it
+        # So a pull request can't loosen the check it is checked by; the head's
+        # copy only when the base has none yet.
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git show "$BASE:scripts/hooks/commit-msg" > "$RUNNER_TEMP/commit-msg" 2>/dev/null ||
+            cp scripts/hooks/commit-msg "$RUNNER_TEMP/commit-msg"
+      - name: The pull request's title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          printf '%s\n' "$TITLE" > "$RUNNER_TEMP/title"
+          sh "$RUNNER_TEMP/commit-msg" "$RUNNER_TEMP/title"
+      - name: Each commit's message
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          status=0
+          for sha in $(git rev-list --reverse "$BASE..$HEAD"); do
+            git log -1 --format=%B "$sha" > "$RUNNER_TEMP/message"
+            if ! sh "$RUNNER_TEMP/commit-msg" "$RUNNER_TEMP/message"; then
+              echo "::error::commit $sha: its message is refused above"
+              status=1
+            fi
+          done
+          exit $status

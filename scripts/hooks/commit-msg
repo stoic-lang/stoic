@@ -1,0 +1,66 @@
+#!/bin/sh
+# Checks a commit message: a Conventional Commits subject, and no AI agent
+# credited in it. Git runs it as the commit-msg hook (scripts/install-hooks.sh
+# installs it); CI runs it on every commit of a pull request and on its title.
+#
+#   scripts/hooks/commit-msg FILE      check the message in FILE
+#
+# The subject is `type(scope)!: summary`: type one of the list below, the
+# scope and the `!` (a breaking change) optional, then `: ` and a lowercase
+# summary (`feat(lsp): add hover`). Git's own subjects pass as they are:
+# `Merge …`, `Revert "…"`, `fixup! …`, `squash! …`, `amend! …`.
+# Exits 1, saying why, when the message doesn't pass. Plain POSIX sh: no
+# dependencies, and Git for Windows' sh runs it too.
+
+types='feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert'
+agents='claude|anthropic|copilot|cursor|codex|openai|chatgpt|gpt-[0-9]|gemini|devin[- ]ai|aider|windsurf|codeium|tabnine|codewhisperer|amazon q'
+
+file=$1
+if [ -z "$file" ] || [ ! -r "$file" ]; then
+  echo "usage: scripts/hooks/commit-msg FILE (FILE holding the commit message)" >&2
+  exit 2
+fi
+
+# The message as git will record it: without comment lines, and without
+# everything below the scissors line of `git commit -v`.
+msg=$(sed -e '/^# -* >8 -*$/,$d' -e '/^#/d' "$file" | tr -d '\r')
+subject=$(printf '%s\n' "$msg" | sed -n '/[^[:space:]]/{p;q;}')
+
+# fail WHY: refuse the subject. refuse WHY: refuse the message for a line in it.
+fail() {
+  {
+    echo "commit-msg: $1"
+    [ -n "$subject" ] && echo "  subject: $subject"
+    echo "  Commit messages are Conventional Commits: type(scope): summary, e.g."
+    echo "  'fix(lock): name the relock command's paths with /'. Types: $(echo "$types" | sed 's/|/, /g')."
+    echo "  See CONTRIBUTING.md, \"Commit messages\"."
+  } >&2
+  exit 1
+}
+refuse() {
+  echo "commit-msg: $1 (CONTRIBUTING.md, \"Commit messages\")" >&2
+  exit 1
+}
+
+[ -n "$subject" ] || fail "the message is empty"
+
+case $subject in
+  'Merge '* | 'Revert "'* | 'fixup! '* | 'squash! '* | 'amend! '*) ;;
+  *)
+    printf '%s\n' "$subject" | grep -Eq "^($types)(\([^()[:space:]]+\))?!?: [^[:space:]]" ||
+      fail "the subject isn't type(scope): summary"
+    # A summary in sentence case (`Add x`); an acronym (`README`, `CI`) is fine.
+    printf '%s\n' "$subject" | grep -Eq '^[^:]*: [A-Z][a-z]' &&
+      fail "the summary starts with a capital letter; write it lowercase: 'add x', not 'Add x'"
+    ;;
+esac
+
+# No AI agent credited as an author, and no "Generated with …" line.
+coauthor=$(printf '%s\n' "$msg" | grep -Ei '^[[:space:]]*co-authored-by:' | grep -Ei "$agents" | sed -n 1p)
+[ -z "$coauthor" ] ||
+  refuse "remove the trailer '$coauthor': don't credit an AI agent as a co-author"
+generated=$(printf '%s\n' "$msg" | grep -Ei '^[^[:alnum:]]*generated (with|by) ' | sed -n 1p)
+[ -z "$generated" ] ||
+  refuse "remove the line '$generated': don't credit a tool for writing the commit"
+
+exit 0
