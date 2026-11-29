@@ -1,0 +1,245 @@
+{
+  "elements": [
+    {
+      "tag": "service",
+      "name": "api",
+      "binding": "container",
+      "events": [
+        {
+          "name": "deploy",
+          "handler": "roll out one zone at a time"
+        },
+        {
+          "name": "crash",
+          "handler": "restart and page oncall"
+        }
+      ],
+      "fields": [
+        {
+          "name": "image",
+          "own": {
+            "value": "ghcr.io/acme/api"
+          },
+          "resolved": {
+            "value": "ghcr.io/acme/api"
+          }
+        },
+        {
+          "name": "replicas",
+          "own": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 3
+              },
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 10
+              }
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 3
+              },
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 10
+              }
+            ]
+          }
+        },
+        {
+          "name": "cpu",
+          "own": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 2
+              }
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 2
+              }
+            ]
+          }
+        },
+        {
+          "name": "region",
+          "own": {
+            "rules": [
+              {
+                "kind": "matches",
+                "value": "eu-west-1"
+              }
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "matches",
+                "value": "eu-west-1"
+              }
+            ]
+          }
+        },
+        {
+          "name": "database",
+          "own": {
+            "refers_to": "db.users"
+          },
+          "resolved": {
+            "refers_to": "db.users"
+          }
+        }
+      ]
+    },
+    {
+      "tag": "service",
+      "name": "worker",
+      "like": "api",
+      "binding": "container",
+      "events": [
+        {
+          "name": "deploy",
+          "handler": "roll out one zone at a time"
+        },
+        {
+          "name": "message",
+          "handler": "process jobs from the queue",
+          "background": true
+        }
+      ],
+      "fields": [
+        {
+          "name": "image",
+          "own": {
+            "value": "ghcr.io/acme/api"
+          },
+          "resolved": {
+            "value": "ghcr.io/acme/api"
+          }
+        },
+        {
+          "name": "replicas",
+          "own": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 1
+              },
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 4
+              }
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 1
+              },
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 4
+              }
+            ]
+          }
+        },
+        {
+          "name": "cpu",
+          "own": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 2
+              }
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 2
+              }
+            ]
+          }
+        },
+        {
+          "name": "region",
+          "own": {
+            "rules": [
+              {
+                "kind": "matches",
+                "value": "eu-west-1"
+              }
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "matches",
+                "value": "eu-west-1"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "tag": "queue",
+      "name": "jobs",
+      "fields": [
+        {
+          "name": "retention",
+          "own": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 7
+              }
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 7
+              }
+            ]
+          }
+        },
+        {
+          "name": "consumers",
+          "own": {
+            "refers_to": "worker"
+          },
+          "resolved": {
+            "refers_to": "worker"
+          }
+        }
+      ]
+    }
+  ]
+}

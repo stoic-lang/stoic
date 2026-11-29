@@ -1,0 +1,6 @@
+<!-- Fine-tuning: a quoted string touching a word is a note on that word -->
+<button"pill shaped, brand color" @~+click"debounce 300ms"="save draft" />
+<form=account #email"company domain only"("email") #password"show a strength meter"(>=12, !" ") />
+<table=orders #created(sort"newest first", filter) #more([refund"needs manager approval", view])>
+  <row*"zebra stripes" @~hover"subtle lift" @click="open order" />
+</table>

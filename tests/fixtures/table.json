@@ -1,0 +1,73 @@
+{
+  "elements": [
+    {
+      "tag": "table",
+      "binding": "employees",
+      "fields": [
+        {
+          "name": "id",
+          "own": {
+            "capabilities": [
+              "sort",
+              "filter"
+            ]
+          },
+          "resolved": {
+            "capabilities": [
+              "sort",
+              "filter"
+            ]
+          }
+        },
+        {
+          "name": "title",
+          "own": {
+            "capabilities": [
+              "sort",
+              "filter"
+            ]
+          },
+          "resolved": {
+            "capabilities": [
+              "sort",
+              "filter"
+            ]
+          }
+        },
+        {
+          "name": "more",
+          "own": {
+            "actions": [
+              "add",
+              "remove",
+              "update"
+            ]
+          },
+          "resolved": {
+            "actions": [
+              "add",
+              "remove",
+              "update"
+            ]
+          }
+        }
+      ],
+      "children": [
+        {
+          "tag": "row",
+          "repeated": true,
+          "events": [
+            {
+              "name": "hover",
+              "animation": "normal"
+            },
+            {
+              "name": "click",
+              "animation": "fast"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

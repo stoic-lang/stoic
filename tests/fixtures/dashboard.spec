@@ -1,0 +1,24 @@
+- input (data: query)
+  - events
+    - input: does "filter orders by query"
+- select (data: status)
+  - events
+    - change: does "filter orders by status"
+- table (data: orders)
+  - fields
+    - id
+      - capabilities: sort, copy
+    - customer
+      - capabilities: sort, filter, search
+    - total
+      - capabilities: sort, filter
+    - placed
+      - capabilities: sort, group
+    - more
+      - actions: view, update, export
+  - row (one per entry)
+    - events
+      - hover: slow animation
+      - click: does "open order"
+      - contextmenu: does "show order menu"
+- text (data: revenue)

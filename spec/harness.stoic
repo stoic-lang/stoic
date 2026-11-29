@@ -1,0 +1,124 @@
+<!--! Shipped reporters: `stoic harness` prints a small results reporter for the tests, in their language, so no agent hand-writes one (and none prints a value lossily). This spec is the CLI's behaviour and the sh reporter's; every test runs the real `stoic` binary, and `sh`, in a fresh temporary folder outside any git repository. The node and python reporters are run by tests/harness.rs, on sample values, wherever node and python3 are installed. -->
+<!--! Shorthand used in the steps. "the sh reporter": stoic-results.sh, written by `stoic harness --lang sh --out stoic-results.sh`. "running S": `sh -c '. ./stoic-results.sh; S'` runs in the folder. "the results": the lines of results.txt, in order. "exit N": the process exits with status N. -->
+
+<tool!:reporting>
+  <command:harness
+    @run="stoic harness --lang node|python|sh [--out PATH]: print the reporter for that language on stdout, or with --out write it to PATH (replacing what is there) and print `wrote PATH`; exit 0. Its first line is a comment, `// Stoic results reporter, printed by `stoic harness --lang node`. Regenerate it rather than edit it.` (for python and sh starting `# ` and naming that language). Without --lang, or with any other language, or given an argument, it is a usage error. A PATH it can't write is 'error: writing PATH: ERROR', exit 1. The comment the reporter starts with says how to use it: for node, to save it as a .cjs file where `node --test` won't run it as a test (not under a test/ folder, not named like a test file), next to the spec for instance; and for each language, that it never empties the results file, so a run starts from a clean one only when the file is deleted first, as stoic verify --run does."
+    #lang"node (a CommonJS module, kept as a .cjs file so ES-module projects can import it too), python (a module) or sh (a file to source from POSIX sh)"
+    #out"PATH"
+    #node_out"a PATH for --lang node --out: `node --test` (Node 22 and later), given no paths, runs as a test file every .js, .cjs, .mjs, .ts, .cts or .mts file under a folder named test, or named *.test.*, *-test.*, *_test.*, test-*.* or test.*, so a reporter written there would run as a test. Such a PATH is still written (exit 0), with a warning on stderr: 'warning: node --test runs PATH as a test file: by default it runs every JavaScript or TypeScript file under a folder named test, or named *.test.*, *-test.*, *_test.*, test-*.* or test.*. Write the reporter outside those, e.g. next to the spec: stoic harness --lang node --out stoic-results.cjs'. Other languages never warn."(^"a temp project with the folders test, src/test, spec and tests, then stoic harness --lang node --out PATH", "accepted: written, with nothing on stderr; rejected: written, with the warning on stderr", +"stoic-results.cjs", +"spec/stoic-results.cjs", +"tests/stoic-results.cjs", +"latest.cjs", +"test/notes.txt", -"test/stoic-results.cjs", -"src/test/r.cjs", -"r.test.cjs", -"a-test.js", -"b_test.mjs", -"test-c.cjs", -"test.cjs", -"d.test.ts", +=>="{ exit: 0, written: true, warned: false }", -=>="{ exit: 0, written: true, warned: true }")
+  />
+  <library:reporter
+    @observe="observe(ID, VALUE) appends `pass ID = V`, and observe(ID, LABEL, VALUE) `pass ID LABEL = V`, V being VALUE in Stoic's value notation (see values.stoic) in canonical form. node and python encode null/None, booleans, finite numbers (JS bigints, Python ints, floats and Decimals, all without an exponent), strings, arrays (Python lists and tuples) and plain objects (Python dicts with string keys); anything else (undefined, functions, symbols, Date, Map, Set, NaN, Infinity, -0, a string with a lone surrogate, an array hole, a cycle, a class instance; Python sets, bytes, datetimes, NaN, -0.0, non-string keys, subclasses of the built-in types) is an error naming the value and where in it, raised before anything is written. In sh, VALUE is written as given, and observe_text ID [LABEL] TEXT writes TEXT as a string."
+    @passed="passed(ID) appends `pass ID`"
+    @failed="failed(ID, WHY) appends `fail ID: WHY`, skipped(ID, WHY) `skip ID: WHY`, and dispute(ID, WHY) `dispute ID: WHY`, WHY's non-blank lines trimmed and joined by ` | `; failed and skipped without a WHY write just `fail ID` and `skip ID`, and a dispute without one is an error"
+    @write="each line goes to results.txt in the current folder, or to $STOIC_RESULTS when that is set, appended (the file is created if needed) in one write, so tests in parallel processes can share one file. A reporter never empties the file (each test file may run in a process of its own, as under node --test, so none of them can tell it is the first), so lines pile up across runs until it is deleted: stoic verify --run deletes it before running the tests"
+    @refuse="an ID that is empty or has whitespace, `:` or `=`, a label that isn't letters, digits and _, or (sh) an empty or multi-line VALUE is an error naming it: node and python throw a TypeError, sh prints 'stoic: …' on stderr and returns 2. Nothing is written."
+    #id"ID"
+    #label"LABEL"
+    #value"VALUE"
+  />
+</tool>
+
+<!-- the command -->
+<test:harness_prints_each=harness
+  @run="--lang node, then --lang python, then --lang sh"
+  =>"exit 0 each time, with nothing on stderr"
+  =>node="// Stoic results reporter, printed by `stoic harness --lang node`. Regenerate it rather than edit it."
+  =>python="# Stoic results reporter, printed by `stoic harness --lang python`. Regenerate it rather than edit it."
+  =>sh="# Stoic results reporter, printed by `stoic harness --lang sh`. Regenerate it rather than edit it."
+/>
+<test:harness_out_writes_the_file=harness
+  ^"a temp project with a folder t"
+  #out="t/stoic_results.py"
+  @run="--lang python --out t/stoic_results.py, run twice"
+  =>"exit 0 each time, and t/stoic_results.py holds exactly what --lang python prints"
+  =>stdout="wrote t/stoic_results.py"
+/>
+<test:harness_node_out_in_test_folder"a reporter under test/ is run by node --test as a test file, so stoic harness says so"=harness
+  ^"a temp project with a folder test"
+  #out="test/stoic-results.cjs"
+  @run="--lang node --out test/stoic-results.cjs, then --lang sh --out test/stoic-results.sh"
+  =>"exit 0 both times, both files written, stdout 'wrote test/stoic-results.cjs'"
+  =>!"a warning for the sh reporter"
+  =>warning="warning: node --test runs test/stoic-results.cjs as a test file: by default it runs every JavaScript or TypeScript file under a folder named test, or named *.test.*, *-test.*, *_test.*, test-*.* or test.*. Write the reporter outside those, e.g. next to the spec: stoic harness --lang node --out stoic-results.cjs"
+  =>sh_stderr="''"
+/>
+<test:harness_header_says_how=harness
+  @run="--lang node, then --lang python, then --lang sh"
+  =>"the node reporter's comment says where to save it, in the lines `node_place`"
+  =>"each reporter's comment has a line saying it never empties the results file, `appends` listing them in that order"
+  =>node_place="['// Save it as a .cjs file where `node --test` won\\'t run it as a test: not under a test/', '// folder and not named *.test.*, *-test.*, *_test.*, test-*.* or test.*. Next to the spec', '// is a good place: stoic harness --lang node --out stoic-results.cjs']"
+  =>appends="['// It never empties the file, so delete it before each run (stoic verify --run does).', '# It never empties the file, so delete it before each run (stoic verify --run does).', '# It never empties the file, so delete it before each run (stoic verify --run does).']"
+/>
+<test:harness_out_unwritable=harness
+  ^"a temp project"
+  #out="missing/r.sh"
+  @run="--lang sh --out missing/r.sh"
+  =>"exit 1, with nothing on stdout"
+  =>"stderr starts 'error: writing missing/r.sh: '"
+  =>!"the folder missing is created"
+  =>exit="1"
+  =>"`files` lists the names in the temp project afterwards"
+  =>files="[]"
+/>
+<test:harness_needs_a_language=harness
+  @run="no arguments, then --lang ruby, then --lang sh extra"
+  =>"exit 2 each time, each first line of stderr followed by a blank line and the command's help"
+  =>none="error: stoic harness needs --lang node, python or sh"
+  =>unknown="error: unknown language `ruby` (expected node, python or sh)"
+  =>argument="error: stoic harness takes no arguments"
+/>
+
+<!-- the sh reporter -->
+<test:harness_sh_writes_results=reporter
+  ^"the sh reporter"
+  @observe="running: observe t 1800; observe t total \"{ ok: false }\"; observe_text t name \"it's\" plus a line break, a tab and \"two\\\\\"; passed a; failed b \"  boom\" plus a line break, a blank line and \"bang\"; skipped c; dispute d \"the ticket says 45\""
+  =>"exit 0, with nothing on stderr"
+  =>"the results are exactly the lines checked below, in this order"
+  =>value="pass t = 1800"
+  =>labelled="pass t total = { ok: false }"
+  =>text="pass t name = 'it\\'s\\n\\ttwo\\\\'"
+  =>pass="pass a"
+  =>fail="fail b: boom | bang"
+  =>skip="skip c"
+  =>dispute="dispute d: the ticket says 45"
+/>
+<test:harness_sh_refuses=reporter
+  ^"the sh reporter"
+  @observe="running, each on its own: observe \"a b\" 1; observe t \"\"; observe t \"1\" plus a line break and \"2\"; observe t bad-label 1; observe t; dispute d \"\"; passed \"a:b\""
+  =>"each returns 2 with one 'stoic: …' line on stderr"
+  =>!"a results.txt is written"
+  =>id="stoic: 'a b' isn't a test ID (no spaces, ':' or '=')"
+  =>empty="stoic: observe t: the value must be one line, and not empty"
+  =>dispute="stoic: dispute d needs a reason: why the test looks wrong"
+/>
+<test:harness_sh_control_characters=reporter
+  ^"the sh reporter"
+  @observe="running: observe_text t \"$(printf 'a\\033b\\001')\""
+  =>"the results are exactly the line checked below, which reads back as the same string"
+  =>line="pass t = 'a\\u001bb\\u0001'"
+/>
+<test:harness_sh_results_path=reporter
+  ^"the sh reporter, and a folder out"
+  @observe="running passed a with STOIC_RESULTS set to out/r.txt"
+  =>"out/r.txt holds exactly the line 'pass a'"
+  =>!"a results.txt is written"
+  =>out="pass a"
+  =>"`files` lists the names in the temp project afterwards"
+  =>files="['out', 'stoic-results.sh']"
+/>
+<test:harness_sh_parallel"tests run in parallel processes share one results file, so a line must never be split or lost"=reporter
+  ^"the sh reporter"
+  @observe="running, in 20 background processes at once, 50 lines each of observe_text pN_I \"…\" with 200 characters of text, then waiting for all of them"
+  =>"results.txt holds exactly 1000 lines, each one of those written whole, and reads as a valid results file"
+  =>lines="1000"
+  =>"`whole` counts the lines that are exactly one of those written, each counted once"
+  =>whole="1000"
+/>
+<test:harness_sh_verifies"a reporter is only useful if what it writes verifies"=reporter
+  ^"a temp project with s.stoic holding <m:f @call /> and <test:t=f @call =>=\"{ ok: false, error: 'QTY' }\" /> and <test:u=f @call =>=\"'it\\'s'\" />, locked, and the sh reporter"
+  @observe="stoic verify results.txt --run CMD, CMD sourcing the reporter, then: observe t '{\"error\":\"QTY\",\"ok\":false}'; observe_text u \"it's\""
+  =>"exit 0"
+  =>summary="verified: 2/2 locked tests passed (2 checked, 0 asserted only, 0 examples)"
+/>

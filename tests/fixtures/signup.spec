@@ -1,0 +1,20 @@
+- form (data: account)
+  - events
+    - submit: does "create account"
+    - invalid: does "shake form"
+  - fields
+    - username
+      - limits: >= 3, <= 20
+      - must not contain: " "
+      - transform: lowercased + trimmed
+    - email
+      - matches: "email"
+      - transform: lowercased
+    - password
+      - limits: >= 12
+      - must not contain: " "
+    - confirm (inherits password)
+      - limits: >= 12
+      - must not contain: " "
+    - birthday
+      - matches: "date"

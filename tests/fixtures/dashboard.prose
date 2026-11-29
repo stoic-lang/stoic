@@ -1,0 +1,5 @@
+An input bound to `query` that does "filter orders by query" on input.
+A select bound to `status` that does "filter orders by status" on change.
+A table bound to `orders`. Field `id` supports `sort` and `copy`. Field `customer` supports `sort`, `filter`, and `search`. Field `total` supports `sort` and `filter`. Field `placed` supports `sort` and `group`. Field `more` provides actions on each row: view, update, and export. Each row has a slow animation on hover, does "open order" on click, and does "show order menu" on contextmenu.
+A text bound to `revenue`.
+`orders` is shared state: the input does "filter orders by query" on input; the select does "filter orders by status" on change; the table is bound to it.

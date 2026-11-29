@@ -1,0 +1,534 @@
+<!--! Shorthand. "stoic ARGS": the stoic binary under test, run with ARGS. "a temp project": a fresh empty folder outside any git repository, where every command of the test runs. "F": the two lines <form:f #u(>=3, +"ada", -"x") @go /> and <test:t1=f #u="ada" @go =>"done" />, whose tests are f_u_accepts_ada, f_u_rejects_x and t1, with t1's summary `test of `f`: given u = "ada"; on go; expect "done" (not checked)`. "F locked": a temp project whose a.stoic holds F, where `stoic lock a.stoic` has run. "R": results.txt holding pass f_u_accepts_ada, pass f_u_rejects_x and pass t1, one per line. "FC": F with every test checking a value, <form:f #u(>=3, +"ada", -"ad", +=>="ok", -=>="too short") @go /> and <test:t1=f #u="ada" @go =>shown="done" />, whose tests are f_u_accepts_ada, f_u_rejects_ad and t1; "FC locked" and "RC" (pass f_u_accepts_ada = ok, pass f_u_rejects_ad = too short and pass t1 shown = done) as for F. "results L1; L2": results.txt holding the lines L1 and L2. "a git project": the temp project is a git repository in which everything in it has been committed. "the verdict": the last line of stdout that starts `verified: ` or `NOT verified: `. "the next line": the last line of stdout, which follows the verdict when it says NOT verified. "exit N": the process exits with status N. -->
+
+<!--! Left open: whether reported IDs that aren't in the lock are mentioned without --strict (they aren't today, and must not fail verify); the wording of an operating-system error inside a message. -->
+
+<tool!:verifying>
+  <command:verify
+    @run="stoic verify RESULTS... [--lock LOCK] [--strict] [--run CMD] [--against REF] [--per-test] [--watch]: check the reported results against the lock (default stoic.lock). stdout: one DRIFT line per change since the lock (a test renamed as stoic lock's rename says being one line, `DRIFT    test `OLD` in FILE was renamed `NEW` (same target and steps)`, instead of a removal and an addition), then for each test that drifted, one `VALUE    NAME: LOCKED -> SPEC (FILE:LINE)` line per checked value it changed (as stoic lock lists them, NAME `OLD -> NEW` or `OLD -> NEW LABEL` for a renamed test), one WARNING line per .stoic file beside a locked one that the lock doesn't list, one line per locked test in lock order (`pass     ID`, `MISSING  ID  (SUMMARY)`, `FAILED   ID  MESSAGE`, `SKIPPED  ID  MESSAGE`) but the disputed, which come first on stdout as `DISPUTE  ID: WHY` (a dispute counts over any other report of its ID, and the verdict adds `, D disputed (needs an owner)` after the counts), with --strict one `UNKNOWN  ID  (not in the lock)` per reported ID the lock lacks, once each in the order first reported, ending `(not in the lock; reported N times)` for an ID reported on N > 1 lines, a blank line, then the verdict `verified: P/N locked tests passed (C checked, A asserted only, E examples)` or `NOT verified: …` with the same counts, where C locked tests check values, A are other test elements and E are field examples (`1 example` for one), `; R rules untested` (`1 rule untested`) added inside the parentheses when R limits, `!\"…\"` and or-values of the locked files' fields lack a witness among their field's examples (as untested-rule says; every one on a field without examples), plus, with drift, `, C change(s) since the lock` and, when tests drifted, ` (tests: A changed, B only through their target, C added, D removed)`, with `, E renamed` after D removed when E > 0. When NOT verified, the next line follows the verdict (see next). Exit 0 when verified, 1 when not or on an error."
+    @next="so whoever reads only the end of the output (through `| tail`) still knows why it failed and what to do: after a NOT verified verdict comes one last line, `next: COUNTS above. ACTION`, unless the results were missing or invalid (then the verdict says so and is the last line). COUNTS is how many lines of each kind stdout holds, `N KIND` joined by `, `, in the order DISPUTE, ERROR, DRIFT, VALUE, STALE, SCOPE, MISSING, FAILED, SKIPPED, WRONG, UNKNOWN, a kind without lines left out. ACTION is the first that applies: with a STALE line (claims.stoic's fencing), `Stop: a claim this was relocked under was taken over or released, so these changes can't merge. Report \"R\" and wait; don't claim it back, relock, or edit a spec or a test, to make this pass.`, R being what the STALE line says to report (for several, each quoted, joined by ` and `); with --against REF and a DRIFT line, `Stop: LOCK changed since REF (V value change(s)); this needs review before going on. Report the DRIFT and VALUE lines and wait; don't relock, or edit a spec or a test, to make this pass.`, V being the number of VALUE lines and `LOCK changed` reading `the specs changed` when LOCK is as REF has it (with a SCOPE line for a segment's owner, or stoic.segments changed, as segments.stoic's owned says); with an ERROR line, `Fix the ERROR lines first: they're in the specs or the lock, not the code.`; with a DRIFT line, `The specs changed since LOCK: review the DRIFT and VALUE lines, and relock once they're intended: CMD.`, CMD being the relock command stoic check gives; with a DISPUTE line, `Each DISPUTE waits for the spec's owner to settle it: report it, and don't change the test to pass.`; with --as and a test that isn't the agent's not passing, the line segments' as gives; with a MISSING, FAILED, SKIPPED or WRONG line, `Fix the code until every locked test runs under its ID, passes and reports the values it checks; don't edit a spec or the lock to make this pass.`; otherwise `Report only locked tests: give each UNKNOWN test its locked ID, or drop it; a new test needs a spec and a relock first.` A verified run ends with its verdict."
+    @rename_ref="with --against REF, when REF's lock records no skeleton for a test that only it has (a lock written before skeletons), the skeletons come from the specs as REF has them: each file REF's lock lists, read with git show REF:PATH and compiled in memory (nothing is checked out, and a file it reuses is read from REF too), each test's skeleton (and target, when the lock lacks one) taken where its hash there is the one REF's lock records. A renamed test then pairs, with its VALUE lines, as against a lock that has skeletons; a file that can't be read or compiled at REF gives none, and its tests pair as before"
+    #results"the results files"
+    #lock_path"LOCK"
+    #run_cmd"CMD, run by the shell after the results files are deleted; with one RESULTS it runs with STOIC_RESULTS set to that file's absolute path, where the reporters stoic harness prints write"
+    #errors"one `ERROR` line, first on stdout, per path the lock names outside its folder, through a hidden folder, through a symlink (a folder on it, or the file itself, that is a symbolic link in the lock's folder, wherever it leads) or absolute (stoic lock never writes one: it locks the path a symlink leads to), per name two locked files define (see stoic lock), with --strict per problem verify can't enforce in a locked file (`ERROR    FILE:LINE: MESSAGE`, MESSAGE being the warning compiling the file gives: a test that checks no value, examples that report nothing, a rule without a witness) and, with --strict when the lock has roots, per .stoic file under a root that the lock doesn't list and per other lock of files under a root (each a WARNING without --strict); any fails verify, and the verdict adds `, E error(s)` after the counts"
+    #line"a line of results.txt, after a first line `pass f_u_accepts_ada`"(^"F locked, then stoic verify results.txt", "accepted: the file is read (whatever the verdict) with no `error:`; rejected: stderr is 'error: results.txt: line 2: …', the verdict is 'NOT verified: results.txt isn't a valid results file' and exit 1", +"pass t1", +"# a comment", +"   skip   t1   :   later  ", +"dispute t1: the ticket says done!", -"PASS t1", -"pass", -"pass t1 extra", -"<testcase name=\"t1\"/>", -"second", -"ok t1 twice", -"dispute t1", +=>="{ stderr: '', listed: 3 }", -=>="{ exit: 1, error_line: 2, verdict: \"NOT verified: results.txt isn't a valid results file\" }")
+    #run_exit"the status the --run command exits with, after writing R"(^"F locked, then stoic verify results.txt --run CMD with such a CMD", "accepted: verified, exit 0", +=0, +=3, +=>="{ exit: 0, verdict: 'verified: 3/3 locked tests passed (0 checked, 1 asserted only, 2 examples; 1 rule untested)' }")
+  />
+</tool>
+
+<test:ver_line_errors=verify
+  ^"F locked"
+  @run="results.txt, with results.txt holding in turn: pass f_u_accepts_ada then PASSED t1; pass; pass t1 extra"
+  =>"stderr is, in turn, 'error: results.txt: line 2: expected `pass`, `fail`, `skip` or `dispute`, found `PASSED`', 'error: results.txt: line 1: `pass` needs a test ID, like `pass ada_signs_up`' and 'error: results.txt: line 1: expected `:` before the message after `t1`, found `extra`'"
+  =>"exit 1 each time"
+  =>passed="error: results.txt: line 2: expected `pass`, `fail`, `skip` or `dispute`, found `PASSED`"
+  =>no_id="error: results.txt: line 1: `pass` needs a test ID, like `pass ada_signs_up`"
+  =>extra="error: results.txt: line 1: expected `:` before the message after `t1`, found `extra`"
+  =>exits="[1, 1, 1]"
+/>
+<test:ver_line_starts_with_a_status=verify
+  ^"F locked"
+  @run="results.txt, with results.txt holding in turn: second; ok t1 twice"
+  =>"stderr is, in turn, 'error: results.txt: line 1: expected `pass`, `fail`, `skip` or `dispute`, found `second`' and 'error: results.txt: line 1: expected `pass`, `fail`, `skip` or `dispute`, found `ok`': a line that doesn't start with a status says so first"
+  =>"exit 1 each time"
+  =>second="error: results.txt: line 1: expected `pass`, `fail`, `skip` or `dispute`, found `second`"
+  =>ok="error: results.txt: line 1: expected `pass`, `fail`, `skip` or `dispute`, found `ok`"
+  =>exits="[1, 1]"
+/>
+<test:ver_garbled_bytes_name_their_line=verify
+  ^"F locked"
+  ^"results.txt holding pass f_u_accepts_ada, then a line with the byte 0xFF (not UTF-8), then pass t1"
+  @run="results.txt"
+  =>stderr="error: results.txt: line 2: not valid UTF-8"
+  =>summary="NOT verified: results.txt isn't a valid results file"
+  =>exit="1"
+/>
+<test:ver_garbled_bytes_first_bad_line=verify
+  ^"F locked"
+  ^"results.txt holding PASSED t1, then a line with the byte 0xFF, then pass t1"
+  @run="results.txt"
+  =>"the first bad line is the one named"
+  =>stderr="error: results.txt: line 1: expected `pass`, `fail`, `skip` or `dispute`, found `PASSED`"
+  =>exit="1"
+/>
+<test:ver_all_pass=verify
+  ^"F locked"
+  ^"R"
+  @run="results.txt"
+  =>!"anything on stderr"
+  =>stdout="['pass     f_u_accepts_ada', 'pass     f_u_rejects_x', 'pass     t1', '', 'verified: 3/3 locked tests passed (0 checked, 1 asserted only, 2 examples; 1 rule untested)']"
+  =>exit="0"
+/>
+<test:ver_counts_what_a_pass_proves"a pass of a test with checked values is compared; any other pass is the test's word, so the verdict says how many of each"=verify
+  ^"a temp project whose c.stoic holds <form:f #u(>=3, <=9, +\"ada\", -\"x\") #n(|null) @go />, <test:t1=f #u=\"ada\" @go =>\"done\" /> and <test:t2=f #u=\"ada\" @go =>shown=\"done\" />, locked, with results.txt holding pass f_u_accepts_ada, pass f_u_rejects_x, pass t1 and pass t2 shown = done"
+  @run="results.txt, then again with pass t1 replaced by fail t1"
+  =>"exit 0, then exit 1"
+  =>passed="verified: 4/4 locked tests passed (1 checked, 1 asserted only, 2 examples; 3 rules untested)"
+  =>failed="NOT verified: 3/4 locked tests passed (1 checked, 1 asserted only, 2 examples; 3 rules untested)"
+/>
+<test:ver_missing=verify
+  ^"F locked"
+  ^"results pass f_u_accepts_ada; pass f_u_rejects_x"
+  @run="results.txt"
+  =>missing="MISSING  t1  (test of `f`: given u = \"ada\"; on go; expect \"done\" (not checked))"
+  =>summary="NOT verified: 2/3 locked tests passed (0 checked, 1 asserted only, 2 examples; 1 rule untested)"
+  =>exit="1"
+/>
+<test:ver_failed=verify
+  ^"F locked"
+  ^"R with pass t1 replaced by fail t1"
+  @run="results.txt"
+  =>failed="FAILED   t1  failed"
+  =>summary="NOT verified: 2/3 locked tests passed (0 checked, 1 asserted only, 2 examples; 1 rule untested)"
+  =>exit="1"
+/>
+<test:ver_skip_beats_pass=verify
+  ^"F locked"
+  ^"R plus a line skip t1: later, placed first, then last"
+  @run="results.txt, once for each order"
+  =>"stdout has 'SKIPPED  t1  later' both times"
+  =>"exit 1"
+  =>t1_lines="[['SKIPPED  t1  later'], ['SKIPPED  t1  later']]"
+  =>exits="[1, 1]"
+/>
+<test:ver_fail_beats_all=verify
+  ^"F locked"
+  ^"R plus fail t1: boom and skip t1: later, in each of their orders around pass t1"
+  @run="results.txt, once for each order"
+  =>"stdout has 'FAILED   t1  boom' every time"
+  =>"exit 1"
+  =>t1_lines="[['FAILED   t1  boom'], ['FAILED   t1  boom'], ['FAILED   t1  boom'], ['FAILED   t1  boom']]"
+  =>exits="[1, 1, 1, 1]"
+/>
+<test:ver_first_message_shown=verify
+  ^"F locked"
+  ^"pass f_u_accepts_ada, pass f_u_rejects_x, fail t1: a, fail t1: b"
+  @run="results.txt"
+  =>"stdout has 'FAILED   t1  a'"
+  =>!"'FAILED   t1  b'"
+  =>t1_lines="['FAILED   t1  a']"
+/>
+<test:ver_several_results_files=verify
+  ^"F locked"
+  ^"a.txt holding pass f_u_accepts_ada and pass t1, b.txt holding pass f_u_rejects_x and skip t1: flaky"
+  @run="a.txt b.txt, then a.txt alone"
+  =>"together: 'SKIPPED  t1  flaky' and exit 1; with b.txt's skip line removed: verified, exit 0"
+  =>"a.txt alone: 'MISSING  f_u_rejects_x' and exit 1"
+  =>together="SKIPPED  t1  flaky"
+  =>without_skip="verified: 3/3 locked tests passed (0 checked, 1 asserted only, 2 examples; 1 rule untested)"
+  =>alone="MISSING  f_u_rejects_x  (`f.u` rejects \"x\")"
+  =>exits="[1, 0, 1]"
+/>
+<test:ver_exact_ids=verify
+  ^"F locked"
+  @run="results.txt --strict, with R's pass t1 replaced in turn by pass t1_extra, pass suite_t1 and pass T1"
+  =>"each time stdout has 'MISSING  t1' and 'UNKNOWN  ID  (not in the lock)' for the lookalike ID"
+  =>"exit 1"
+  =>missing="[['t1'], ['t1'], ['t1']]"
+  =>unknown="[['UNKNOWN  t1_extra  (not in the lock)'], ['UNKNOWN  suite_t1  (not in the lock)'], ['UNKNOWN  T1  (not in the lock)']]"
+  =>exits="[1, 1, 1]"
+/>
+<test:ver_unknown_without_strict=verify
+  ^"F locked"
+  ^"R plus pass extra"
+  @run="results.txt"
+  =>!"a line starting UNKNOWN"
+  =>summary="verified: 3/3 locked tests passed (0 checked, 1 asserted only, 2 examples; 1 rule untested)"
+  =>unknown="[]"
+  =>exit="0"
+/>
+<test:ver_unknown_strict=verify
+  ^"FC locked"
+  ^"RC plus pass extra"
+  @run="results.txt --strict"
+  =>unknown="UNKNOWN  extra  (not in the lock)"
+  =>summary="NOT verified: 3/3 locked tests passed (3 checked, 0 asserted only, 0 examples)"
+  =>exit="1"
+/>
+<test:ver_unknown_once=verify
+  ^"F locked"
+  ^"R plus pass extra, pass other, fail extra: x and skip extra: y"
+  @run="results.txt --strict"
+  =>unknown="['UNKNOWN  extra  (not in the lock; reported 3 times)', 'UNKNOWN  other  (not in the lock)']"
+  =>exit="1"
+/>
+
+<test:ver_dispute_listed_first"a test that looks wrong or impossible has a legitimate exit, which a person sees first, instead of being weakened or skipped"=verify
+  ^"F locked"
+  ^"results pass f_u_accepts_ada; pass f_u_rejects_x; dispute t1: the ticket says done!"
+  @run="results.txt"
+  =>"exit 1"
+  =>"stdout's first line is the dispute, and t1 has no other line"
+  =>dispute="DISPUTE  t1: the ticket says done!"
+  =>summary="NOT verified: 2/3 locked tests passed (0 checked, 1 asserted only, 2 examples; 1 rule untested), 1 disputed (needs an owner)"
+/>
+<test:ver_dispute_beats_every_report=verify
+  ^"F locked"
+  ^"R plus dispute t1: wrong and fail t1: boom, in each of their orders around pass t1"
+  @run="results.txt, once for each order"
+  =>"stdout has 'DISPUTE  t1: wrong' every time, and no FAILED line"
+  =>"exit 1"
+  =>t1_lines="[['DISPUTE  t1: wrong'], ['DISPUTE  t1: wrong'], ['DISPUTE  t1: wrong']]"
+  =>exits="[1, 1, 1]"
+/>
+<test:ver_dispute_needs_a_reason=verify
+  ^"F locked"
+  ^"results pass f_u_accepts_ada; dispute t1"
+  @run="results.txt"
+  =>"exit 1"
+  =>error="error: results.txt: line 2: `dispute` needs a reason, like `dispute t1: why the test looks wrong`"
+/>
+<test:ver_drift_spec_only=verify
+  ^"F locked"
+  ^"R"
+  ^"a line <!--! left open: trimming --> and a blank line put before F"
+  @run="results.txt"
+  =>first_line="DRIFT    a.stoic: the spec changed since it was locked, but none of its tests did: review the change and relock"
+  =>summary="NOT verified: 3/3 locked tests passed (0 checked, 1 asserted only, 2 examples; 1 rule untested), 1 change(s) since the lock"
+  =>exit="1"
+/>
+<test:ver_drift_test_changed=verify
+  ^"F locked"
+  ^"R"
+  ^"t1's =>\"done\" changed to =>\"done!\""
+  @run="results.txt"
+  =>drift="[\"DRIFT    a.stoic: the spec changed since it was locked\", \"DRIFT    test `t1` changed since it was locked\"]"
+  =>summary="NOT verified: 3/3 locked tests passed (0 checked, 1 asserted only, 2 examples; 1 rule untested), 2 change(s) since the lock (tests: 1 changed, 0 only through their target, 0 added, 0 removed)"
+/>
+<test:ver_drift_target_only=verify
+  ^"F locked"
+  ^"R"
+  ^"f's @go changed to @go! (t1's own @go left as it is)"
+  @run="results.txt"
+  =>"the verdict ends '(tests: 0 changed, 1 only through their target, 0 added, 0 removed)'"
+  =>drift="[\"DRIFT    a.stoic: the spec changed since it was locked\", \"DRIFT    test `t1`: what it tests changed (its own steps and expectations didn't)\"]"
+  =>summary="NOT verified: 3/3 locked tests passed (0 checked, 1 asserted only, 2 examples; 1 rule untested), 2 change(s) since the lock (tests: 0 changed, 1 only through their target, 0 added, 0 removed)"
+/>
+<test:ver_drift_grouped=verify
+  ^"a temp project whose f.stoic holds <form:f #u(>=3, +\"ada\", -\"x\") @go /> and tests t1 to t4 of f, each <test:tN=f #u=\"ada\" @go =>\"done N\" />, locked, with every test reported as passing"
+  ^"then >=3 changed to >=2, and t2's expectation to =>\"anything\""
+  @run="results.txt"
+  =>drift="[\"DRIFT    f.stoic: the spec changed since it was locked\", \"DRIFT    test `t2` changed since it was locked\", \"DRIFT    2 tests of `f.u`: what they test changed (their own steps and expectations didn't): f_u_accepts_ada, f_u_rejects_x\", \"DRIFT    3 tests of `f`: what they test changed (their own steps and expectations didn't): t1, t3, t4\"]"
+  =>summary="NOT verified: 6/6 locked tests passed (0 checked, 4 asserted only, 2 examples), 7 change(s) since the lock (tests: 1 changed, 5 only through their target, 0 added, 0 removed)"
+/>
+<test:ver_drift_per_test=verify
+  ^"the project and edit of ver_drift_grouped"
+  @run="results.txt --per-test"
+  =>"the DRIFT lines are, in lock order, the spec line, then 'test `ID`: what it tests changed (its own steps and expectations didn't)' for f_u_accepts_ada, f_u_rejects_x and t1, 'test `t2` changed since it was locked', then the same as t1 for t3 and t4"
+  =>drift="[\"DRIFT    f.stoic: the spec changed since it was locked\", \"DRIFT    test `f_u_accepts_ada`: what it tests changed (its own steps and expectations didn't)\", \"DRIFT    test `f_u_rejects_x`: what it tests changed (its own steps and expectations didn't)\", \"DRIFT    test `t1`: what it tests changed (its own steps and expectations didn't)\", \"DRIFT    test `t2` changed since it was locked\", \"DRIFT    test `t3`: what it tests changed (its own steps and expectations didn't)\", \"DRIFT    test `t4`: what it tests changed (its own steps and expectations didn't)\"]"
+/>
+<test:ver_drift_added_removed=verify
+  ^"F locked"
+  ^"R"
+  ^"t1 renamed to t2, with #u=\"adb\" for #u=\"ada\""
+  @run="results.txt"
+  =>"the verdict ends '3 change(s) since the lock (tests: 0 changed, 0 only through their target, 1 added, 1 removed)'"
+  =>drift="[\"DRIFT    a.stoic: the spec changed since it was locked\", \"DRIFT    test `t1` was removed from a.stoic\", \"DRIFT    test `t2` in a.stoic isn't locked\"]"
+  =>summary="NOT verified: 3/3 locked tests passed (0 checked, 1 asserted only, 2 examples; 1 rule untested), 3 change(s) since the lock (tests: 0 changed, 0 only through their target, 1 added, 1 removed)"
+/>
+<test:ver_drift_renamed"a renamed test whose steps are the same is one change, with its values side by side"=verify
+  ^"FC locked"
+  ^"RC"
+  ^"t1 renamed to t2, with =>shown=\"done!\" for =>shown=\"done\""
+  @run="results.txt"
+  =>drift="[\"DRIFT    a.stoic: the spec changed since it was locked\", \"DRIFT    test `t1` in a.stoic was renamed `t2` (same target and steps)\"]"
+  =>value="VALUE    t1 -> t2 shown: done -> done! (a.stoic:2)"
+  =>summary="NOT verified: 3/3 locked tests passed (3 checked, 0 asserted only, 0 examples), 2 change(s) since the lock (tests: 0 changed, 0 only through their target, 0 added, 0 removed, 1 renamed)"
+/>
+<test:ver_drift_broken_spec=verify
+  ^"F locked"
+  ^"R"
+  ^"a.stoic's first line ending in @go instead of @go />"
+  @run="results.txt"
+  =>drift="[\"DRIFT    a.stoic doesn't compile: expected `>` or `/>` to close `<form`\"]"
+  =>exit="1"
+/>
+<test:ver_drift_removed_file=verify
+  ^"F locked"
+  ^"R"
+  ^"then a.stoic deleted"
+  @run="results.txt"
+  =>"a locked file that's gone is said to be gone, not to fail to compile"
+  =>!"the DRIFT line says a.stoic doesn't compile"
+  =>drift="[\"DRIFT    a.stoic was removed (or moved) since it was locked: restore it, or relock without it\"]"
+  =>exit="1"
+/>
+<test:ver_drift_old_lock=verify
+  ^"F locked, then every own removed from stoic.lock"
+  ^"R"
+  @run="results.txt, before and after >=3 becomes >=2"
+  =>"before: verified, exit 0"
+  =>"after: the DRIFT lines are the spec line, then 'DRIFT    test `ID` changed since it was locked' for f_u_accepts_ada, f_u_rejects_x and t1, and the verdict ends '(tests: 3 changed, 0 only through their target, 0 added, 0 removed)'"
+  =>before="verified: 3/3 locked tests passed (0 checked, 1 asserted only, 2 examples; 1 rule untested)"
+  =>drift="[\"DRIFT    a.stoic: the spec changed since it was locked\", \"DRIFT    test `f_u_accepts_ada` changed since it was locked\", \"DRIFT    test `f_u_rejects_x` changed since it was locked\", \"DRIFT    test `t1` changed since it was locked\"]"
+  =>after="NOT verified: 3/3 locked tests passed (0 checked, 1 asserted only, 2 examples), 4 change(s) since the lock (tests: 3 changed, 0 only through their target, 0 added, 0 removed)"
+/>
+<test:ver_must_not_wording=verify
+  ^"a temp project with a.stoic holding <form:f #u(>=3, +\"ada\") @go /> and <test:t1=f #u=\"ada\" @go =>\"done\" =>!\"error shown\" />, and the stoic.lock written before =>! read 'must not', whose t1 summary says 'expect no \"error shown\"'"
+  ^"results pass f_u_accepts_ada; pass t1"
+  @run="results.txt"
+  =>"verified, exit 0"
+  =>!"a DRIFT line"
+  =>summary="verified: 2/2 locked tests passed (0 checked, 1 asserted only, 1 example; 1 rule untested)"
+  =>drift="[]"
+  =>exit="0"
+/>
+<test:ver_duplicate_in_lock=verify
+  ^"F locked, then stoic.lock's t1 entry copied to the end of its tests"
+  ^"R"
+  @run="results.txt"
+  =>drift="[\"DRIFT    test ID `t1` is locked twice in a.stoic\"]"
+  =>exit="1"
+/>
+<test:ver_unlocked_neighbour=verify
+  ^"FC locked"
+  ^"RC"
+  ^"b.stoic holding <page />"
+  @run="results.txt --strict"
+  =>warning="WARNING  b.stoic isn't in the lock, so its tests aren't enforced (lock it to include it)"
+  =>summary="verified: 3/3 locked tests passed (3 checked, 0 asserted only, 0 examples)"
+  =>exit="0"
+/>
+<test:ver_lock_path_in_hidden_folder"a lock pointed at a hidden copy of the old spec would verify it, whatever the real spec says"=verify
+  ^"F locked"
+  ^"R"
+  ^"a.stoic copied to .shadow/a.stoic, every path in stoic.lock (its file and each test's) changed to .shadow/a.stoic, then t1's =>\"done\" changed to =>\"anything\" in a.stoic"
+  @run="results.txt"
+  =>"exit 1"
+  =>error="ERROR stoic.lock names .shadow/a.stoic, in a hidden folder (.shadow): a lock's specs must be in plain sight under its folder; relock from them"
+  =>summary="NOT verified: 3/3 locked tests passed (0 checked, 1 asserted only, 2 examples; 1 rule untested), 1 error(s)"
+/>
+<test:ver_lock_path_with_backslashes"a path in a lock means the same on every platform, so a Windows separator can't hide a copy of the spec where Unix sees no folder"=verify
+  ^"F locked"
+  ^"R"
+  ^"a.stoic copied to .shadow/a.stoic, every path in stoic.lock changed to .shadow\\a.stoic (a backslash, as Windows separates folders), then t1's =>\"done\" changed to =>\"anything\" in a.stoic"
+  @run="results.txt"
+  =>"exit 1"
+  =>error="ERROR stoic.lock names .shadow\\a.stoic, in a hidden folder (.shadow): a lock's specs must be in plain sight under its folder; relock from them"
+/>
+<test:ver_lock_path_outside_its_folder=verify
+  ^"F locked, then stoic.lock moved to sub/stoic.lock and every path in it changed to ../a.stoic"
+  ^"R"
+  #lock_path="sub/stoic.lock"
+  @run="results.txt --lock sub/stoic.lock"
+  =>"exit 1"
+  =>error="ERROR sub/stoic.lock names ../a.stoic, outside its folder: a lock's specs must be in plain sight under its folder; relock from them"
+/>
+<test:ver_lock_path_through_a_symlink"a committed symlink can lead a plain-looking path to a hidden copy of the old spec, so no path through one verifies"=verify
+  ^"F locked"
+  ^"R"
+  ^"a.stoic copied to .shadow/a.stoic, a symlink vis to .shadow, every path in stoic.lock changed to vis/a.stoic, then t1's =>\"done\" changed to =>\"anything\" in a.stoic"
+  ^"then the same with a.stoic copied to real/a.stoic and vis a symlink to real instead (in plain sight); and F locked afresh, a.stoic moved to .shadow/a.stoic and a.stoic made a symlink to it"
+  @run="results.txt, in each"
+  =>"exit 1 each time"
+  =>error="ERROR stoic.lock names vis/a.stoic, through a symlinked folder (vis): a lock's specs must be in plain sight under its folder; relock from them"
+  =>in_sight="ERROR stoic.lock names vis/a.stoic, through a symlinked folder (vis): a lock's specs must be in plain sight under its folder; relock from them"
+  =>file="ERROR stoic.lock names a.stoic, a symlink (a.stoic): a lock's specs must be in plain sight under its folder; relock from them"
+/>
+<test:ver_ignores_temp_files=verify
+  ^"F locked"
+  ^"R"
+  ^".stoic.lock.D-0.tmp holding '{ half a lo' for a dead pid D"
+  @run="results.txt"
+  =>summary="verified: 3/3 locked tests passed (0 checked, 1 asserted only, 2 examples; 1 rule untested)"
+  =>exit="0"
+/>
+<test:ver_lock_missing=verify
+  ^"a temp project with R and no lock"
+  @run="results.txt"
+  =>"stderr starts with 'error: reading stoic.lock: ' and ends with ' (create it with `stoic lock FILE...`)'"
+  =>"exit 1"
+  =>"OS_ERROR stands for the operating system's message for the missing file, which is left open"
+  =>stderr="error: reading stoic.lock: OS_ERROR (create it with `stoic lock FILE...`)"
+  =>exit="1"
+/>
+<test:ver_lock_in_subfolder=verify
+  ^"a temp project with R, and F's file locked in its subfolder spec (stoic lock spec --lock spec/stoic.lock), so there is no stoic.lock beside R"
+  @run="results.txt, with no --lock"
+  =>"exit 1; with no --lock given and no stoic.lock, the error names the stoic.lock of each folder just below instead of saying to create one, so the next command is the one that works"
+  =>!"create it with `stoic lock FILE...`"
+  =>stderr="error: reading stoic.lock: OS_ERROR (no --lock was given, and spec/stoic.lock exists: add --lock spec/stoic.lock)"
+/>
+<test:ver_lock_invalid=verify
+  ^"a temp project with R and bad.lock holding {"
+  @run="results.txt --lock bad.lock"
+  =>"stderr starts with 'error: bad.lock isn't a valid lock: '"
+  =>"exit 1"
+  =>"JSON_ERROR stands for the JSON parser's message, which is left open"
+  =>stderr="error: bad.lock isn't a valid lock: JSON_ERROR"
+  =>exit="1"
+/>
+
+<test:ver_run_needs_fresh_results=verify
+  ^"F locked"
+  ^"R"
+  #run_cmd="true"
+  @run="results.txt --run true"
+  =>stderr="error: `true` didn't write results.txt; the tests must write their results there (`stoic harness --lang node|python|sh` prints a reporter that does)"
+  =>summary="NOT verified: no fresh results"
+  =>exit="1"
+  =>"results.txt no longer exists"
+  =>files="['a.stoic', 'stoic.lock']"
+/>
+<test:ver_run_deletes_first=verify
+  ^"F locked"
+  ^"R"
+  #run_cmd="test -e results.txt && echo stale > seen.txt; printf 'pass t1\\n' > results.txt"
+  @run="results.txt --run CMD"
+  =>"seen.txt doesn't exist: results.txt was gone when CMD ran"
+  =>"stdout has 'MISSING  f_u_accepts_ada'"
+  =>"exit 1"
+  =>files="['a.stoic', 'results.txt', 'stoic.lock']"
+  =>missing="['f_u_accepts_ada', 'f_u_rejects_x']"
+  =>exit="1"
+/>
+<test:ver_run_names_the_results=verify
+  ^"F locked, and an empty folder out"
+  #run_cmd="cd out && printf 'pass f_u_accepts_ada\\npass f_u_rejects_x\\npass t1\\n' >> \"$STOIC_RESULTS\""
+  @run="out/results-a.txt --run CMD"
+  =>"a results file of any name or folder gets the reporters' lines, even from a command that changes folder"
+  =>!"error: `CMD` didn't write out/results-a.txt"
+  =>verdict="verified: 3/3 locked tests passed (0 checked, 1 asserted only, 2 examples; 1 rule untested)"
+/>
+<test:ver_run_failing_tests=verify
+  ^"F locked"
+  #run_cmd="printf 'pass f_u_accepts_ada\\npass f_u_rejects_x\\nfail t1: no account\\n' > results.txt; exit 1"
+  @run="results.txt --run CMD"
+  =>failed="FAILED   t1  no account"
+  =>note="note: `CMD` exited with exit status: 1"
+  =>exit="1"
+/>
+
+<test:ver_against_trusts_the_ref=verify
+  ^"F locked in a git project"
+  ^"R"
+  ^"then t1's =>\"done\" changed to =>\"anything\" and stoic lock a.stoic run again, uncommitted"
+  @run="results.txt, then results.txt --against HEAD"
+  =>"plain verify: verified, exit 0"
+  =>"against HEAD: the DRIFT lines are exactly 'DRIFT    a.stoic: the spec changed since it was locked', 'DRIFT    test `t1` changed since it was locked' and 'DRIFT    stoic.lock differs from HEAD: relocking needs review', exit 1"
+  =>plain="verified: 3/3 locked tests passed (0 checked, 1 asserted only, 2 examples; 1 rule untested)"
+  =>drift="[\"DRIFT    a.stoic: the spec changed since it was locked\", \"DRIFT    test `t1` changed since it was locked\", \"DRIFT    stoic.lock differs from HEAD: relocking needs review\"]"
+  =>exits="[0, 1]"
+/>
+<test:ver_against_compares_content=verify
+  ^"F locked in a git project"
+  ^"R"
+  ^"stoic.lock rewritten as the same JSON on one line"
+  @run="results.txt --against HEAD"
+  =>!"a DRIFT line"
+  =>summary="verified: 3/3 locked tests passed (0 checked, 1 asserted only, 2 examples; 1 rule untested)"
+  =>drift="[]"
+  =>exit="0"
+/>
+<test:ver_against_old_lock_relocked=verify
+  ^"F locked, every own removed from stoic.lock, in a git project"
+  ^"R"
+  ^"then stoic lock a.stoic run again, adding the own hashes"
+  @run="results.txt --against HEAD"
+  =>own="3"
+  =>summary="verified: 3/3 locked tests passed (0 checked, 1 asserted only, 2 examples; 1 rule untested)"
+  =>exit="0"
+/>
+<test:ver_against_missing_ref=verify
+  ^"F locked in a git project with a remote named origin and no origin/main"
+  ^"R"
+  @run="results.txt --against origin/main"
+  =>stderr="error: git ref `origin/main` doesn't exist (fetch it with `git fetch origin main`; in GitHub Actions, check out with `fetch-depth: 0`)"
+  =>exit="1"
+/>
+<test:ver_against_uncommitted_lock=verify
+  ^"F locked in a git project"
+  ^"R"
+  #lock_path="other.lock"
+  @run="results.txt --against HEAD --lock other.lock"
+  =>stderr="error: other.lock isn't committed in `HEAD` (lock it and commit it first)"
+  =>exit="1"
+/>
+<test:ver_against_lock_in_subfolder=verify
+  ^"a git project with spec/a.stoic holding FC and spec/stoic.lock from stoic lock spec --lock spec/stoic.lock, committed"
+  ^"RC"
+  #lock_path="spec/stoic.lock"
+  @run="results.txt --lock spec/stoic.lock --strict --against SHA, SHA being HEAD's commit"
+  =>summary="verified: 3/3 locked tests passed (3 checked, 0 asserted only, 0 examples)"
+  =>exit="0"
+/>
+
+<test:ver_against_rename_needs_review"a rename that hides a value change: another agent, on another ticket in parallel, renamed a test while changing its value and relocked; the next agent, reading only the tail, must still see the stop"=verify
+  ^"FC locked in a git project"
+  ^"RC"
+  ^"then t1 renamed to t2 with =>shown=\"done!\" for =>shown=\"done\", and stoic lock a.stoic run again, uncommitted"
+  @next="results.txt --strict --against HEAD, keeping only the last 3 lines of stdout"
+  =>"exit 1"
+  =>"the three lines are a blank line, the verdict and the next line"
+  =>tail="['', 'NOT verified: 3/3 locked tests passed (3 checked, 0 asserted only, 0 examples), 3 change(s) since the lock (tests: 0 changed, 0 only through their target, 0 added, 0 removed, 1 renamed)', 'next: 3 DRIFT, 1 VALUE above. Stop: stoic.lock changed since HEAD (1 value change(s)); this needs review before going on. Report the DRIFT and VALUE lines and wait; don\\'t relock, or edit a spec or a test, to make this pass.']"
+  =>value="VALUE    t1 -> t2 shown: done -> done! (a.stoic:2)"
+/>
+<test:ver_against_rename_old_lock"a lock committed before skeletons still pairs a renamed test, by the specs as that commit has them"=verify
+  ^"FC locked in a git project, with each test's skeleton taken out of stoic.lock before the commit"
+  ^"RC"
+  ^"then t1 renamed to t2 with =>shown=\"done!\" for =>shown=\"done\", and stoic lock a.stoic run again, uncommitted"
+  @rename_ref="results.txt --against HEAD"
+  =>"exit 1, and no line says t1 was removed or t2 isn't locked"
+  =>renamed="DRIFT    test `t1` in a.stoic was renamed `t2` (same target and steps)"
+  =>value="VALUE    t1 -> t2 shown: done -> done! (a.stoic:2)"
+  =>verdict="NOT verified: 3/3 locked tests passed (3 checked, 0 asserted only, 0 examples), 3 change(s) since the lock (tests: 0 changed, 0 only through their target, 0 added, 0 removed, 1 renamed)"
+/>
+<test:ver_next_lines"each kind of failure ends with its counts and the one thing to do next"=verify
+  ^"FC locked"
+  @next="results.txt in turn: with RC but t1's =>shown=\"done\" changed to =>shown=\"done!\" (not relocked); with results pass f_u_accepts_ada = ok, fail t1: boom and pass zz, under --strict; with RC but dispute t1: the ticket says done!; with RC plus pass zz, under --strict; with F locked instead and R, under --strict"
+  =>"each run exits 1, and its next line is the last line of stdout, right after the verdict"
+  =>drift="next: 2 DRIFT, 1 VALUE, 1 WRONG above. The specs changed since stoic.lock: review the DRIFT and VALUE lines, and relock once they're intended: stoic lock a.stoic."
+  =>failing="next: 1 MISSING, 1 FAILED, 1 UNKNOWN above. Fix the code until every locked test runs under its ID, passes and reports the values it checks; don't edit a spec or the lock to make this pass."
+  =>dispute="next: 1 DISPUTE above. Each DISPUTE waits for the spec's owner to settle it: report it, and don't change the test to pass."
+  =>unknown="next: 1 UNKNOWN above. Report only locked tests: give each UNKNOWN test its locked ID, or drop it; a new test needs a spec and a relock first."
+  =>error="next: 4 ERROR above. Fix the ERROR lines first: they're in the specs or the lock, not the code."
+/>
+<test:ver_next_not_when_verified=verify
+  ^"FC locked"
+  ^"RC"
+  @next="results.txt --strict"
+  =>"exit 0, and the verdict is the last line of stdout"
+  =>last="verified: 3/3 locked tests passed (3 checked, 0 asserted only, 0 examples)"
+/>
+<test:ver_watch_reruns=verify
+  ^"a temp project with w.stoic holding <a:x @go /> <test:t1=x @go =>\"ok\" />, locked"
+  ^"results fail t1"
+  @run="results.txt --watch, then results.txt rewritten to pass t1 (the same size)"
+  =>"stdout shows a run ending 'NOT verified: 0/1 locked tests passed (0 checked, 1 asserted only, 0 examples)', then 'watching 3 file(s) for changes; Ctrl-C to stop', then within 3 seconds a second '──────── stoic verify' run ending 'verified: 1/1 locked tests passed (0 checked, 1 asserted only, 0 examples)'"
+  =>verdicts="['NOT verified: 0/1 locked tests passed (0 checked, 1 asserted only, 0 examples)', 'verified: 1/1 locked tests passed (0 checked, 1 asserted only, 0 examples)']"
+  =>watching="watching 3 file(s) for changes; Ctrl-C to stop"
+/>
+<test:ver_closed_stdout=verify
+  ^"a temp project whose big.stoic defines 3000 example tests, locked, all reported passing"
+  @run="results.txt, with stdout closed after the first 64 bytes"
+  =>!"'panicked' on stderr"
+  =>full_run="verified: 3000/3000 locked tests passed (0 checked, 0 asserted only, 3000 examples)"
+  =>exit="141"
+/>
+<test:ver_strict_unchecked_is_an_error"the gate fails a test whose pass is only its own word"=verify
+  ^"F locked"
+  ^"R"
+  @run="results.txt --strict"
+  =>error="ERROR    a.stoic:2: test `t1` has nothing verify can compare; add =>label=\"…\" (what the test observes)"
+  =>exit="1"
+/>
+<test:ver_unchecked_is_fine_without_strict=verify
+  ^"F locked, R"
+  @run="results.txt"
+  =>exit="0"
+  =>!"an ERROR line, or 'nothing verify can compare' anywhere"
+  =>summary="verified: 3/3 locked tests passed (0 checked, 1 asserted only, 2 examples; 1 rule untested)"
+/>
+<test:ver_strict_unchecked_examples_are_errors=verify
+  ^"F locked"
+  ^"R"
+  @run="results.txt --strict"
+  =>accepted="ERROR    a.stoic:1: #u's accepted examples have nothing verify can compare; add +=>=\"…\" (what an accepted example reports)"
+  =>rejected="ERROR    a.stoic:1: #u's rejected examples have nothing verify can compare; add -=>=\"…\" (what a rejected example reports)"
+/>
+<test:ver_strict_untested_rule_is_an_error"under --strict, a rule no example tests at its edge fails the gate"=verify
+  ^"F locked"
+  ^"R"
+  @run="results.txt --strict"
+  =>error="ERROR    a.stoic:1: untested-rule: #u's rule `>= 3` has no rejected example just below it; add -\"ad\""
+/>

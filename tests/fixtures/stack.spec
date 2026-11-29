@@ -1,0 +1,58 @@
+- project `shop`
+  - fields
+    - language
+      - is: typescript
+    - framework
+      - is: next.js 15
+    - runtime
+      - is: node 22
+    - database
+      - refers to: postgres
+  - dependencies
+    - fields
+      - react
+        - is: ^19
+      - prisma
+        - is: ^6
+        - capabilities: orm, migrations
+      - zod
+        - is: ^3
+  - dev_dependencies
+    - fields
+      - vitest
+        - is: ^3
+        - capabilities: dev
+      - eslint
+        - is: ^9
+- service `postgres`
+  - fields
+    - version
+      - is: 17
+    - storage
+      - limits: >= 20
+- service `api` (like shop)
+  - fields
+    - language
+      - is: typescript
+    - framework
+      - is: next.js 15
+    - runtime
+      - is: bun 1.2
+    - database
+      - refers to: postgres
+  - dependencies
+    - fields
+      - react
+        - is: ^19
+      - prisma
+        - is: ^6
+        - capabilities: orm, migrations
+      - zod
+        - is: ^3
+  - dev_dependencies
+    - fields
+      - vitest
+        - is: ^3
+        - capabilities: dev
+      - eslint
+        - is: ^9

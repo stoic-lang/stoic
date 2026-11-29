@@ -1,0 +1,7 @@
+An input bound to `draft` that does "add draft to todos" on keydown.
+A button that does "add draft to todos" on click, with a quick animation.
+A list bound to `todos`. Field `title` supports `edit` and `search`. Field `done` supports `sort`. Field `more` provides actions on each item: remove and archive. Each item has an animation on hover, does "toggle done" on click, and does "edit title" on dblclick.
+A text bound to `remaining`.
+A button that does "clear done todos" on click.
+`draft` is shared state: the input does "add draft to todos" on keydown; the first button does "add draft to todos" on click; the input is bound to it.
+`todos` is shared state: the input does "add draft to todos" on keydown; the first button does "add draft to todos" on click; the second button does "clear done todos" on click; the list is bound to it.

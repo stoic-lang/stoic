@@ -1,0 +1,8 @@
+- button
+  - events
+    - click: does "increment x"
+    - dblclick: does "reset x"
+- text (data: x)
+- counter (data: x)
+  - events
+    - hover: quick animation

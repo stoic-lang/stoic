@@ -1,0 +1,332 @@
+{
+  "elements": [
+    {
+      "tag": "form",
+      "name": "profile",
+      "binding": "account",
+      "events": [
+        {
+          "name": "submit",
+          "handler": "save profile",
+          "strictness": "strict"
+        },
+        {
+          "name": "hover",
+          "animation": "normal",
+          "strictness": "soft"
+        }
+      ],
+      "fields": [
+        {
+          "name": "email",
+          "strictness": "strict",
+          "note": "work only",
+          "own": {
+            "rules": [
+              {
+                "kind": "matches",
+                "value": "email"
+              }
+            ],
+            "rejects": [
+              "ada@gmail.com"
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "matches",
+                "value": "email"
+              }
+            ],
+            "rejects": [
+              "ada@gmail.com"
+            ]
+          }
+        },
+        {
+          "name": "bio",
+          "strictness": "soft",
+          "own": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 500
+              }
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 500
+              }
+            ]
+          }
+        },
+        {
+          "name": "name",
+          "own": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 1
+              },
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 64
+              },
+              {
+                "kind": "not_contains",
+                "value": "\t"
+              }
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 1
+              },
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 64
+              },
+              {
+                "kind": "not_contains",
+                "value": "\t"
+              }
+            ]
+          }
+        },
+        {
+          "name": "handle",
+          "inherits": "name",
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 1
+              },
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 64
+              },
+              {
+                "kind": "not_contains",
+                "value": "\t"
+              }
+            ]
+          }
+        }
+      ],
+      "children": [
+        {
+          "tag": "avatar",
+          "strictness": "soft",
+          "events": [
+            {
+              "name": "upload",
+              "handler": "resize to 256px",
+              "strictness": "soft"
+            }
+          ],
+          "fields": [
+            {
+              "name": "size",
+              "strictness": "soft",
+              "own": {
+                "rules": [
+                  {
+                    "kind": "limit",
+                    "cmp": "<=",
+                    "value": 2000
+                  }
+                ]
+              },
+              "resolved": {
+                "rules": [
+                  {
+                    "kind": "limit",
+                    "cmp": "<=",
+                    "value": 2000
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "form",
+      "strictness": "strict",
+      "name": "payment",
+      "events": [
+        {
+          "name": "submit",
+          "handler": "charge card",
+          "strictness": "strict"
+        },
+        {
+          "name": "click",
+          "animation": "normal",
+          "strictness": "soft"
+        }
+      ],
+      "fields": [
+        {
+          "name": "amount",
+          "strictness": "strict",
+          "own": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">",
+                "value": 0
+              }
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">",
+                "value": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "note",
+          "strictness": "soft",
+          "own": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 140
+              }
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 140
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "tag": "form",
+      "strictness": "strict",
+      "name": "refund",
+      "like": "payment",
+      "events": [
+        {
+          "name": "submit",
+          "handler": "charge card",
+          "strictness": "strict"
+        },
+        {
+          "name": "click",
+          "animation": "normal",
+          "strictness": "soft"
+        }
+      ],
+      "fields": [
+        {
+          "name": "amount",
+          "strictness": "strict",
+          "own": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">",
+                "value": 0
+              }
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">",
+                "value": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "reason",
+          "strictness": "strict",
+          "own": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 10
+              }
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 10
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "tag": "test",
+      "expects": [
+        {
+          "text": "profile saved"
+        }
+      ],
+      "name": "empty_bio_saves",
+      "binding": "profile",
+      "events": [
+        {
+          "name": "submit"
+        }
+      ],
+      "fields": [
+        {
+          "name": "email",
+          "own": {
+            "value": "ada@acme.com"
+          },
+          "resolved": {
+            "value": "ada@acme.com"
+          }
+        },
+        {
+          "name": "name",
+          "own": {
+            "value": "Ada"
+          },
+          "resolved": {
+            "value": "Ada"
+          }
+        }
+      ]
+    }
+  ]
+}

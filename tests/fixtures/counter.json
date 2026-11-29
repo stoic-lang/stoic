@@ -1,0 +1,31 @@
+{
+  "elements": [
+    {
+      "tag": "button",
+      "events": [
+        {
+          "name": "click",
+          "handler": "increment x"
+        },
+        {
+          "name": "dblclick",
+          "handler": "reset x"
+        }
+      ]
+    },
+    {
+      "tag": "text",
+      "binding": "x"
+    },
+    {
+      "tag": "counter",
+      "binding": "x",
+      "events": [
+        {
+          "name": "hover",
+          "animation": "fast"
+        }
+      ]
+    }
+  ]
+}

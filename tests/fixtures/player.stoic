@@ -1,0 +1,9 @@
+<!-- A music player -->
+<button @~click="toggle playing" />
+<button @~+click="skip track" />
+<slider=volume @input="set volume" />
+<text=track />
+<image=cover @load="fade in cover" @error="show placeholder" />
+<list=queue #title(reorder) #artist(search) #more([remove])>
+  <item* @~hover @dblclick="play track" />
+</list>

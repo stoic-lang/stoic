@@ -1,0 +1,211 @@
+{
+  "elements": [
+    {
+      "tag": "table",
+      "name": "users",
+      "binding": "postgres",
+      "fields": [
+        {
+          "name": "id",
+          "own": {
+            "capabilities": [
+              "primary"
+            ],
+            "rules": [
+              {
+                "kind": "matches",
+                "value": "uuid"
+              }
+            ]
+          },
+          "resolved": {
+            "capabilities": [
+              "primary"
+            ],
+            "rules": [
+              {
+                "kind": "matches",
+                "value": "uuid"
+              }
+            ]
+          }
+        },
+        {
+          "name": "email",
+          "own": {
+            "capabilities": [
+              "unique",
+              "index"
+            ],
+            "rules": [
+              {
+                "kind": "matches",
+                "value": "email"
+              }
+            ],
+            "transform": "lowercased"
+          },
+          "resolved": {
+            "capabilities": [
+              "unique",
+              "index"
+            ],
+            "rules": [
+              {
+                "kind": "matches",
+                "value": "email"
+              }
+            ],
+            "transform": "lowercased"
+          }
+        },
+        {
+          "name": "created",
+          "own": {
+            "rules": [
+              {
+                "kind": "matches",
+                "value": "timestamp"
+              }
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "matches",
+                "value": "timestamp"
+              }
+            ]
+          }
+        }
+      ],
+      "children": [
+        {
+          "tag": "row",
+          "repeated": true,
+          "events": [
+            {
+              "name": "insert",
+              "handler": "send welcome email",
+              "background": true
+            },
+            {
+              "name": "delete",
+              "handler": "archive their orders"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "table",
+      "name": "orders",
+      "binding": "postgres",
+      "fields": [
+        {
+          "name": "id",
+          "own": {
+            "capabilities": [
+              "primary"
+            ],
+            "rules": [
+              {
+                "kind": "matches",
+                "value": "uuid"
+              }
+            ]
+          },
+          "resolved": {
+            "capabilities": [
+              "primary"
+            ],
+            "rules": [
+              {
+                "kind": "matches",
+                "value": "uuid"
+              }
+            ]
+          }
+        },
+        {
+          "name": "user",
+          "own": {
+            "refers_to": "users",
+            "capabilities": [
+              "index"
+            ]
+          },
+          "resolved": {
+            "refers_to": "users",
+            "capabilities": [
+              "index"
+            ]
+          }
+        },
+        {
+          "name": "total",
+          "own": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 0
+              }
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "status",
+          "own": {
+            "rules": [
+              {
+                "kind": "matches",
+                "value": "pending | paid | shipped"
+              }
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "matches",
+                "value": "pending | paid | shipped"
+              }
+            ]
+          }
+        }
+      ],
+      "children": [
+        {
+          "tag": "row",
+          "repeated": true,
+          "events": [
+            {
+              "name": "update",
+              "handler": "notify user when status changes"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "query",
+      "name": "active_users",
+      "binding": "users",
+      "events": [
+        {
+          "name": "run",
+          "handler": "users who logged in within 30 days"
+        }
+      ]
+    }
+  ]
+}

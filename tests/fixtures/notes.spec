@@ -1,0 +1,20 @@
+- button ("pill shaped, brand color")
+  - events
+    - click ("debounce 300ms"): does "save draft", quick animation
+- form (data: account)
+  - fields
+    - email ("company domain only")
+      - matches: "email"
+    - password ("show a strength meter")
+      - limits: >= 12
+      - must not contain: " "
+- table (data: orders)
+  - fields
+    - created
+      - capabilities: sort ("newest first"), filter
+    - more
+      - actions: refund ("needs manager approval"), view
+  - row (one per entry) ("zebra stripes")
+    - events
+      - hover ("subtle lift"): animation
+      - click: does "open order"

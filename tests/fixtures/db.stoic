@@ -1,0 +1,8 @@
+<!-- A database schema: tables, relations with =, repeated rows with * -->
+<table:users=postgres #id("uuid", primary) #email("email", unique, index)->"lowercased" #created("timestamp")>
+  <row* @&insert="send welcome email" @delete="archive their orders" />
+</table>
+<table:orders=postgres #id("uuid", primary) #user=users(index) #total(>=0) #status("pending | paid | shipped")>
+  <row* @update="notify user when status changes" />
+</table>
+<query:active_users=users @run="users who logged in within 30 days" />

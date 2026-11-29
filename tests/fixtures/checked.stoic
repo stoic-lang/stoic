@@ -1,0 +1,23 @@
+<!-- Checked expectations: exact values the tests report back, compared by stoic verify -->
+<!--! Every method returns { ok: true, … } or exactly { ok: false, error }. -->
+<module!:cart #file="cart.mjs" #export="createCart(catalog)">
+  <method:add @call="add(sku, qty = 1): add qty to sku's line" #qty(>=1, <=99) />
+  <method:subscribe
+    @call="subscribe(plan, coupon): start a subscription; a coupon discounts its first cycles"
+  />
+</module>
+
+<test:merge_cap=add
+  ^"apple in the catalog"
+  ^"add('apple', 98)"
+  @call="'apple', 2"
+  =>="{ ok: false, error: 'QTY' }"
+  =>!"the line changes"
+/>
+<test:coupon_half=subscribe
+  ^"plan monthly at 1000 cents"
+  @call="'monthly', 'HALF2'"
+  =>"returns ok"
+  =>total="500"
+  =>couponCyclesLeft="1"
+/>

@@ -1,0 +1,106 @@
+{
+  "elements": [
+    {
+      "tag": "input",
+      "binding": "draft",
+      "events": [
+        {
+          "name": "keydown",
+          "handler": "add draft to todos"
+        }
+      ]
+    },
+    {
+      "tag": "button",
+      "events": [
+        {
+          "name": "click",
+          "handler": "add draft to todos",
+          "animation": "fast"
+        }
+      ]
+    },
+    {
+      "tag": "list",
+      "binding": "todos",
+      "fields": [
+        {
+          "name": "title",
+          "own": {
+            "capabilities": [
+              "edit",
+              "search"
+            ]
+          },
+          "resolved": {
+            "capabilities": [
+              "edit",
+              "search"
+            ]
+          }
+        },
+        {
+          "name": "done",
+          "own": {
+            "capabilities": [
+              "sort"
+            ]
+          },
+          "resolved": {
+            "capabilities": [
+              "sort"
+            ]
+          }
+        },
+        {
+          "name": "more",
+          "own": {
+            "actions": [
+              "remove",
+              "archive"
+            ]
+          },
+          "resolved": {
+            "actions": [
+              "remove",
+              "archive"
+            ]
+          }
+        }
+      ],
+      "children": [
+        {
+          "tag": "item",
+          "repeated": true,
+          "events": [
+            {
+              "name": "hover",
+              "animation": "normal"
+            },
+            {
+              "name": "click",
+              "handler": "toggle done"
+            },
+            {
+              "name": "dblclick",
+              "handler": "edit title"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "text",
+      "binding": "remaining"
+    },
+    {
+      "tag": "button",
+      "events": [
+        {
+          "name": "click",
+          "handler": "clear done todos"
+        }
+      ]
+    }
+  ]
+}

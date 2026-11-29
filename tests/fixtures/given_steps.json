@@ -1,0 +1,346 @@
+{
+  "elements": [
+    {
+      "tag": "service",
+      "name": "accounts",
+      "events": [
+        {
+          "name": "signup",
+          "handler": "create the account"
+        },
+        {
+          "name": "rename"
+        }
+      ],
+      "fields": [
+        {
+          "name": "username",
+          "own": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 3
+              },
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 20
+              },
+              {
+                "kind": "not_contains",
+                "value": " "
+              }
+            ],
+            "transform": "trimmed + lowercased",
+            "accepts": [
+              "  ada  ",
+              "bob"
+            ],
+            "rejects": [
+              "a b"
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 3
+              },
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 20
+              },
+              {
+                "kind": "not_contains",
+                "value": " "
+              }
+            ],
+            "transform": "trimmed + lowercased",
+            "accepts": [
+              "  ada  ",
+              "bob"
+            ],
+            "rejects": [
+              "a b"
+            ]
+          }
+        },
+        {
+          "name": "display",
+          "own": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 3
+              }
+            ],
+            "transform": "trimmed",
+            "rejects": [
+              "  a  "
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 3
+              }
+            ],
+            "transform": "trimmed",
+            "rejects": [
+              "  a  "
+            ]
+          }
+        },
+        {
+          "name": "email",
+          "own": {
+            "rules": [
+              {
+                "kind": "matches",
+                "value": "email"
+              }
+            ],
+            "accepts": [
+              "ada@acme.com"
+            ],
+            "rejects": [
+              "ada"
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "matches",
+                "value": "email"
+              }
+            ],
+            "accepts": [
+              "ada@acme.com"
+            ],
+            "rejects": [
+              "ada"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "tag": "test",
+      "note": "usernames are unique, ignoring case",
+      "expects": [
+        {
+          "text": "error taken"
+        },
+        {
+          "text": "account created",
+          "negated": true
+        }
+      ],
+      "givens": [
+        "ada signed up with ada@acme.com",
+        "then bob signed up with bob@acme.com"
+      ],
+      "name": "taken",
+      "binding": "accounts",
+      "events": [
+        {
+          "name": "signup"
+        }
+      ],
+      "fields": [
+        {
+          "name": "username",
+          "own": {
+            "value": "ADA"
+          },
+          "resolved": {
+            "value": "ADA"
+          }
+        },
+        {
+          "name": "email",
+          "own": {
+            "value": "ada2@acme.com"
+          },
+          "resolved": {
+            "value": "ada2@acme.com"
+          }
+        }
+      ]
+    },
+    {
+      "tag": "test",
+      "expects": [
+        {
+          "text": "account created"
+        }
+      ],
+      "givens": [
+        "ada signed up",
+        "ada renamed herself to ann"
+      ],
+      "name": "rename_frees_name",
+      "binding": "accounts",
+      "events": [
+        {
+          "name": "signup"
+        }
+      ],
+      "fields": [
+        {
+          "name": "username",
+          "own": {
+            "value": "ada"
+          },
+          "resolved": {
+            "value": "ada"
+          }
+        },
+        {
+          "name": "email",
+          "own": {
+            "value": "new@acme.com"
+          },
+          "resolved": {
+            "value": "new@acme.com"
+          }
+        }
+      ]
+    },
+    {
+      "tag": "test",
+      "expects": [
+        {
+          "text": "account created"
+        }
+      ],
+      "givens": [
+        "ada signed up",
+        "ada renamed herself to ann",
+        "ann renamed herself to ada"
+      ],
+      "name": "rename_frees_name_twice",
+      "like": "rename_frees_name",
+      "binding": "accounts",
+      "events": [
+        {
+          "name": "signup"
+        }
+      ],
+      "fields": [
+        {
+          "name": "username",
+          "own": {
+            "value": "ann"
+          },
+          "resolved": {
+            "value": "ann"
+          }
+        },
+        {
+          "name": "email",
+          "own": {
+            "value": "new@acme.com"
+          },
+          "resolved": {
+            "value": "new@acme.com"
+          }
+        }
+      ]
+    },
+    {
+      "tag": "board",
+      "name": "kanban",
+      "events": [
+        {
+          "name": "move",
+          "handler": "move a card to a column"
+        },
+        {
+          "name": "add"
+        }
+      ],
+      "fields": [
+        {
+          "name": "title",
+          "own": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 1
+              }
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "tag": "test",
+      "expects": [
+        {
+          "text": "error over limit"
+        },
+        {
+          "text": "c4 in doing",
+          "negated": true
+        }
+      ],
+      "givens": [
+        "cards c1, c2 and c3 in doing",
+        "the doing column has a limit of 3"
+      ],
+      "name": "wip_limit",
+      "binding": "kanban",
+      "events": [
+        {
+          "name": "move",
+          "handler": "'c4', 'doing'"
+        }
+      ]
+    },
+    {
+      "tag": "test",
+      "note": "an empty board",
+      "expects": [
+        {
+          "text": "one card in todo"
+        }
+      ],
+      "name": "add_card",
+      "binding": "kanban",
+      "events": [
+        {
+          "name": "add",
+          "handler": "'c', 199"
+        }
+      ],
+      "fields": [
+        {
+          "name": "title",
+          "own": {
+            "value": "write docs"
+          },
+          "resolved": {
+            "value": "write docs"
+          }
+        }
+      ]
+    }
+  ]
+}

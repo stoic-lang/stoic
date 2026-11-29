@@ -1,0 +1,1 @@
+A table bound to `employees`. Field `id` supports `sort` and `filter`. Field `title` supports `sort` and `filter`. Field `more` provides actions on each row: add, remove, and update. Each row has an animation on hover and a quick animation on click.

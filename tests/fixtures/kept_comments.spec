@@ -1,0 +1,27 @@
+- service `todos`
+  - note: One service per test: each test starts from an empty list.
+  - note: The ID format is up to you, as long as it's stable.
+  - note: Removing is soft: keep removed todos for undo.
+  - events
+    - add: does "add a todo"
+    - remove: does "remove a todo"
+  - fields
+    - title
+      - limits: >= 1, <= 80
+      - accepts: "buy milk"
+    - id
+  - list (data: todos)
+    - note: Shown newest first; the order of equal timestamps is open.
+    - row (one per entry)
+      - fields
+        - title
+        - done
+- test `remove_unknown` of todos
+  - given "c1 to c3 added"
+  - on remove with "'c4'"
+  - expect "error not found"
+  - must not: "c4 leaves todo"
+  - note: c4 is a todo that was never added.
+- note: Left open: whether emails are trimmed before they're checked. Your choice;
+     say which in a code comment.
+- note: All times are UTC.

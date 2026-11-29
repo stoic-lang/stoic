@@ -1,0 +1,147 @@
+{
+  "elements": [
+    {
+      "tag": "form",
+      "binding": "account",
+      "events": [
+        {
+          "name": "submit",
+          "handler": "create account"
+        },
+        {
+          "name": "invalid",
+          "handler": "shake form"
+        }
+      ],
+      "fields": [
+        {
+          "name": "username",
+          "own": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 3
+              },
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 20
+              },
+              {
+                "kind": "not_contains",
+                "value": " "
+              }
+            ],
+            "transform": "lowercased + trimmed"
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 3
+              },
+              {
+                "kind": "limit",
+                "cmp": "<=",
+                "value": 20
+              },
+              {
+                "kind": "not_contains",
+                "value": " "
+              }
+            ],
+            "transform": "lowercased + trimmed"
+          }
+        },
+        {
+          "name": "email",
+          "own": {
+            "rules": [
+              {
+                "kind": "matches",
+                "value": "email"
+              }
+            ],
+            "transform": "lowercased"
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "matches",
+                "value": "email"
+              }
+            ],
+            "transform": "lowercased"
+          }
+        },
+        {
+          "name": "password",
+          "own": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 12
+              },
+              {
+                "kind": "not_contains",
+                "value": " "
+              }
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 12
+              },
+              {
+                "kind": "not_contains",
+                "value": " "
+              }
+            ]
+          }
+        },
+        {
+          "name": "confirm",
+          "inherits": "password",
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 12
+              },
+              {
+                "kind": "not_contains",
+                "value": " "
+              }
+            ]
+          }
+        },
+        {
+          "name": "birthday",
+          "own": {
+            "rules": [
+              {
+                "kind": "matches",
+                "value": "date"
+              }
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "matches",
+                "value": "date"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

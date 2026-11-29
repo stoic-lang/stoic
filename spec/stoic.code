@@ -1,0 +1,8 @@
+# Stoic's implementation code, for stoic gate and stoic verify --coverage: one glob per
+# line, relative to the project root (the repository's top folder). See spec/codepaths.stoic.
+src/**
+# Unit tests (#[cfg(test)] mod tests;), compiled only into `cargo test`'s unit binary: no
+# locked test runs them, and they specify nothing.
+!src/lsp/tests.rs
+# Cargo.toml isn't listed: no coverage report has a .toml file, so verify --coverage would
+# call every change to it UNSPECIFIED. Its dependencies are reviewed, not specified.

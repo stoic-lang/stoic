@@ -1,0 +1,4 @@
+A button `share` (like `lib.buttons.like`) that does "share photo" on click, with a quick animation, and has an animation on hover. Field `count` supports `sort`.
+A button `big` (like `share`) that does "share photo" on click, with a quick animation, and has a slow animation on hover. Field `count` supports `sort`.
+A button (like `lib.buttons.close`) that does "close" on click.
+A text bound to `count`.

@@ -1,0 +1,397 @@
+<!--! Segments: which agent owns which part of a spec, so parallel agents each relock only their own and every failure says whose it is (docs/design/ENFORCEMENT.md P1 and P2; docs/research/02-parallel-agents-and-locking.md). Owners live in stoic.segments; a claim on the stoic-claims branch (claims.stoic) hands a segment to its holder instead. -->
+<!--! Shorthand. "stoic ARGS": the stoic binary under test, run with ARGS. "a temp project": a fresh empty folder outside any git repository, where every command of the test runs. "the shop": a temp project holding billing.stoic with the lines <module:money #cents"whole cents" @add /> and <test:money_adds=money @add="1, 2" =>sum="3" />, cart.stoic with <module:cart->billing.money @checkout /> and <test:cart_total=cart @checkout =>total="3" />, tax.stoic with <module:tax @rate /> and <test:tax_rate=tax @rate =>rate="0.2" />, and stoic.segments with the lines '# owners for now; claims come later', 'billing @agent-a: money', 'cart @agent-b: cart' and 'tax @agent-c: tax'. "the shop locked": the shop where `stoic lock .` has run. "the shop committed": the shop locked in a git repository (branch main), with everything committed. "the product shop": a fresh folder made a git repository (branch main) holding spec/rules.stoic with <module:refund #days"refunds within 30 days" @refund /> and <test:refund_window=refund @refund="day 31" =>refunded="no" />, spec/app.stoic with <module:checkout @pay /> and <test:checkout_pays=checkout @pay =>paid="yes" />, and spec/stoic.segments with the line 'rules @product: refund', where `stoic lock spec --lock spec/stoic.lock` has run and everything is committed. "THE ASK": the text `ask O (or report each test as `dispute ID: why`); don't relock it as someone else`, O being the owner it names. "R": results.txt holding pass money_adds sum = 3, pass cart_total total = 3 and pass tax_rate rate = 0.2. "the coordinator's warning": the stderr line stoic lock prints without --as when stoic.segments exists (see lock_as). "exit N": the process exits with status N. -->
+<!--! Left open: how the items of a refused relock are ordered beyond definitions first, then tests, then files; the wording of the coordinator's warning beyond naming --as; how a stoic.segments DRIFT line orders the changes within one segment beyond owner, lost, gained. -->
+
+<tool!:segmenting>
+  <file:segments_file
+    #path="stoic.segments in the lock's folder: beside stoic.lock, or beside LOCK given with --lock"
+    #format="one segment per line, `SEGMENT: ELEMENT...` or `SEGMENT @OWNER: ELEMENT...`, the elements separated by spaces or commas; `#` starts a comment that runs to the end of its line, and blank lines are skipped. SEGMENT and OWNER are letters, digits, -, _ and . (an OWNER is the one agent whose relock, stoic lock --as OWNER, may change the segment, unless a claim on it names another holder: see owned)"
+    #elements"top-level definitions (named elements that aren't tests, outermost) of the locked files; an element nested in one belongs to its segment, and a test belongs to the segment of the element it tests (for a field's example, the named element holding the field); anything in no segment is unassigned, which any relock may change (see owned)"
+    #errors="each problem is a line `stoic.segments:LINE: MESSAGE`, as stoic segments prints it after `error: `: a line that isn't a segment 'expected `segment: element names` or `segment @owner: element names`', a bad name '`bill ing` isn't a segment name; use letters, digits, -, _ and .' (or an owner name), a segment named twice 'segment `billing` is also on line 2', an element listed twice '`money` is in both billing (line 2) and cart (line 3); an element belongs to one segment', a nested one '`p` is nested in `m`; list top-level elements (nested ones follow their parent)', a test '`money_adds` is a test; a test belongs to the segment of what it tests' and a name no locked file defines 'no locked file defines `monee`'"
+    #line"a line of stoic.segments"(^"the shop locked, its stoic.segments line 'billing @agent-a: money' replaced by that line, then stoic segments: the test reports the exit status", +"billing @agent-a: money", +"billing: money", +"  billing  @agent-a :money   # who owns it", +"billing @agent-a: money,", -"billing money", -"billing @: money", -"bill ing: money", -"billing @agent a: money", -"billing @agent-a: monee", -"billing @agent-a: money_adds", -"tax: money", +=>="0", -=>="1")
+  />
+  <file:lock_fields
+    #defs"defs, after files: one entry { name, file, top, reads, hash } per definition, in lock order (file by file, each in document order), top only for a nested one (the top-level definition it is in), reads only when it has some, hash hex of its resolved spec with its tests left out"
+    #target"target on each test: the definition it tests (for a field's example, the named element holding the field), absent for one of an unnamed element"
+    #reads"reads on a test or a definition: the definitions outside it (for a test, outside its target) whose spec its hash covers through `->` reuse, directly or through further reuse, sorted; absent when there are none"
+    @write="stoic lock writes them on every lock, with or without stoic.segments"
+    #rest"rest on each file: hex of what no definition or test covers: the file-level kept comments, unnamed top-level elements and kept comments on tests and on the elements inside them"
+    @old="a lock without these fields (written before them) reads and verifies as before, and a relock that adds them is no relock against it: stoic verify --against REF reports no drift for a working lock that differs from REF's only by fields REF's lacks"
+  />
+  <command:segments
+    @run="stoic segments [--lock LOCK]: from LOCK (default stoic.lock) and the stoic.segments beside it, print one line per segment in file order, `SEGMENT: ELEMENTS (N tests)` or `SEGMENT @OWNER: ELEMENTS (N tests)` (`1 test`), ELEMENTS as listed, space-separated; then, when a top-level definition or a test is in no segment, `unassigned: ELEMENTS (N tests)`; then one line per reuse edge between segments, `FROM reads TO.NAME (READERS)`: the definitions and tests of segment FROM (or `unassigned`) whose reads name the definition NAME of another segment TO (or `unassigned`), READERS in lock order, definitions first, comma-separated; exit 0. It reads the lock alone, compiling nothing. Without stoic.segments: 'error: there is no stoic.segments beside stoic.lock; write one, `segment: element names` per line', exit 1. With problems in it: each as an `error:` line, exit 1. A lock that records no definitions (written before them): 'error: stoic.lock records no definitions (it was written before segments); relock it first: stoic lock …', exit 1. An argument is a usage error, 'error: stoic segments takes no arguments'"
+    #lock_path"LOCK"
+  />
+  <command:attribution
+    @verify="stoic verify and stoic check, with stoic.segments beside the lock: every FAILED, WRONG, MISSING, SKIPPED, DISPUTE and DRIFT line ends with two spaces and `(segment S)` for the segment it is about, `(segments S, T)` for several (in stoic.segments' order), `(no segment)` when it is about none of them, and `, and no segment` added inside when part of it is in none. A test's line is about its test's segment; a file's DRIFT line about the segments of what changed in it (definitions, tests, and for the rest, every segment the file's definitions and tests are in, and no segment when one of them is in none or it has none). Other lines read as without stoic.segments. A problem in stoic.segments is an ERROR line (so verify fails), and no line names a segment. Without stoic.segments nothing changes."
+    @as="with --as NAME, or NAME in the environment variable STOIC_AGENT, and stoic.segments: the tests of the segments NAME owns are its own, and every other test is others'. The verdict ends with `; yours: P/N passed, others': Q/M passed`. When one of the others' doesn't pass, and nothing comes before it in verify's next, the next line's action is `1 test that isn't yours doesn't pass (SEGMENTS): don't edit it or its spec. Fix your code so it passes, or report its ID and owner.`, or for K > 1 `K tests that aren't yours don't pass (SEGMENTS): don't edit them or their spec. Fix your code so they pass, or report each ID and its owner.`, SEGMENTS being each segment involved as `segment S, owned by O` (`segment S, no owner`, or `no segment`), joined by `; `. With --as but no stoic.segments, stderr has 'note: there is no stoic.segments beside stoic.lock, so --as NAME changes nothing' and stdout is as without --as. A NAME that isn't letters, digits, -, _ and . is a usage error, 'error: --as needs an agent name of letters, digits, -, _ and .' (from STOIC_AGENT: 'error: STOIC_AGENT isn't an agent name of letters, digits, -, _ and .'); an empty STOIC_AGENT is none."
+    #as"NAME"(^"the shop locked, R, then stoic verify results.txt --as NAME: the test reports the exit status", +"agent-b", +"a.b_c-9", -"agent b", -"@agent-b", -"a/b", +=>="0", -=>="2")
+  />
+  <command:lock_as
+    @run="stoic lock PATH... --as NAME, or with NAME in STOIC_AGENT: a relock for the agent NAME, which may change the segments NAME holds (as their owner in stoic.segments, or a claim's holder) and what no one holds, and nothing else (see owned). It compiles as stoic lock does, then, holding the guard, compares the result with the current lock: definitions by file and name, tests by file and ID, and each file's rest. When nothing another agent holds changed, it writes the lock with the entries NAME may change recomputed and every other entry copied from the current lock, prints what stoic lock prints, then the line `relocked PARTS as NAME; every other entry is copied from LOCK`, PARTS being NAME's segments, `segment S` (`segments S and T`, `segments S, T and U`), then `segment U (no owner)` for each segment no one holds whose entries it changed, then `what no segment holds` when it changed some of that, joined as `A, B and C` (`nothing` when there are none), exit 0."
+    @refuse="when anything another agent holds changed, including what changes only through reuse of a definition of NAME's: nothing is written, exit 1, and stderr is owned's refusal. Items: `  ~ D (WHO): its definition changed (FILE:LINE)`, `… changed through `E` (FILE:LINE)` when it reuses a changed definition E, `  + D (WHO): a new definition (FILE:LINE)`, `  - D (WHO): its definition was removed (FILE)`, `  ~ test `ID` (WHO): changed (FILE:LINE)`, `… changed through `E` …` (its own part as locked, a definition it reads changed), `… what it tests changed …` (its own part as locked), `  + test `ID` (WHO): added (FILE:LINE)`, `  - test `ID` (WHO): removed (FILE)`, `  ~ FILE (WHO): its file-level kept comments, unnamed elements or kept comments on tests changed`, `  + FILE (WHO): added`, `  - FILE (WHO): removed`; WHO is `segment S, owned by O`, `segment S, no owner` or `no segment`, FILE and LINE where it is (FILE relative to the lock). A file's rest is in every segment its definitions and tests are in, so it is an item when one of those is another agent's, and its WHO is each of theirs, joined by `; `."
+    @mid_edit="before that, when a definition or test of NAME's segments reads a definition of a segment another agent holds whose hash differs from the lock's (its owner may be changing it now): nothing is written, exit 1, stderr 'error: NAME's relock would freeze what another segment is changing:', one line per such reader, `  definition `D` (segment S, yours) reuses `E` (segment T, owned by O), which differs from LOCK` or `  test `ID` (…) …`, then 'Its owner may be changing it now; relocking would freeze that unfinished change into yours. Relock after T is relocked, or stop and report \"S waits on T\".' (`S and U wait on T`, `after T and V are relocked`) and 'nothing was locked'"
+    @needs="each of these is an error, exit 1, the lock untouched, the line ending '; nothing was locked': problems in stoic.segments (as owned's broken says), and paths other than the lock's ('error: this relock covers other files than stoic.lock does; relock the same ones: stoic lock … --as NAME')"
+    @open="so an agent can always relock --as itself, a relock --as NAME with nothing to gate is a plain stoic lock, everything open, with no relocked line: without stoic.segments (stderr then 'note: there is no stoic.segments beside stoic.lock, so --as NAME changes nothing'), with no lock yet (a first lock), and over a lock without definitions (written before segments: the relock that adds them, as without --as)"
+    @coordinator="stoic lock without --as or STOIC_AGENT, when stoic.segments exists: it relocks everything, as without stoic.segments, but may change only what no one holds (owned): what another agent holds changed is refused as owned says. When it is refused so, stderr starts 'warning: stoic.segments gives segments owners; a relock without --as may change only what no one owns, and an owner relocks its own with --as NAME', before the refusal; a relock it doesn't refuse says nothing of owners, since what it changed no one holds; a stoic.segments with problems is refused as owned's broken says, never read as one that holds nothing"
+  />
+  <command:owned
+    @lock="every relock, stoic lock with --as NAME or without: a change to an entry (a definition, a test, or a file's rest, which is in every segment its file's definitions and tests are in) of a segment someone holds, its owner in stoic.segments or the holder of a claim on it (claims.stoic's holders), is allowed only in a relock --as that holder. A segment with no owner and no claim, and what no segment holds, are open to every relock, with --as or without. A first lock (no lock yet) changes nothing locked and is open too"
+    @refuse="a relock that would change what another agent holds writes nothing, exit 1, and stderr is 'error: this relock, as NAME, changes what others own, so nothing was locked:' ('error: this relock, without --as, changes what others own, so nothing was locked:'), one line per item (lock_as's items), and last, one line per segment it changes that another agent holds, in stoic.segments' order: 'this changes S, owned by O: THE ASK' (for a claim, `held by H (claim T)` for `owned by O`, and `ask H`)"
+    @broken="every lock, stoic lock with --as NAME or without, over a lock or a first one, when stoic.segments beside the lock has problems (segments_file's errors, its names checked against what the current lock and the specs being locked define): nothing is written, exit 1, nothing on stdout, and stderr is each problem as `error: stoic.segments:LINE: MESSAGE`, in line order, then 'error: stoic.segments has problems; fix the lines above, then relock; nothing was locked'. So a broken stoic.segments never gates less than a sound one: no relock reads it as holding nothing, or holds only the lines it can read"
+    @fence="a relock --as NAME that changes the entries of a segment S NAME owns in stoic.segments, without a claim on it, stamps fences[S] = { holder: NAME }, an owner's fence (no token): the record that S's owner made the change. Every other fence goes as claims.stoic's fences says"
+    @verify="stoic verify --against REF, with stoic.segments as REF has it (git show REF:PATH, PATH being stoic.segments beside the lock), or else the one beside the lock: for each segment S it gives an owner O and no claim holds, whose entries differ between REF's lock and the working copy's, unless the working copy's fence for S is { holder: O }: `SCOPE    segment S: ITEMS changed since REF, but no relock as its owner O made the change; THE ASK.`, or when the fence names another holder H, `SCOPE    segment S: ITEMS changed since REF, relocked as H, but its owner is O; THE ASK.`, ITEMS as claims.stoic's SCOPE lines have them. Each fails verify and counts in the verdict's `, N out of scope`, and with one, the next line's action is `Stop: LOCK changed since REF (V value change(s)), and this changes S, owned by O: THE ASK, or edit a spec or a test, to make this pass.` (`S, owned by O, and T, owned by P: ask O and P (…)`). With or without the claims branch: an owner's fence is no error without it, and claims and their fences go as claims.stoic says"
+    @segments_drift="stoic verify --against REF, when stoic.segments beside the lock says other things about who owns what than at REF (comments, spacing and order don't count; a file missing at either is one with no segments): one DRIFT line after the lock's, `PATH changed since REF: CHANGES`, PATH stoic.segments as the lock's folder joins it, CHANGES joined by `; `: for each segment at REF in order, `S's owner changed from O to P` (`none` for no owner), `S lost E, F`, `S gained E, F`, or `S removed (owned by O)` (`(no owner)`), then each new segment, `S added, owned by O: E F` (`no owner: E F`), or `S added, owned by O, holding nothing` (`no owner, holding nothing`) when it lists no element it holds (none, or only ones listed before it, which stay where they were). Its suffix names the segments the elements it names are in now. When it is the only DRIFT line, the next line's `LOCK changed` reads `PATH changed`"
+  />
+  <command:brief_as
+    @run="stoic brief PATH... --as NAME, or with NAME in STOIC_AGENT, with stoic.segments beside the lock (stoic.lock, or --lock PATH): the contract gets one more rule, last: '**You are NAME, and you own segment S:** the element `E` and its tests.' (`the elements `E`, `F` and `G` and their tests`; `segments S and T`), then 'Every other element is someone else's: don't change it or its tests, even when one of them fails (fix your code so it passes, or report the test's ID and owner): LIST.', LIST each other segment's elements as listed, `E`, `F` and `G`, then `(segment T, owned by O)` (`no owner`), and the briefed files' top-level definitions in no segment then `(no segment)`, joined by `; `; for an owner (--role owner), ' Relock with `stoic lock … --as NAME`; it refuses any change to what others own.' after it. For NAME owning nothing: '**You are NAME, and you own no segment:** every element is someone else's: …' and so on. The JSON brief's contract has the same rule without the asterisks. With --as but no stoic.segments: stderr 'note: there is no stoic.segments beside stoic.lock, so --as NAME changes nothing', and the brief is as without --as."
+  />
+</tool>
+
+<!-- stoic.segments and the lock -->
+<test:segments_lock_records=lock_fields
+  ^"the shop locked"
+  @write="lock ., then reading stoic.lock"
+  =>"every definition's hash and every file's rest are hex"
+  =>money="{ name: 'money', file: 'billing.stoic' }"
+  =>cart="{ name: 'cart', file: 'cart.stoic', reads: ['money'] }"
+  =>cart_total="{ id: 'cart_total', target: 'cart', reads: ['money'] }"
+  =>money_adds="{ id: 'money_adds', target: 'money' }"
+  =>names="money cart tax"
+/>
+<test:segments_lock_nested=lock_fields
+  ^"a temp project whose a.stoic holds <module:m><part:p #x(+\"y\", +=>=\"ok\") @go /></module> and <test:t=p @go =>shown=\"1\" />, locked with stoic lock a.stoic, then stoic.segments written as 'all: p'"
+  @write="lock a.stoic, then reading stoic.lock, then stoic segments"
+  =>"stoic segments exits 1, with nothing on stdout"
+  =>p="{ name: 'p', file: 'a.stoic', top: 'm' }"
+  =>t="{ id: 't', target: 'p' }"
+  =>example="{ id: 'p_x_accepts_y', target: 'p' }"
+  =>error="error: stoic.segments:1: `p` is nested in `m`; list top-level elements (nested ones follow their parent)"
+/>
+<test:segments_list=segments
+  ^"the shop locked"
+  @run="nothing"
+  =>"exit 0, with nothing on stderr"
+  =>stdout="billing @agent-a: money (1 test) | cart @agent-b: cart (1 test) | tax @agent-c: tax (1 test) | cart reads billing.money (cart, cart_total)"
+/>
+<test:segments_unassigned=segments
+  ^"a temp project whose folder shop holds the shop, locked from inside it, with stoic.segments there without its line for tax"
+  @run="--lock shop/stoic.lock, from the temp project"
+  =>"exit 0"
+  =>stdout="billing @agent-a: money (1 test) | cart @agent-b: cart (1 test) | unassigned: tax (1 test) | cart reads billing.money (cart, cart_total)"
+/>
+<test:segments_file_errors=segments
+  ^"the shop locked, then stoic.segments holding, on lines 1 to 6: 'billing @agent-a: money', 'cart: cart money', 'bill ing: tax', 'billing: tax', 'oops', 'tax @agent-c: monee money_adds'"
+  @run="nothing"
+  =>"exit 1, with nothing on stdout, and stderr is exactly these lines, in order"
+  =>both="error: stoic.segments:2: `money` is in both billing (line 1) and cart (line 2); an element belongs to one segment"
+  =>name="error: stoic.segments:3: `bill ing` isn't a segment name; use letters, digits, -, _ and ."
+  =>twice="error: stoic.segments:4: segment `billing` is also on line 1"
+  =>line="error: stoic.segments:5: expected `segment: element names` or `segment @owner: element names`"
+  =>unknown="error: stoic.segments:6: no locked file defines `monee`"
+  =>test="error: stoic.segments:6: `money_adds` is a test; a test belongs to the segment of what it tests"
+/>
+<test:segments_needs=segments
+  ^"a temp project with a.stoic holding <module:m @go />, locked with stoic lock a.stoic; then the shop locked, with defs, target, reads and rest taken out of its stoic.lock"
+  @run="nothing, in each; then x, in the first"
+  =>"exit 1, 1, then 2, with nothing on stdout"
+  =>none="error: there is no stoic.segments beside stoic.lock; write one, `segment: element names` per line"
+  =>old="error: stoic.lock records no definitions (it was written before segments); relock it first: stoic lock ."
+  =>args="error: stoic segments takes no arguments"
+/>
+<test:segments_old_lock_verifies=lock_fields
+  ^"the shop locked, with defs, target, reads and rest taken out of its stoic.lock, and R"
+  @old="verify results.txt"
+  =>"exit 0"
+  =>verdict="verified: 3/3 locked tests passed (3 checked, 0 asserted only, 0 examples)"
+/>
+<test:segments_against_an_older_lock=lock_fields
+  ^"the shop locked in a git repository, with defs, target, reads and rest taken out of its stoic.lock, committed; then stoic lock . (which writes them again), and R"
+  @old="verify results.txt --against HEAD"
+  =>"exit 0, with no DRIFT line: adding the fields is no relock"
+  =>verdict="verified: 3/3 locked tests passed (3 checked, 0 asserted only, 0 examples)"
+/>
+
+<!-- attribution -->
+<test:segments_verify_attributes=attribution
+  ^"the shop locked, and results.txt holding fail money_adds: boom, pass cart_total total = 4 and dispute tax_rate: the ticket says 0.25"
+  @verify="verify results.txt"
+  =>"exit 1"
+  =>dispute="DISPUTE  tax_rate: the ticket says 0.25  (segment tax)"
+  =>failed="FAILED   money_adds  boom  (segment billing)"
+  =>wrong="WRONG    cart_total total: expected 3, observed 4  (segment cart)"
+  =>verdict="NOT verified: 0/3 locked tests passed (3 checked, 0 asserted only, 0 examples), 1 disputed (needs an owner)"
+/>
+<test:segments_verify_missing_skipped=attribution
+  ^"the shop locked, and results.txt holding skip money_adds: later and pass tax_rate rate = 0.2"
+  @verify="verify results.txt"
+  =>skipped="SKIPPED  money_adds  later  (segment billing)"
+  =>missing="MISSING  cart_total  (test of `cart`: given nothing; on checkout; expect `total` exactly \"3\" (reported back and compared))  (segment cart)"
+  =>pass="pass     tax_rate"
+/>
+<test:segments_verify_drift=attribution
+  ^"the shop locked, then money's #cents note changed to \"whole cents, never negative\" and cart_total's =>total=\"3\" to =>total=\"4\""
+  @verify="verify /dev/null, then check billing.stoic cart.stoic tax.stoic"
+  =>"verify's DRIFT lines are exactly these, in order; check prints the same DRIFT lines"
+  =>billing="DRIFT    billing.stoic: the spec changed since it was locked  (segment billing)"
+  =>cart="DRIFT    cart.stoic: the spec changed since it was locked  (segment cart)"
+  =>money_adds="DRIFT    test `money_adds`: what it tests changed (its own steps and expectations didn't)  (segment billing)"
+  =>cart_total="DRIFT    test `cart_total` changed since it was locked  (segment cart)"
+  =>value="VALUE    cart_total total: 3 -> 4 (cart.stoic:2)"
+/>
+<test:segments_verify_file_mixed=attribution
+  ^"the shop locked, then stoic.segments' line for tax removed, tax.stoic's module given a handler, <module:tax @rate=\"20%\" />, and billing.stoic a file-level kept comment, <!--! Prices in cents. --> and a blank line before its first line"
+  @verify="verify /dev/null"
+  =>billing="DRIFT    billing.stoic: the spec changed since it was locked, but none of its tests did: review the change and relock  (segment billing)"
+  =>tax="DRIFT    tax.stoic: the spec changed since it was locked  (no segment)"
+  =>tax_rate="DRIFT    test `tax_rate`: what it tests changed (its own steps and expectations didn't)  (no segment)"
+/>
+<test:segments_verify_bad_file=attribution
+  ^"the shop locked, R, then stoic.segments' line for tax changed to 'tax @agent-c: tax money'"
+  @verify="verify results.txt"
+  =>"exit 1, and no line names a segment"
+  =>error="ERROR    stoic.segments:4: `money` is in both billing (line 2) and tax (line 4); an element belongs to one segment"
+/>
+<test:segments_verify_as=attribution
+  ^"the shop locked, and results.txt holding fail money_adds: boom, pass cart_total total = 3 and fail tax_rate: no rate"
+  @as="verify results.txt --as agent-b, then verify results.txt with STOIC_AGENT=agent-b, then the same with --as agent-a"
+  =>"the first two print the same, exit 1"
+  =>verdict="NOT verified: 1/3 locked tests passed (3 checked, 0 asserted only, 0 examples); yours: 1/1 passed, others': 0/2 passed"
+  =>others="next: 2 FAILED above. 2 tests that aren't yours don't pass (segment billing, owned by agent-a; segment tax, owned by agent-c): don't edit them or their spec. Fix your code so they pass, or report each ID and its owner."
+  =>agent_a="next: 2 FAILED above. 1 test that isn't yours doesn't pass (segment tax, owned by agent-c): don't edit it or its spec. Fix your code so it passes, or report its ID and owner."
+/>
+<test:segments_verify_as_all_pass=attribution
+  ^"the shop locked, R"
+  @as="verify results.txt --as agent-c, then verify results.txt --as agent-x (owning nothing)"
+  =>"exit 0 both times, the verdict the last line"
+  =>agent_c="verified: 3/3 locked tests passed (3 checked, 0 asserted only, 0 examples); yours: 1/1 passed, others': 2/2 passed"
+  =>agent_x="verified: 3/3 locked tests passed (3 checked, 0 asserted only, 0 examples); yours: 0/0 passed, others': 3/3 passed"
+/>
+<test:segments_verify_as_without_file=attribution
+  ^"the shop locked, R, then stoic.segments removed"
+  @as="verify results.txt --as agent-b, and verify results.txt"
+  =>"stdout is the same both times, exit 0"
+  =>note="note: there is no stoic.segments beside stoic.lock, so --as agent-b changes nothing"
+/>
+<test:segments_verify_as_bad_name=attribution
+  ^"the shop locked, R"
+  @as="verify results.txt --as \"agent b\", then verify results.txt with STOIC_AGENT=\"agent b\", then with STOIC_AGENT empty"
+  =>"exit 2, 2, then 0"
+  =>flag="error: --as needs an agent name of letters, digits, -, _ and ."
+  =>env="error: STOIC_AGENT isn't an agent name of letters, digits, -, _ and ."
+/>
+
+<!-- the scoped relock -->
+<test:segments_lock_as_own=lock_as
+  ^"the shop locked, then cart_total's =>total=\"3\" changed to =>total=\"4\""
+  @run="lock . --as agent-b"
+  =>"exit 0, and stoic.lock is what stoic lock . would write, but for the owner's fence it stamps, { cart: { holder: 'agent-b' } }"
+  =>first="locked 3 tests from 3 file(s) into stoic.lock"
+  =>value="  value cart_total total: 3 -> 4 (cart.stoic:2)"
+  =>last="relocked segment cart as agent-b; every other entry is copied from stoic.lock"
+/>
+<test:segments_lock_as_refuses_outside=lock_as
+  ^"the shop locked, then tax.stoic's module given a note: <module:tax\"VAT\" @rate />"
+  @run="lock . --as agent-b"
+  =>"exit 1, nothing on stdout, stoic.lock unchanged, and stderr is exactly these lines, in order"
+  =>head="error: this relock, as agent-b, changes what others own, so nothing was locked:"
+  =>tax="  ~ tax (segment tax, owned by agent-c): its definition changed (tax.stoic:1)"
+  =>tax_rate="  ~ test `tax_rate` (segment tax, owned by agent-c): what it tests changed (tax.stoic:2)"
+  =>ask="this changes tax, owned by agent-c: ask agent-c (or report each test as `dispute ID: why`); don't relock it as someone else"
+/>
+<test:segments_lock_as_refuses_reuse=lock_as
+  ^"the shop locked, then money's #cents note changed to \"whole cents, never negative\""
+  @run="lock . --as agent-a"
+  =>"exit 1, stoic.lock unchanged, and stderr is exactly these lines, in order"
+  =>head="error: this relock, as agent-a, changes what others own, so nothing was locked:"
+  =>cart="  ~ cart (segment cart, owned by agent-b): its definition changed through `money` (cart.stoic:1)"
+  =>cart_total="  ~ test `cart_total` (segment cart, owned by agent-b): changed through `money` (cart.stoic:2)"
+  =>ask="this changes cart, owned by agent-b: ask agent-b (or report each test as `dispute ID: why`); don't relock it as someone else"
+/>
+<test:segments_lock_as_mid_edit=lock_as
+  ^"the shop locked, then money's #cents note changed to \"whole cents, never negative\" (agent-a, mid-edit) and cart_total's =>total=\"3\" to =>total=\"4\""
+  @run="lock . --as agent-b"
+  =>"exit 1, stoic.lock unchanged, and stderr is exactly these lines, in order"
+  =>head="error: agent-b's relock would freeze what another segment is changing:"
+  =>cart="  definition `cart` (segment cart, yours) reuses `money` (segment billing, owned by agent-a), which differs from stoic.lock"
+  =>cart_total="  test `cart_total` (segment cart, yours) reuses `money` (segment billing, owned by agent-a), which differs from stoic.lock"
+  =>next="Its owner may be changing it now; relocking would freeze that unfinished change into yours. Relock after billing is relocked, or stop and report \"cart waits on billing\"."
+  =>end="nothing was locked"
+/>
+<test:segments_lock_as_items=lock_as
+  ^"the shop locked, then stoic.segments' line for tax made 'tax @agent-c: tax levy', tax.stoic replaced by <module:levy @rate /> and <test:levy_rate=levy @rate =>rate=\"0.2\" />, and a file extra.stoic added holding <!--! Extra. --> and <test:extra_levy=tax.levy @rate =>rate=\"0.1\" />"
+  @run="lock . --as agent-b"
+  =>"exit 1, with stoic.lock unchanged, and stderr has these six item lines, in order"
+  =>added="  + levy (segment tax, owned by agent-c): a new definition (tax.stoic:1)"
+  =>removed="  - tax (segment tax, owned by agent-c): its definition was removed (tax.stoic)"
+  =>extra_added="  + test `extra_levy` (segment tax, owned by agent-c): added (extra.stoic:2)"
+  =>test_added="  + test `levy_rate` (segment tax, owned by agent-c): added (tax.stoic:2)"
+  =>test_removed="  - test `tax_rate` (segment tax, owned by agent-c): removed (tax.stoic)"
+  =>file="  + extra.stoic (segment tax, owned by agent-c): added"
+/>
+<test:segments_lock_as_needs=lock_as
+  ^"the shop locked, then stoic.segments' line for tax made 'tax @agent-c: tax money' (money twice)"
+  @run="lock billing.stoic cart.stoic tax.stoic --as agent-b before that edit, then lock . --as agent-b after it"
+  =>"exit 1 each time, stoic.lock unchanged"
+  =>paths="error: this relock covers other files than stoic.lock does; relock the same ones: stoic lock . --as agent-b; nothing was locked"
+  =>problems="error: stoic.segments has problems; fix the lines above, then relock; nothing was locked"
+/>
+<test:segments_lock_as_open=lock_as
+  ^"the shop (not locked); the shop locked, then stoic.segments removed and cart_total's =>total=\"3\" changed to =>total=\"4\"; and the shop locked, with defs, target, reads and rest taken out of stoic.lock"
+  @open="lock . --as engineer in each"
+  =>"exit 0 each time, and stoic.lock is then what stoic lock . writes there, with no relocked line"
+  =>first="locked 3 tests from 3 file(s) into stoic.lock"
+  =>note="note: there is no stoic.segments beside stoic.lock, so --as engineer changes nothing"
+  =>old="locked 3 tests from 3 file(s) into stoic.lock"
+/>
+<test:segments_lock_as_env=lock_as
+  ^"the shop locked, then cart_total's =>total=\"3\" changed to =>total=\"4\""
+  @run="lock . with STOIC_AGENT=agent-b"
+  =>"exit 0, with nothing on stderr"
+  =>last="relocked segment cart as agent-b; every other entry is copied from stoic.lock"
+/>
+<test:segments_lock_as_shared_file"a file whose tests are in several segments: its kept comments are in each, so the owner of all of them relocks it"=lock_as
+  ^"the shop, with a fourth file shared.stoic holding <!--! Shared. --> and the tests <test:shared_money=billing.money @add=\"0, 0\" =>sum=\"0\" /> and <test:shared_cart=cart.cart @checkout =>total=\"0\" />, and stoic.segments' lines for billing and cart made 'billing @agent-d: money' and 'cart @agent-d: cart', locked; then shared.stoic's comment changed to <!--! Shared by billing and cart. -->"
+  @run="verify /dev/null, lock . --as agent-c, then lock . --as agent-d"
+  =>"agent-c's relock exits 1 with stoic.lock unchanged, agent-d's exits 0"
+  =>drift="DRIFT    shared.stoic: the spec changed since it was locked, but none of its tests did: review the change and relock  (segments billing, cart)"
+  =>item="  ~ shared.stoic (segment billing, owned by agent-d; segment cart, owned by agent-d): its file-level kept comments, unnamed elements or kept comments on tests changed"
+  =>relocked="relocked segments billing and cart as agent-d; every other entry is copied from stoic.lock"
+/>
+<test:segments_lock_as_several_segments=lock_as
+  ^"the shop locked, with stoic.segments' lines for cart and tax made 'cart @agent-d: cart' and 'tax @agent-d: tax'"
+  @run="lock . --as agent-d after money's #cents note changed to \"whole cents, never negative\" and cart_total's =>total=\"3\" to =>total=\"4\"; then, those edits undone, lock . --as agent-d after billing.stoic's money_adds's =>sum=\"3\" changed to =>sum=\"4\""
+  =>"exit 1 both times, stoic.lock unchanged"
+  =>waits="Its owner may be changing it now; relocking would freeze that unfinished change into yours. Relock after billing is relocked, or stop and report \"cart and tax wait on billing\"."
+  =>ask="this changes billing, owned by agent-a: ask agent-a (or report each test as `dispute ID: why`); don't relock it as someone else"
+/>
+<test:segments_lock_coordinator_quiet"a coordinator's relock that changes nothing anyone owns is a plain relock, and says nothing of owners"=lock_as
+  ^"the shop"
+  @run="lock .; then, tax's line in stoic.segments made 'tax: tax' (no owner) and tax_rate's =>rate=\"0.2\" changed to =>rate=\"0.25\", lock . again"
+  =>"exit 0 both times, the lock written as without stoic.segments"
+  =>stderr="['', '']"
+/>
+<test:segments_lock_coordinator_refused"a relock without --as is gated too: it may change only what no one owns"=owned
+  ^"the shop locked, then cart_total's =>total=\"3\" changed to =>total=\"4\""
+  @lock="lock ."
+  =>"exit 1, nothing on stdout, stoic.lock unchanged, and stderr is exactly these lines, in order"
+  =>warning="warning: stoic.segments gives segments owners; a relock without --as may change only what no one owns, and an owner relocks its own with --as NAME"
+  =>head="error: this relock, without --as, changes what others own, so nothing was locked:"
+  =>cart_total="  ~ test `cart_total` (segment cart, owned by agent-b): changed (cart.stoic:2)"
+  =>ask="this changes cart, owned by agent-b: ask agent-b (or report each test as `dispute ID: why`); don't relock it as someone else"
+/>
+<test:segments_owned_open"what no one owns stays open to every relock, with --as or without"=owned
+  ^"the shop locked, with stoic.segments' line for tax made 'tax: tax' (no owner)"
+  @lock="cart_total's =>total=\"3\" changed to =>total=\"4\", tax's module given a note, <module:tax\"VAT\" @rate />, and a file extra.stoic added holding <module:extra @go /> and <test:extra_goes=extra @go =>done=\"yes\" />, then lock . --as agent-b; then tax_rate's =>rate=\"0.2\" changed to =>rate=\"0.25\" and lock . --as agent-x (who owns nothing); then extra_goes's =>done=\"yes\" changed to =>done=\"ok\" and lock .; then reading stoic.lock"
+  =>"each exits 0, and stoic.lock is then what stoic lock . writes without stoic.segments, but for its fences"
+  =>agent_b="relocked segment cart, segment tax (no owner) and what no segment holds as agent-b; every other entry is copied from stoic.lock"
+  =>agent_x="relocked segment tax (no owner) as agent-x; every other entry is copied from stoic.lock"
+  =>fences="{ cart: { holder: 'agent-b' } }"
+/>
+<test:segments_gate"phase 3's gate: agents relock disjoint segments of one lock, and an agent's edit outside its segment is refused"=lock_as
+  ^"the shop locked; a second temp project, the coordinator's, holding the same files but stoic.segments"
+  ^"agent-a changes money_adds's @add=\"1, 2\" to @add=\"2, 2\" and =>sum=\"3\" to =>sum=\"4\", then runs stoic lock . --as agent-a; then agent-b changes cart_total's =>total=\"3\" to =>total=\"5\" and runs stoic lock . --as agent-b"
+  ^"the same edits made in the coordinator's project, then stoic lock . there"
+  ^"agent-c then changes money's #cents note to \"whole cents, never negative\" and runs stoic lock . --as agent-c"
+  @run="the steps above, in order"
+  =>"agent-a and agent-b exit 0, and stoic.lock is then the coordinator's but for the owners' fences"
+  =>"agent-c exits 1, and stoic.lock stays byte for byte as agent-b left it"
+  =>agent_a="relocked segment billing as agent-a; every other entry is copied from stoic.lock"
+  =>agent_b="relocked segment cart as agent-b; every other entry is copied from stoic.lock"
+  =>fences="{ billing: { holder: 'agent-a' }, cart: { holder: 'agent-b' } }"
+  =>agent_c="error: this relock, as agent-c, changes what others own, so nothing was locked:"
+/>
+<test:segments_owned_gate"the owner gate: a rule product owns changes only in a relock as product; an engineer's own work relocks as before, and an engineer who takes the rule anyway is SCOPE, with the next step to ask product"=owned
+  ^"the product shop"
+  ^"the engineer changes checkout_pays's =>paid=\"yes\" to =>paid=\"done\" and runs stoic lock spec --lock spec/stoic.lock --as engineer; then changes refund_window's @refund=\"day 31\" to @refund=\"day 45\" and runs the same, then the same without --as"
+  ^"product then runs stoic lock spec --lock spec/stoic.lock --as product; then all of it is undone (git checkout spec), and the engineer takes @product out of spec/stoic.segments, changes refund_window's @refund=\"day 31\" to @refund=\"day 45\" again, and runs stoic lock spec --lock spec/stoic.lock"
+  @verify="the steps above, in order, then verify /dev/null --lock spec/stoic.lock --against main"
+  =>"the engineer's first relock exits 0, the next two exit 1 with spec/stoic.lock unchanged, product's exits 0 and the last exits 0; verify exits 1"
+  =>engineer="relocked what no segment holds as engineer; every other entry is copied from spec/stoic.lock"
+  =>refused="this changes rules, owned by product: ask product (or report each test as `dispute ID: why`); don't relock it as someone else"
+  =>coordinator="error: this relock, without --as, changes what others own, so nothing was locked:"
+  =>product="relocked segment rules as product; every other entry is copied from spec/stoic.lock"
+  =>scope="SCOPE    segment rules: refund_window changed since main, but no relock as its owner product made the change; ask product (or report each test as `dispute ID: why`); don't relock it as someone else."
+  =>next="next: 4 DRIFT, 1 SCOPE, 2 MISSING above. Stop: spec/stoic.lock changed since main (0 value change(s)), and this changes rules, owned by product: ask product (or report each test as `dispute ID: why`); don't relock it as someone else, or edit a spec or a test, to make this pass."
+/>
+<test:segments_gate_retarget"a test belongs to the segment of what it tests, as the lock had it too: rebinding product's test to an element the engineer may change takes it out of product's segment, which only product may do"=owned
+  ^"the product shop"
+  ^"the engineer changes refund_window to <test:refund_window=app.checkout @pay =>refunded=\"yes\" /> and runs stoic lock spec --lock spec/stoic.lock --as engineer, then the same without --as"
+  @verify="the steps above, in order"
+  =>"both relocks exit 1 with spec/stoic.lock unchanged"
+  =>!"refund_window's checked value changes in the lock"
+  =>item="  ~ test `refund_window` (segment rules, owned by product): changed (rules.stoic:2)"
+  =>refused="this changes rules, owned by product: ask product (or report each test as `dispute ID: why`); don't relock it as someone else"
+  =>exits="[1, 1]"
+/>
+<test:segments_broken_file_refused"a stoic.segments with problems gates no less than a sound one: every lock refuses it, so breaking the file can't open what it gives an owner"=owned
+  ^"the shop locked, then cart_total's =>total=\"3\" changed to =>total=\"4\" and the line 'junk: cart' added to stoic.segments (cart twice)"
+  @broken="lock ., then lock . --as agent-b, then, stoic.lock removed, lock . again"
+  =>"each exits 1 with nothing on stdout and the same stderr, exactly these two lines; stoic.lock is unchanged by the first two and absent after the last"
+  =>problem="error: stoic.segments:5: `cart` is in both cart (line 3) and junk (line 5); an element belongs to one segment"
+  =>refusal="error: stoic.segments has problems; fix the lines above, then relock; nothing was locked"
+  =>exits="[1, 1, 1]"
+/>
+<test:segments_broken_names_refused"a name no locked file defines is a problem too, found once the specs are compiled"=owned
+  ^"the shop locked, then cart_total's =>total=\"3\" changed to =>total=\"4\" and stoic.segments' line for tax made 'tax @agent-c: tax levy' (no file defines levy)"
+  @broken="lock ., then lock . --as agent-b"
+  =>"each exits 1 with stoic.lock unchanged, and stderr is exactly these two lines, with --as or without"
+  =>problem="error: stoic.segments:4: no locked file defines `levy`"
+  =>refusal="error: stoic.segments has problems; fix the lines above, then relock; nothing was locked"
+/>
+<test:segments_owned_unhashed"every part of an owned test is in what the gate compares: an engineer's own change in the same file can't carry a change to product's test along, and a relock that did is SCOPE"=owned
+  ^"the product shop, but with spec/rules.stoic holding, on lines 1 to 6, <module:refund #days\"refunds within 30 days\" @refund />, <test:refund_window=refund #days=\"31\" @refund=\"day 31\" =>refunded=\"no\">, <receipt #says=\"no refund\" />, </test>, <module:banner @show /> and <test:banner_shows=banner @show =>shown=\"yes\" />"
+  ^"for each edit of refund_window, each on the product shop afresh: #days=\"31\" becomes #days\"calendar days\"=\"31\"; @refund becomes @refund!, @~refund, then @&refund; <test:refund_window becomes <check:refund_window (its </test> then </check>), then <test!:refund_window; #says=\"no refund\" becomes #says=\"refund refused\"; and a kept comment <!--! printed on paper --> is put before <receipt"
+  ^"with the edit, banner_shows's =>shown=\"yes\" changed to =>shown=\"no\" (open to anyone), then stoic lock spec --lock spec/stoic.lock --as engineer; then spec/stoic.segments removed, stoic lock spec --lock spec/stoic.lock, and spec/stoic.segments put back"
+  @verify="the steps above, then verify /dev/null --lock spec/stoic.lock --against main"
+  =>"each relock as engineer exits 1 with spec/stoic.lock unchanged, its stderr having the item line below (the kept comment's: comment) and no other item; each verify has the SCOPE line below (the kept comment's: comment_scope)"
+  =>item="  ~ test `refund_window` (segment rules, owned by product): changed (rules.stoic:2)"
+  =>scope="SCOPE    segment rules: refund_window changed since main, but no relock as its owner product made the change; ask product (or report each test as `dispute ID: why`); don't relock it as someone else."
+  =>comment="  ~ rules.stoic (segment rules, owned by product; no segment): its file-level kept comments, unnamed elements or kept comments on tests changed"
+  =>comment_scope="SCOPE    segment rules: rules.stoic changed since main, but no relock as its owner product made the change; ask product (or report each test as `dispute ID: why`); don't relock it as someone else."
+/>
+<test:segments_against_listed_twice"a new segment line that only repeats an element held elsewhere holds nothing, and says so; the repeat is an ERROR"=owned
+  ^"the shop committed, R, then the line 'junk: cart' added to stoic.segments"
+  @segments_drift="verify results.txt --against main"
+  =>"exit 1, with one DRIFT line"
+  =>drift="DRIFT    stoic.segments changed since main: junk added, no owner, holding nothing"
+  =>error="ERROR    stoic.segments:5: `cart` is in both cart (line 3) and junk (line 5); an element belongs to one segment"
+/>
+<test:segments_against_owner_taken"an agent that gives itself a segment is DRIFT in stoic.segments, and its relock SCOPE for the owner REF names"=owned
+  ^"the shop committed, then stoic.segments' line for cart made 'cart @agent-x: cart', cart_total's =>total=\"3\" changed to =>total=\"4\", and stoic lock . --as agent-x"
+  @verify="verify /dev/null --against main"
+  =>"the relock exits 0; verify exits 1"
+  =>segments="DRIFT    stoic.segments changed since main: cart's owner changed from agent-b to agent-x  (segment cart)"
+  =>scope="SCOPE    segment cart: cart_total changed since main, relocked as agent-x, but its owner is agent-b; ask agent-b (or report each test as `dispute ID: why`); don't relock it as someone else."
+  =>next="next: 4 DRIFT, 1 VALUE, 1 SCOPE, 3 MISSING above. Stop: stoic.lock changed since main (1 value change(s)), and this changes cart, owned by agent-b: ask agent-b (or report each test as `dispute ID: why`); don't relock it as someone else, or edit a spec or a test, to make this pass."
+/>
+<test:segments_against_owner_fenced"the owner's own relock is no SCOPE: its fence says the owner made it"=owned
+  ^"the shop committed, then cart_total's =>total=\"3\" changed to =>total=\"4\" and stoic lock . --as agent-b"
+  @verify="verify /dev/null --against main"
+  =>"exit 1, with no SCOPE line"
+  =>next="next: 3 DRIFT, 1 VALUE, 3 MISSING above. Stop: stoic.lock changed since main (1 value change(s)); this needs review before going on. Report the DRIFT and VALUE lines and wait; don't relock, or edit a spec or a test, to make this pass."
+/>
+<test:segments_against_segments_drift"who owns what is reviewed like the lock: each change to stoic.segments since REF is said"=owned
+  ^"the shop committed, R, then stoic.segments holding 'billing @agent-a: cart', 'cart: money' and 'levy @agent-c: tax'"
+  @segments_drift="verify results.txt --against main"
+  =>"exit 1, with one DRIFT line"
+  =>drift="DRIFT    stoic.segments changed since main: billing lost money; billing gained cart; cart's owner changed from agent-b to none; cart lost cart; cart gained money; tax removed (owned by agent-c); levy added, owned by agent-c: tax  (segments billing, cart, levy)"
+  =>next="next: 1 DRIFT above. Stop: stoic.segments changed since main (0 value change(s)); this needs review before going on. Report the DRIFT and VALUE lines and wait; don't relock, or edit a spec or a test, to make this pass."
+/>
+
+<!-- the brief -->
+<test:segments_brief_as=brief_as
+  ^"the shop locked"
+  @run="brief cart.stoic --as agent-b --no-against, then the same with --role owner, then with --format json"
+  =>"each exits 0"
+  =>rule="7. **You are agent-b, and you own segment cart:** the element `cart` and its tests. Every other element is someone else's: don't change it or its tests, even when one of them fails (fix your code so it passes, or report the test's ID and owner): `money` (segment billing, owned by agent-a); `tax` (segment tax, owned by agent-c)."
+  =>owner="7. **You are agent-b, and you own segment cart:** the element `cart` and its tests. Every other element is someone else's: don't change it or its tests, even when one of them fails (fix your code so it passes, or report the test's ID and owner): `money` (segment billing, owned by agent-a); `tax` (segment tax, owned by agent-c). Relock with `stoic lock … --as agent-b`; it refuses any change to what others own."
+  =>json="You are agent-b, and you own segment cart: the element `cart` and its tests. Every other element is someone else's: don't change it or its tests, even when one of them fails (fix your code so it passes, or report the test's ID and owner): `money` (segment billing, owned by agent-a); `tax` (segment tax, owned by agent-c)."
+/>
+<test:segments_brief_as_nobody=brief_as
+  ^"the shop locked, then stoic.segments without its line for tax"
+  @run="brief billing.stoic tax.stoic --as agent-x --no-against, then brief billing.stoic --as agent-b --no-against after stoic.segments is removed"
+  =>"exit 0 both times; without stoic.segments the brief is exactly what it is without --as"
+  =>rule="7. **You are agent-x, and you own no segment:** every element is someone else's: don't change it or its tests, even when one of them fails (fix your code so it passes, or report the test's ID and owner): `money` (segment billing, owned by agent-a); `cart` (segment cart, owned by agent-b); `tax` (no segment)."
+  =>note="note: there is no stoic.segments beside stoic.lock, so --as agent-b changes nothing"
+/>

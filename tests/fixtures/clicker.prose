@@ -1,0 +1,6 @@
+A button that does "increment score" on click, with a quick animation, and also does "play sound" on every other event.
+A counter bound to `score`.
+A button that does "buy upgrade with score" on click and has an animation on hover.
+A text bound to `multiplier`.
+A button that does "reset score" on click, with a slow animation.
+`score` is shared state: the first button does "increment score" on click; the second button does "buy upgrade with score" on click; the third button does "reset score" on click; the counter is bound to it.

@@ -1,0 +1,28 @@
+- method `add` ("adds an item; checkout totals it")
+  - events
+    - call: does "push item, then remove duplicates"
+  - fields
+    - item
+      - matches: "sku"
+      - accepts: "A-1"
+    - qty
+      - limits: >= 1
+- method `remove`
+  - events
+    - call: does "drop item; undo can restore it"
+  - fields
+    - item
+- method `checkout`
+  - events
+    - call: does "sum items after remove and add"
+  - fields
+    - results ("the line totals")
+- method `rename` (data: undo)
+  - events
+    - call: does "rename, then record for undo"
+  - fields
+    - name
+      - limits: >= 1
+- method `undo`
+  - events
+    - call: does "revert the last rename"

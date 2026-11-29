@@ -1,0 +1,33 @@
+- table `users` (data: postgres)
+  - fields
+    - id
+      - capabilities: primary
+      - matches: "uuid"
+    - email
+      - capabilities: unique, index
+      - matches: "email"
+      - transform: lowercased
+    - created
+      - matches: "timestamp"
+  - row (one per entry)
+    - events
+      - insert: does "send welcome email", in the background
+      - delete: does "archive their orders"
+- table `orders` (data: postgres)
+  - fields
+    - id
+      - capabilities: primary
+      - matches: "uuid"
+    - user
+      - refers to: users
+      - capabilities: index
+    - total
+      - limits: >= 0
+    - status
+      - matches: "pending | paid | shipped"
+  - row (one per entry)
+    - events
+      - update: does "notify user when status changes"
+- query `active_users` (data: users)
+  - events
+    - run: does "users who logged in within 30 days"

@@ -1,0 +1,33 @@
+{
+  "elements": [
+    {
+      "tag": "input",
+      "binding": "query",
+      "events": [
+        {
+          "name": "input",
+          "handler": "filter employees by query"
+        }
+      ]
+    },
+    {
+      "tag": "table",
+      "binding": "employees",
+      "fields": [
+        {
+          "name": "name",
+          "own": {
+            "capabilities": [
+              "sort"
+            ]
+          },
+          "resolved": {
+            "capabilities": [
+              "sort"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

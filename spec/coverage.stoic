@@ -1,0 +1,148 @@
+<!--! Shorthand. "stoic ARGS": the stoic binary under test, run with ARGS. "a temp project": a fresh empty folder outside any git repository, where every command of the test runs. "D": a.stoic holding <m:compile @run /> and <test:t1=compile @run =>out="ok" />, one per line. "E": b.stoic holding <m:compile @go />. "S": the folder spec holding a.stoic, which is <m:f @go /> and <test:t1=f @go =>out="ok" /> on two lines. "S locked": a temp project with S where `stoic lock spec --lock spec/stoic.lock` has run. "r.txt": a file holding the line pass t1 out = ok. "a git project": the temp project is a git repository in which everything in it has been committed. "the verdict": the last line of stdout. "exit N": the process exits with status N. -->
+
+<!--! What the tests report, as checked values: "error" the stderr line in question, "stdout" its lines trimmed and joined by ' | ', several ERROR or WARNING lines sorted and joined the same way, "files" the names in the temp project's folder, sorted, "ids" the locked test IDs in lock order, "keys" the top-level keys of the lock file in the order written, "exits" each run's exit code in turn. -->
+
+<!--! A definition is a named element that isn't a test (an element with an expectation is a test): `<m:compile>`, at the top of a file or nested inside another element. Its identity is its name alone, whatever its tag, since `->` and `=` find an element by its name. Within one lock, at most one definition of a name may stand on its own: every other must reuse one of them with `->` (directly, or through others that do), so tests bound to any of them see a change to the one they come from. A test is named by its ID, which is unique across a lock on its own terms, and is never a definition. -->
+
+<!--! A lock's roots are the folders `stoic lock` was given, relative to the lock's folder as its paths are: what the lock covers. -->
+
+<!--! Left open: the order of several ERROR lines; how a path or command in a message is written when it has spaces. -->
+
+<test:cov_lock_refuses_a_name_defined_twice=lock.lock
+  ^"a temp project with D and E"
+  @run="."
+  =>"stderr is exactly the lines 'error: `compile` is defined in a.stoic:1 and b.stoic:1; tests of one don't see changes to the other. Define it once and reuse it (`<m:compile->a.compile>`) or bind tests to it (`=a.compile`), or give them different names.' and 'error: 1 name(s) defined in more than one file; nothing was locked'"
+  =>"exit 1"
+  =>!"a stoic.lock in the folder"
+  =>error="error: `compile` is defined in a.stoic:1 and b.stoic:1; tests of one don't see changes to the other. Define it once and reuse it (`<m:compile->a.compile>`) or bind tests to it (`=a.compile`), or give them different names."
+  =>files="['a.stoic', 'b.stoic']"
+/>
+<test:cov_lock_names_nested_definitions_by_line=lock.lock
+  ^"a temp project with a.stoic holding <cli:stoic> on line 1, <command:compile @run /> on line 2 and </cli> on line 3, and b.stoic holding <page:compile @go />"
+  @run="a.stoic b.stoic"
+  =>"stderr has 'error: `compile` is defined in a.stoic:2 and b.stoic:1; tests of one don't see changes to the other. Define it once and reuse it (`<page:compile->a.compile>`) or bind tests to it (`=a.compile`), or give them different names.'"
+  =>"exit 1"
+  =>error="error: `compile` is defined in a.stoic:2 and b.stoic:1; tests of one don't see changes to the other. Define it once and reuse it (`<page:compile->a.compile>`) or bind tests to it (`=a.compile`), or give them different names."
+  =>exit="1"
+/>
+<test:cov_lock_names_every_definition=lock.lock
+  ^"a temp project with a.stoic, b.stoic and c.stoic, each holding <m:x />"
+  @run="."
+  =>"stderr has 'error: `x` is defined in a.stoic:1, b.stoic:1 and c.stoic:1; tests of one don't see changes to the others. Define it once and reuse it (`<m:x->a.x>`) or bind tests to it (`=a.x`), or give them different names.'"
+  =>"exit 1"
+  =>error="error: `x` is defined in a.stoic:1, b.stoic:1 and c.stoic:1; tests of one don't see changes to the others. Define it once and reuse it (`<m:x->a.x>`) or bind tests to it (`=a.x`), or give them different names."
+  =>exit="1"
+/>
+<test:cov_reuse_is_one_definition=lock.lock
+  ^"a temp project with D, b.stoic holding <m:compile->a.compile #extra /> and <test:t2=compile @run =>out=\"ok\" /> on two lines, and c.stoic holding <m:compile->b.compile />"
+  @run="."
+  =>"stdout is exactly the line 'locked 2 tests from 3 file(s) into stoic.lock'"
+  =>"exit 0"
+  =>!"anything on stderr"
+  =>stdout="locked 2 tests from 3 file(s) into stoic.lock"
+  =>ids="['t1', 't2']"
+/>
+<test:cov_tests_bound_across_files_are_one_definition=lock.lock
+  ^"a temp project with a.stoic holding <m:compile #src(+\"x\") @run />, and b.stoic holding <test:t2=a.compile @run =>out=\"ok\" />"
+  @run="."
+  =>"stdout is exactly the line 'locked 2 tests from 2 file(s) into stoic.lock'"
+  =>"exit 0"
+  =>stdout="locked 2 tests from 2 file(s) into stoic.lock"
+  =>ids="['compile_src_accepts_x', 't2']"
+/>
+<test:cov_reuse_from_outside_the_lock_still_clashes=lock.lock
+  ^"a temp project with D, lib/c.stoic holding <m:compile @go />, and b.stoic holding <m:compile->lib.c.compile />"
+  @run="a.stoic b.stoic"
+  =>"stderr has 'error: `compile` is defined in a.stoic:1 and b.stoic:1; tests of one don't see changes to the other.'"
+  =>"exit 1"
+  =>error="error: `compile` is defined in a.stoic:1 and b.stoic:1; tests of one don't see changes to the other. Define it once and reuse it (`<m:compile->a.compile>`) or bind tests to it (`=a.compile`), or give them different names."
+  =>exit="1"
+/>
+<test:cov_tests_are_not_definitions=lock.lock
+  ^"a temp project with a.stoic holding <m:f @go /> and <test:compile=f @go =>out=\"ok\" /> on two lines, and E"
+  @run="."
+  =>"stdout is exactly the line 'locked 1 test from 2 file(s) into stoic.lock'"
+  =>"exit 0"
+  =>stdout="locked 1 test from 2 file(s) into stoic.lock"
+  =>ids="['compile']"
+/>
+<test:cov_unrelated_locks_may_share_names=lock.lock
+  ^"a temp project with x/a.stoic and y/b.stoic, each holding <m:compile @run /> and <test:t1=compile @run =>out=\"ok\" /> on two lines, and r.txt"
+  @run="x --lock x/stoic.lock, then y --lock y/stoic.lock"
+  =>"both exit 0"
+  =>"then stoic verify r.txt --strict with --lock x/stoic.lock, and with --lock y/stoic.lock, each prints the verdict 'verified: 1/1 locked tests passed (1 checked, 0 asserted only, 0 examples)' and exits 0"
+  =>verdicts="['verified: 1/1 locked tests passed (1 checked, 0 asserted only, 0 examples)', 'verified: 1/1 locked tests passed (1 checked, 0 asserted only, 0 examples)']"
+  =>exits="[0, 0]"
+/>
+<test:cov_compiling_one_file_doesnt_look_at_others=syntax.compile
+  ^"a temp project with D and E"
+  @run="a.stoic"
+  =>"exit 0"
+  =>!"an error on stderr, or b.stoic named anywhere"
+  =>stdout="A m `compile` that handles run. | A test `t1` of `compile`: on run, expect `out` exactly \"ok\" (reported back and compared)."
+  =>exit="0"
+/>
+<test:cov_verify_reports_a_name_defined_twice=verify.verify
+  ^"a temp project with D, E and r.txt"
+  ^"a stoic.lock of both files, as a stoic without this check wrote it: the lock of a.stoic alone, with b.stoic's entry from the lock of b.stoic alone added to its files"
+  @run="r.txt"
+  =>"stdout starts with the line 'ERROR    `compile` is defined in a.stoic:1 and b.stoic:1; tests of one don't see changes to the other. Define it once and reuse it (`<m:compile->a.compile>`) or bind tests to it (`=a.compile`), or give them different names.'"
+  =>"the verdict is 'NOT verified: 1/1 locked tests passed (1 checked, 0 asserted only, 0 examples), 1 error(s)'"
+  =>"exit 1"
+  =>!"a DRIFT line"
+  =>first_line="ERROR    `compile` is defined in a.stoic:1 and b.stoic:1; tests of one don't see changes to the other. Define it once and reuse it (`<m:compile->a.compile>`) or bind tests to it (`=a.compile`), or give them different names."
+  =>verdict="NOT verified: 1/1 locked tests passed (1 checked, 0 asserted only, 0 examples), 1 error(s)"
+/>
+<test:cov_lock_records_its_roots=lock.lock
+  ^"a temp project with S, and c.stoic holding <m:g @go />"
+  @run="spec --lock spec/stoic.lock; then spec c.stoic; then c.stoic"
+  =>"spec/stoic.lock has \"roots\": [\".\"], the folder given relative to the lock's folder, right after \"version\""
+  =>"after the second, stoic.lock has \"roots\": [\"spec\"]: a file given isn't a root"
+  =>"after the third, stoic.lock has no \"roots\", as locks before them"
+  =>roots="[['.'], ['spec'], null]"
+  =>keys="['version', 'roots', 'files', 'defs', 'tests']"
+/>
+<test:cov_strict_fails_on_an_unlocked_spec_under_a_root=verify.verify
+  ^"S locked, r.txt, then spec/sub/b.stoic holding <m:g @go />"
+  @run="r.txt --lock spec/stoic.lock --strict, then the same without --strict"
+  =>"with --strict: stdout has 'ERROR    sub/b.stoic isn't in the lock, so its tests aren't enforced; the lock covers its folder, so relock: stoic lock spec --lock spec/stoic.lock', the verdict is 'NOT verified: 1/1 locked tests passed (1 checked, 0 asserted only, 0 examples), 1 error(s)', exit 1"
+  =>"without: stdout has 'WARNING  sub/b.stoic isn't in the lock, so its tests aren't enforced (lock it to include it)', the verdict is 'verified: 1/1 locked tests passed (1 checked, 0 asserted only, 0 examples)', exit 0"
+  =>strict_error="ERROR    sub/b.stoic isn't in the lock, so its tests aren't enforced; the lock covers its folder, so relock: stoic lock spec --lock spec/stoic.lock"
+  =>strict_verdict="NOT verified: 1/1 locked tests passed (1 checked, 0 asserted only, 0 examples), 1 error(s)"
+  =>warning="WARNING  sub/b.stoic isn't in the lock, so its tests aren't enforced (lock it to include it)"
+  =>verdict="verified: 1/1 locked tests passed (1 checked, 0 asserted only, 0 examples)"
+  =>exits="[1, 0]"
+/>
+<test:cov_strict_without_roots_still_warns=verify.verify
+  ^"a temp project with S and r.txt, where `stoic lock spec/a.stoic --lock spec/stoic.lock` has run (a lock without roots, as every lock written before them), then spec/b.stoic holding <m:g @go />"
+  @run="r.txt --lock spec/stoic.lock --strict"
+  =>"stdout has 'WARNING  b.stoic isn't in the lock, so its tests aren't enforced (lock it to include it)'"
+  =>"the verdict is 'verified: 1/1 locked tests passed (1 checked, 0 asserted only, 0 examples)'"
+  =>"exit 0"
+  =>!"an ERROR line"
+  =>warning="WARNING  b.stoic isn't in the lock, so its tests aren't enforced (lock it to include it)"
+  =>verdict="verified: 1/1 locked tests passed (1 checked, 0 asserted only, 0 examples)"
+  =>errors="0"
+/>
+<test:cov_strict_fails_on_another_lock_under_a_root=verify.verify
+  ^"S locked, r.txt, then spec/b.stoic holding <m:g @go /> and <test:t2=g @go =>out=\"ok\" /> on two lines, and `stoic lock spec/b.stoic --lock spec/gaps.lock` run"
+  @run="r.txt --lock spec/stoic.lock --strict, then the same without --strict"
+  =>"with --strict: stdout has 'ERROR    b.stoic isn't in the lock, so its tests aren't enforced; the lock covers its folder, so relock: stoic lock spec --lock spec/stoic.lock' and 'ERROR    gaps.lock also locks specs under this lock's roots (b.stoic); keep one lock per root, so one verify gates them all', the verdict is 'NOT verified: 1/1 locked tests passed (1 checked, 0 asserted only, 0 examples), 2 error(s)', exit 1"
+  =>"without: stdout has 'WARNING  b.stoic isn't in the lock, so its tests aren't enforced (lock it to include it)' and 'WARNING  gaps.lock also locks specs under this lock's roots (b.stoic); keep one lock per root, so one verify gates them all', the verdict is 'verified: 1/1 locked tests passed (1 checked, 0 asserted only, 0 examples)', exit 0"
+  =>strict_errors="ERROR    b.stoic isn't in the lock, so its tests aren't enforced; the lock covers its folder, so relock: stoic lock spec --lock spec/stoic.lock | ERROR    gaps.lock also locks specs under this lock's roots (b.stoic); keep one lock per root, so one verify gates them all"
+  =>strict_verdict="NOT verified: 1/1 locked tests passed (1 checked, 0 asserted only, 0 examples), 2 error(s)"
+  =>warnings="WARNING  b.stoic isn't in the lock, so its tests aren't enforced (lock it to include it) | WARNING  gaps.lock also locks specs under this lock's roots (b.stoic); keep one lock per root, so one verify gates them all"
+  =>verdict="verified: 1/1 locked tests passed (1 checked, 0 asserted only, 0 examples)"
+  =>exits="[1, 0]"
+/>
+<test:cov_against_ignores_roots_the_trusted_lock_lacks=verify.verify
+  ^"a git project with S and r.txt, where `stoic lock spec/a.stoic --lock spec/stoic.lock` ran before the commit (no roots)"
+  ^"then `stoic lock spec --lock spec/stoic.lock`, which adds roots and changes nothing else"
+  @run="r.txt --lock spec/stoic.lock --strict --against HEAD"
+  =>"the verdict is 'verified: 1/1 locked tests passed (1 checked, 0 asserted only, 0 examples)'"
+  =>"exit 0"
+  =>!"a DRIFT line"
+  =>verdict="verified: 1/1 locked tests passed (1 checked, 0 asserted only, 0 examples)"
+  =>roots="['.']"
+  =>drift="0"
+/>

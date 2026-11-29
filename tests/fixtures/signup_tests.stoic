@@ -1,0 +1,13 @@
+<!-- Tests live next to the spec: field examples (+/-) and test elements (=>) -->
+<form:signup=account
+  #username(>=3, <=20, !" ", +"ada", -"a b", -"x")->"lowercased"
+  #email"company domain only"("email", +"ada@acme.com", -"ada@gmail.com")
+  #password(>=12, +"correct horse battery", -"short")
+  @submit="create account" />
+
+<test:ada_signs_up=signup #username="ada" #email="ada@acme.com" #password="correct horse battery"
+  @submit =>"account exists" =>"welcome email queued" />
+<test:spaces_rejected=signup #username="a b" #email="ada@acme.com" #password="correct horse battery"
+  @submit =>"shows 'no spaces'" =>!"account exists" />
+<test:gmail_rejected=signup #username="ada" #email="ada@gmail.com" #password="correct horse battery"
+  @submit =>!"account exists" />

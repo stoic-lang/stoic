@@ -1,0 +1,18 @@
+- pipeline `main`
+  - events
+    - push: does "run checks"
+    - tag: does "release to production"
+  - step `test`
+    - events
+      - run: does "cargo test"
+      - fail: does "block the merge"
+  - step `lint`
+    - events
+      - run: does "cargo clippy -D warnings", in the background
+  - step `deploy`
+    - events
+      - run: does "deploy api to staging, then production"
+      - fail: does "roll back"
+    - fields
+      - environment
+        - refers to: infra.api

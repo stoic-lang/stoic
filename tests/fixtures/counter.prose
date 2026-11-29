@@ -1,0 +1,4 @@
+A button that does "increment x" on click and does "reset x" on dblclick.
+A text bound to `x`.
+A counter bound to `x` that has a quick animation on hover.
+`x` is shared state: the button does "increment x" on click and does "reset x" on dblclick; the text and the counter are bound to it.

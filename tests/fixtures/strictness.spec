@@ -1,0 +1,55 @@
+- form `profile` (data: account)
+  - events
+    - submit: does "save profile"
+      - strictness: strict
+    - hover: animation
+      - strictness: soft
+  - fields
+    - email ("work only")
+      - strictness: strict
+      - matches: "email"
+      - rejects: "ada@gmail.com"
+    - bio
+      - strictness: soft
+      - limits: <= 500
+    - name
+      - limits: >= 1, <= 64
+      - must not contain: "\t"
+    - handle (inherits name)
+      - limits: >= 1, <= 64
+      - must not contain: "\t"
+  - avatar
+    - strictness: soft
+    - events
+      - upload: does "resize to 256px"
+    - fields
+      - size
+        - limits: <= 2000
+- form `payment`
+  - strictness: strict
+  - events
+    - submit: does "charge card"
+    - click: animation
+      - strictness: soft
+  - fields
+    - amount
+      - limits: > 0
+    - note
+      - strictness: soft
+      - limits: <= 140
+- form `refund` (like payment)
+  - strictness: strict
+  - events
+    - submit: does "charge card"
+    - click: animation
+      - strictness: soft
+  - fields
+    - amount
+      - limits: > 0
+    - reason
+      - limits: >= 10
+- test `empty_bio_saves` of profile
+  - given email: "ada@acme.com"
+  - given name: "Ada"
+  - on submit
+  - expect "profile saved"

@@ -1,0 +1,140 @@
+{
+  "elements": [
+    {
+      "tag": "method",
+      "note": "adds an item; checkout totals it",
+      "name": "add",
+      "events": [
+        {
+          "name": "call",
+          "handler": "push item, then remove duplicates"
+        }
+      ],
+      "fields": [
+        {
+          "name": "item",
+          "own": {
+            "rules": [
+              {
+                "kind": "matches",
+                "value": "sku"
+              }
+            ],
+            "accepts": [
+              "A-1"
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "matches",
+                "value": "sku"
+              }
+            ],
+            "accepts": [
+              "A-1"
+            ]
+          }
+        },
+        {
+          "name": "qty",
+          "own": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 1
+              }
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "tag": "method",
+      "name": "remove",
+      "events": [
+        {
+          "name": "call",
+          "handler": "drop item; undo can restore it"
+        }
+      ],
+      "fields": [
+        {
+          "name": "item",
+          "resolved": {}
+        }
+      ]
+    },
+    {
+      "tag": "method",
+      "name": "checkout",
+      "events": [
+        {
+          "name": "call",
+          "handler": "sum items after remove and add"
+        }
+      ],
+      "fields": [
+        {
+          "name": "results",
+          "note": "the line totals",
+          "resolved": {}
+        }
+      ]
+    },
+    {
+      "tag": "method",
+      "name": "rename",
+      "binding": "undo",
+      "events": [
+        {
+          "name": "call",
+          "handler": "rename, then record for undo"
+        }
+      ],
+      "fields": [
+        {
+          "name": "name",
+          "own": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 1
+              }
+            ]
+          },
+          "resolved": {
+            "rules": [
+              {
+                "kind": "limit",
+                "cmp": ">=",
+                "value": 1
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "tag": "method",
+      "name": "undo",
+      "events": [
+        {
+          "name": "call",
+          "handler": "revert the last rename"
+        }
+      ]
+    }
+  ]
+}

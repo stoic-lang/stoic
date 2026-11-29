@@ -1,0 +1,84 @@
+<!--! The agent skill: Stoic's loop, taught to an agent on demand, cheaply. An Agent Skill is a folder holding SKILL.md (YAML frontmatter with name and description, then Markdown) and files it refers to; a tool lists every skill's name and description, and reads the rest only when a task needs it. docs/research/07-agent-skills.md says which tools load skills, and from where. The skill is guidance only: the gate, verify and CI enforce. It is built from the same text stoic prints, so the two can't disagree: its reference is stoic guide's text, and its rules are stoic brief's. -->
+<!--! Shorthand. "stoic ARGS": the stoic binary under test, run with ARGS. "a temp project": a fresh empty folder outside any git repository, where every command of the test runs. "the skill": stdout of stoic guide --skill. "the frontmatter": the skill's lines between its first line, `---`, and the next `---`. "the body": the skill after the frontmatter. "the skill folders": .claude/skills/stoic/, .agents/skills/stoic/ and .kiro/skills/stoic/, in that order. "D": the description `Spec-first workflow for repositories that use Stoic (a stoic.lock or .stoic files). Use it before changing what the code does - to edit the spec, review the change with stoic check, relock, implement from stoic brief, report test results and pass stoic verify - and whenever stoic gate refuses a write or stoic verify prints a next line.` "exit N": the process exits with status N. -->
+<!--! Left open: the body's wording beyond what the tests check; the order of its sections. -->
+
+<tool!:skilling>
+  <command:guide_skill
+    @run="stoic guide --skill: print the agent skill's SKILL.md on stdout, exit 0. Its frontmatter is three keys, in order: `name: stoic`; `description: D`; `metadata:` with two keys indented two spaces, `generated-by: stoic gate --install skill` and `sha256: HASH`, HASH the 64 lowercase hex digits of the sha256 of SKILL.md without its sha256 line followed by references/WRITING.md's text (stoic gate --install skill tells its own files from edited ones by it). The body, at most 600 words with the frontmatter (words: runs of characters between whitespace), says when the skill applies (a repository with stoic.lock or .stoic files, a ticket that changes behaviour); the loop (edit the spec, stoic check, review its DRIFT and VALUE lines, stoic lock, implement from stoic brief, report results with the reporter stoic harness prints, stoic verify --strict with --against and --coverage); a test that checks a value, in one short example that compiles; how to read verify's verdict and do what its `next:` line says, and stop on `Stop:`; what a gate refusal means and its three ways forward (a locked spec change, a failing locked test, stoic gate --refactor WHY); dispute ID: why; owners and stoic review --as OWNER; never to edit the lock by hand or relock as another agent. It embeds, verbatim, the last contract rule of stoic brief for an implementer and for an owner (--role owner), and points to references/WRITING.md, which is stoic guide's text, for how to write a spec. Every command it names (`stoic WORD`) is one stoic help lists, and every option (`--WORD`) one stoic help names"
+    #skill"--skill"
+  />
+  <command:gate_install_skill
+    @run="stoic gate --install skill [--force]: write the skill into each of the skill folders, in the current folder (the project's): SKILL.md, exactly what stoic guide --skill prints, and references/WRITING.md, exactly what stoic guide prints. .claude/skills is where Claude Code reads it (and Copilot, Cursor, OpenCode, Amp); .agents/skills, the folder shared across tools (Codex, Gemini CLI, Factory Droid, Cursor, Copilot, OpenCode, Amp, Windsurf, Roo Code, goose); .kiro/skills, Kiro's. One line per folder: `created    FOLDER` where it has no SKILL.md; `unchanged  FOLDER (it is current)` where both files are already what stoic writes; `updated    FOLDER (it was an older stoic's)` where SKILL.md's sha256 line matches its files (stoic wrote them, and no one edited them since); otherwise it is left alone, `skipped    FOLDER (changed since stoic wrote it; --force replaces it)`, or `skipped    FOLDER (stoic didn't write it; --force replaces it)` when SKILL.md has no sha256 line. With --force, those are written too, `updated    FOLDER (--force: replaced what was there)`. Other files in a folder are never touched. Exit 0, or 1 when any was skipped. skill is one of the tools --install all writes, after agents-md; --force with anything but --install is a usage error, 'error: --force is for --install'"
+  />
+</tool>
+
+<!-- what the skill says -->
+<test:skill_frontmatter"a tool lists the skill by its frontmatter: a valid name, the description it decides by, and stoic's mark"=guide_skill
+  #skill="--skill"
+  @run="stoic guide --skill"
+  =>"exit 0; the test reports the frontmatter's top-level keys, name, description and metadata's keys"
+  =>keys="['name', 'description', 'metadata']"
+  =>name="'stoic'"
+  =>description="'Spec-first workflow for repositories that use Stoic (a stoic.lock or .stoic files). Use it before changing what the code does - to edit the spec, review the change with stoic check, relock, implement from stoic brief, report test results and pass stoic verify - and whenever stoic gate refuses a write or stoic verify prints a next line.'"
+  =>metadata="['generated-by', 'sha256']"
+  =>exit="0"
+/>
+<test:skill_names_real_commands"the skill names only commands and options stoic has, so following it never hits a usage error"=guide_skill
+  @run="stoic guide --skill, and stoic help"
+  =>"the test reports the commands the skill names (each `stoic WORD`, WORD lowercase letters and hyphens), once each, sorted; and those, and the options (`--WORD`), stoic help doesn't name"
+  =>commands="['brief', 'check', 'gate', 'guide', 'harness', 'help', 'lock', 'review', 'verify']"
+  =>unknown="[]"
+/>
+<test:skill_teaches_the_loop"the loop, in its order, and the words an agent meets on the way"=guide_skill
+  @run="stoic guide --skill"
+  =>"the test reports where each of `stoic check`, `stoic lock`, `stoic brief`, `stoic harness` and `stoic verify` first appears in the body, as the order they come in; and whether the body has each of DRIFT, VALUE, `next:`, `Stop:`, `dispute ID: why`, `stoic gate --refactor`, `stoic review --as`, `--against`, `--coverage` and references/WRITING.md"
+  =>order="['check', 'lock', 'brief', 'harness', 'verify']"
+  =>has="[true, true, true, true, true, true, true, true, true, true]"
+/>
+<test:skill_is_short"the skill costs few tokens: within its word budget, its example compiles"=guide_skill
+  ^"a temp project"
+  @run="stoic guide --skill; its first ```html block written to a.stoic, then stoic a.stoic"
+  =>"the test reports whether the skill has at most 600 words, and the compile's exit"
+  =>within="true"
+  =>example="0"
+/>
+<test:skill_shares_brief_rules"the skill's rules are stoic brief's, word for word, so the two can't disagree"=guide_skill
+  ^"a temp project with a.stoic holding <m:f @go /> and <test:t1=f @go =>out=\"ok\" />"
+  @run="stoic guide --skill; stoic brief a.stoic; stoic brief a.stoic --role owner"
+  =>"the test reports whether the skill holds each brief's last contract rule, the text after its `N. `"
+  =>shared="[true, true]"
+/>
+
+<!-- installing it -->
+<test:skill_install"--install skill writes every skill folder; again, it changes nothing"=gate_install_skill
+  ^"a temp project"
+  @run="stoic gate --install skill, then the same again"
+  =>"both exit 0; each folder's SKILL.md is the skill, and its references/WRITING.md what stoic guide prints"
+  =>first="['created    .claude/skills/stoic/', 'created    .agents/skills/stoic/', 'created    .kiro/skills/stoic/']"
+  =>again="['unchanged  .claude/skills/stoic/ (it is current)', 'unchanged  .agents/skills/stoic/ (it is current)', 'unchanged  .kiro/skills/stoic/ (it is current)']"
+  =>same="[true, true, true]"
+  =>exits="[0, 0]"
+/>
+<test:skill_install_keeps_edits"a skill someone edited, or wrote, is theirs: install leaves it unless --force"=gate_install_skill
+  ^"a temp project where stoic gate --install skill has run, then `Ours.` appended to .claude/skills/stoic/SKILL.md, and .kiro/skills/stoic/SKILL.md replaced with the two lines `---` and `name: stoic`, then `---`"
+  @run="stoic gate --install skill; then stoic gate --install skill --force"
+  =>"the first exits 1, leaving both files as they were; the second exits 0, and both are the skill again"
+  =>first="['skipped    .claude/skills/stoic/ (changed since stoic wrote it; --force replaces it)', 'unchanged  .agents/skills/stoic/ (it is current)', 'skipped    .kiro/skills/stoic/ (stoic didn\\'t write it; --force replaces it)']"
+  =>forced="['updated    .claude/skills/stoic/ (--force: replaced what was there)', 'unchanged  .agents/skills/stoic/ (it is current)', 'updated    .kiro/skills/stoic/ (--force: replaced what was there)']"
+  =>kept="[true, true]"
+  =>exits="[1, 0]"
+/>
+<test:skill_install_updates_its_own"an older stoic's skill, unedited, is brought up to date"=gate_install_skill
+  ^"a temp project where stoic gate --install skill has run, then .agents/skills/stoic/SKILL.md's last line removed and its sha256 line set to match, as an older stoic would have written it"
+  @run="stoic gate --install skill"
+  =>"exit 0; the file is the skill again"
+  =>lines="['unchanged  .claude/skills/stoic/ (it is current)', 'updated    .agents/skills/stoic/ (it was an older stoic\\'s)', 'unchanged  .kiro/skills/stoic/ (it is current)']"
+  =>exit="0"
+/>
+<test:skill_force_needs_install"--force only replaces what --install would write"=gate_install_skill
+  ^"a temp project"
+  @run="stoic gate a.js --force"
+  =>"a usage error, exit 2, nothing written"
+  =>error="error: --force is for --install"
+  =>exit="2"
+/>

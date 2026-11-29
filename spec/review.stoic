@@ -1,0 +1,147 @@
+<!--! Review: the owner's side of the owner gate (segments.stoic's owned). A ticket can legitimately touch what an owner holds: a new key changes the shape an owned test pins, or the ticket makes an owned test's input obsolete. The implementer can't relock that, so it reports `dispute ID: why` or leaves WRONG lines, and the work stalls until the owner works out what changed, edits the owned spec and relocks as itself, sometimes several times in one ticket. stoic review --as OWNER lists what waits for OWNER, in OWNER's segments only, and settles it in one step: approve (relock as OWNER), take the observed values into the spec (then relock), or reject (say what to revert). It never acts outside OWNER's segments, and only as OWNER. -->
+<!--! Shorthand. "stoic ARGS", "exit N" and "THE ASK" as in segments.stoic. "the registry": a fresh folder made a git repository (branch main) holding spec/registry.stoic with <module:versions #name @list /> and <test:versions_counted=versions @list="left-pad" =>count="2" />, spec/rules.stoic with <module:yanking"yanked versions stay listed" @list /> and <test:yanked_listed=yanking @list="left-pad" =>="[{ version: '1.0.0', yanked: true }]" />, and spec/stoic.segments with the lines 'registry @engineer: versions' and 'rules @product: yanking', where stoic lock spec --lock spec/stoic.lock has run and everything is committed. "L": the arguments --lock spec/stoic.lock. "SHAPE": the text [{ version: '1.0.0', yanked: true }]. "SHAPE+": the text [{ version: '1.0.0', yanked: true, deprecated: null }]. "O": results.txt holding pass versions_counted count = 2 and pass yanked_listed = SHAPE+. "the engineer's edit": yanked_listed's =>="SHAPE" changed to =>="SHAPE+" in spec/rules.stoic. -->
+<!--! Left open: the order of CHANGE lines beyond lock_as's (definitions, then tests, then files); the wording of an error about a RESULTS file beyond verify's. -->
+
+<tool!:reviewing>
+  <command:review_list
+    @run="stoic review [RESULTS...] --as OWNER [--lock LOCK]: OWNER, from --as or else STOIC_AGENT, must hold a segment of stoic.segments beside LOCK (default stoic.lock), as its owner or a claim's holder; those are OWNER's segments. It compiles the files LOCK covers (its roots, and its files outside them) as stoic lock does, reads RESULTS as stoic verify does (none is fine), writes nothing, and prints on stdout, for OWNER's segments only and in this order: a `CHANGE   ITEM` line for each change since LOCK that a relock as anyone but OWNER would refuse because it is OWNER's, ITEM as lock_as's items in segments.stoic without their indent; a `VALUE    NAME: OLD -> NEW (FILE:LINE)` line for each checked value of OWNER's tests that changed since LOCK, as stoic lock lists them; a `DISPUTE  ID: WHY  (EXPECTS; FILE:LINE)` line for each test of OWNER's that RESULTS dispute; and for each test of OWNER's that passed with other values than its spec checks now, its WRONG lines as stoic verify prints them without the segment, each ending `  (FILE:LINE)`. EXPECTS is what the spec checks now, `expects = V` for one unlabelled value and `expects L = V, M = W` for labelled ones (V canonical when it is a Stoic value), or the test's summary when it checks none; FILE is relative to LOCK's folder, LINE where the test starts. Nothing of another segment, or of what no one holds, is listed. Then the next line. Exit 0 when nothing is listed, else 1"
+    @next="the last line, always one, on stdout: with nothing listed, `next: nothing waits for OWNER's review (SEGMENTS).`, SEGMENTS `segment S` (`segments S and T`); otherwise `next: COUNTS above, in OWNER's segments. Decide as OWNER, running CMD with: CHOICES.`, COUNTS `N KIND` for each kind of line listed, in the order above, joined by `, `; CMD `stoic review`, then RESULTS, then `--lock LOCK` when LOCK was given, then `--as OWNER`; CHOICES joined by `; `: with CHANGE, VALUE or DISPUTE lines `--approve to relock them as they stand`, then ` (edit a disputed test first to settle it)` with DISPUTE lines; with WRONG lines `--accept-observed IDS to take the observed values into the spec and relock`, IDS the WRONG tests' IDs joined by commas; and always `--reject to say what stands and what to revert`"
+    #lock_path"LOCK"
+  />
+  <command:review_approve
+    @approve="stoic review [RESULTS...] --as OWNER [--lock LOCK] --approve: when review_list would list a CHANGE or VALUE line, the relock stoic lock PATHS --lock LOCK --as OWNER, PATHS what LOCK covers (as verify's relock command names them), printing what it prints: it relocks OWNER's segments and stamps OWNER's fences, what no one holds rides along as in any relock --as OWNER, and a change to what another agent holds refuses it all, with lock_as's refusal on stderr and nothing written. Then the next line on stdout: `next: approved as OWNER; rerun the tests, then stoic verify RESULTS --lock LOCK.` (RESULTS as given, the word RESULTS when none was), exit 0; refused, `next: nothing was locked: what the lines above name isn't OWNER's to approve; ask its owner, then run this again.`, exit 1. With no CHANGE or VALUE line to approve, nothing is relocked, and it prints what review_list prints, with its exit"
+  />
+  <command:review_reject
+    @reject="stoic review [RESULTS...] --as OWNER [--lock LOCK] --reject: writes nothing, and prints on stdout, for review_list's lines in their order: `REVERT   ITEM` for each CHANGE line; `REVERT   NAME: put back OLD (FILE:LINE)` for each VALUE line (`drop it` for a value LOCK doesn't have); and `KEEP     ID: it stands as locked (EXPECTS; FILE:LINE)` once for each disputed test, then once for each test with WRONG lines, EXPECTS as review_list's but from LOCK when LOCK has the test. Then `next: rejected as OWNER; nothing was locked. Tell the implementer to PARTS.`, PARTS joined by `, and to `: `revert each REVERT line to what LOCK locked` with REVERT lines, `fix the code so each KEEP test passes as it stands` with KEEP lines. Exit 0. With nothing listed, it prints what review_list prints, with its exit"
+  />
+  <command:review_accept
+    @accept="stoic review RESULTS... --as OWNER [--lock LOCK] --accept-observed IDS [--approve]: IDS one or more test IDs, joined by commas, the option given once or more. For each ID, each checked value of the test that its `pass` lines in RESULTS observed otherwise than the spec checks (as verify compares them) is rewritten in the spec's source, in that test's own `=>LABEL=\"…\"` (`=>=\"…\"`), to the observed value: canonical when it is a Stoic value, else as reported, quoted as stoic fmt quotes (only backslash, double quote and line breaks escaped). Nothing else in the file changes, but that a file stoic fmt leaves unchanged is formatted after, so it still is. Stdout gets `accepted NAME: OLD -> NEW (FILE:LINE)` for each value rewritten, then it relocks as review_approve does, with its output, next line and exit; when the relock is refused, every file it rewrote is put back as it was, and the next line is `next: nothing was locked, and the spec edits were undone: what the lines above name isn't OWNER's to approve; ask its owner, then run this again.`"
+    @refuse="before anything is written, each of these refuses it all: exit 1, nothing written, one `error: ` line on stderr per problem, then on stdout `next: nothing was changed: settle each error above in the spec by hand, then run this with --approve instead.`. An ID that names no test of the files LOCK covers: '`ID` isn't a test of the specs spec/stoic.lock covers'. A test outside OWNER's segments, in the spec or in LOCK: '`ID` isn't product's to accept: it's in WHO', WHO as lock_as's (segment S, owned by O). No `pass` line with a value for one of its checked values: '`NAME` has no observed value in the results: only a `pass` line with ` = VALUE` reports one'. Two that differ: '`NAME` was reported with different values (A; B), so none is accepted'. A test whose values all match already: '`ID` already reports what its spec checks: nothing to accept'. A test that still wouldn't pass with the values rewritten: '`ID` still wouldn't pass with what it observed: LINE', LINE its first WRONG line then. A value not written exactly once in the test's own element (a field's example, a value it takes through `->`): '`ID`'s value isn't written in its own element in FILE, so it can't be rewritten unambiguously; edit it by hand' (`ID`'s value `LABEL` for a labelled one)"
+    @other="without --approve, another change in OWNER's segments since LOCK, any CHANGE line but one about a test given in IDS whose own part is as LOCK locked it (it changed only through what it tests), refuses it too: stderr 'error: OWNER's segments have other changes since LOCK, which --accept-observed alone doesn't approve:', then each such ITEM indented by two spaces, exit 1, nothing written, and the next line `next: nothing was changed: review the changes above, then add --approve to approve them with the observed values, or run with --reject.`. With --approve they are relocked with the rewritten values"
+  />
+  <command:review_needs
+    @usage="usage errors, exit 2, the error then stoic review's help, checked in this order: a spec among RESULTS (it reviews what LOCK covers), 'error: stoic review takes results files, not specs (FILE): it reviews what the lock covers'; no OWNER, 'error: stoic review needs --as OWNER, the owner whose segments it reviews'; --reject with --approve or --accept-observed, 'error: --reject contradicts --approve and --accept-observed'; --accept-observed without RESULTS, 'error: --accept-observed needs RESULTS, the results that observed the values'; --accept-observed without an ID, 'error: --accept-observed needs a test ID'"
+    @errors="errors, exit 1, nothing written: no stoic.segments beside LOCK, 'error: there is no stoic.segments beside LOCK, so no one owns anything to review'; problems in it, each as segments.stoic's owned broken says, then 'error: stoic.segments has problems; fix the lines above, then review'; OWNER holding no segment there, 'error: OWNER holds no segment in stoic.segments, so nothing is OWNER's to review'; a spec that doesn't compile, its diagnostics then 'error: FILE doesn't compile; nothing was reviewed'; and a lock or RESULTS file that can't be read, as stoic verify says"
+  />
+</tool>
+
+<!-- what waits for the owner -->
+<test:review_lists_wrong"a legitimate shape change, as the owner sees it: an owned test pins the old shape, and the implementer's run observed the new one"=review_list
+  ^"the registry, and O"
+  @run="review results.txt --as product L"
+  =>"exit 1, nothing on stderr, and stdout is exactly these two lines"
+  =>wrong="WRONG    yanked_listed: expected [{ version: '1.0.0', yanked: true }], observed [{ version: '1.0.0', yanked: true, deprecated: null }] (at [0].deprecated)  (rules.stoic:2)"
+  =>next="next: 1 WRONG above, in product's segments. Decide as product, running stoic review results.txt --lock spec/stoic.lock --as product with: --accept-observed yanked_listed to take the observed values into the spec and relock; --reject to say what stands and what to revert."
+  =>exit="1"
+/>
+<test:review_lists_changes"pending changes to what the owner holds, as the gate refuses them for anyone else, with each value that moved; another segment's change isn't listed"=review_list
+  ^"the registry, then the engineer's edit, yanking's note changed to \"yanked versions are hidden\", and versions_counted's =>count=\"2\" changed to =>count=\"3\""
+  @run="review --as product L"
+  =>"exit 1, nothing on stderr, and stdout is exactly these four lines"
+  =>yanking="CHANGE   ~ yanking (segment rules, owned by product): its definition changed (rules.stoic:1)"
+  =>test="CHANGE   ~ test `yanked_listed` (segment rules, owned by product): changed (rules.stoic:2)"
+  =>value="VALUE    yanked_listed: [{ version: '1.0.0', yanked: true }] -> [{ version: '1.0.0', yanked: true, deprecated: null }] (rules.stoic:2)"
+  =>next="next: 2 CHANGE, 1 VALUE above, in product's segments. Decide as product, running stoic review --lock spec/stoic.lock --as product with: --approve to relock them as they stand; --reject to say what stands and what to revert."
+/>
+<test:review_lists_disputes"a dispute, with what the owned test expects; each owner sees only its own"=review_list
+  ^"the registry, and results.txt holding dispute yanked_listed: the ticket adds deprecated to every entry, and pass versions_counted count = 3"
+  @run="review results.txt --as product L, then review results.txt --as engineer L"
+  =>"exit 1 both times, each stdout exactly two lines"
+  =>dispute="DISPUTE  yanked_listed: the ticket adds deprecated to every entry  (expects = [{ version: '1.0.0', yanked: true }]; rules.stoic:2)"
+  =>next="next: 1 DISPUTE above, in product's segments. Decide as product, running stoic review results.txt --lock spec/stoic.lock --as product with: --approve to relock them as they stand (edit a disputed test first to settle it); --reject to say what stands and what to revert."
+  =>engineer="WRONG    versions_counted count: expected 2, observed 3  (registry.stoic:2)"
+/>
+<test:review_nothing_waits"nothing of the owner's waiting is one line, exit 0"=review_list
+  ^"the registry, and O"
+  @run="review results.txt --as engineer L, then review --as product L, then review --as product L with STOIC_AGENT=product and no --as"
+  =>"exit 0 each time, nothing on stderr, stdout one line"
+  =>engineer="next: nothing waits for engineer's review (segment registry)."
+  =>product="next: nothing waits for product's review (segment rules)."
+  =>exits="[0, 0, 0]"
+/>
+<test:review_refuses_without_an_owner"review is for an owner: it needs one, who holds a segment"=review_needs
+  ^"the registry, and O"
+  @usage="review spec/rules.stoic L --as product; review results.txt L; review results.txt L --as product --approve --reject; review L --as product --accept-observed yanked_listed; review results.txt L --as product --accept-observed; review results.txt L --as nobody; then spec/stoic.segments removed, review results.txt L --as product"
+  =>"the usage errors exit 2, the errors 1, each with its error first on stderr and nothing on stdout, nothing written"
+  =>usage="['error: stoic review takes results files, not specs (spec/rules.stoic): it reviews what the lock covers', 'error: stoic review needs --as OWNER, the owner whose segments it reviews', 'error: --reject contradicts --approve and --accept-observed', 'error: --accept-observed needs RESULTS, the results that observed the values', 'error: --accept-observed needs a test ID']"
+  =>nobody="error: nobody holds no segment in spec/stoic.segments, so nothing is nobody's to review"
+  =>none="error: there is no stoic.segments beside spec/stoic.lock, so no one owns anything to review"
+  =>exits="[2, 2, 2, 2, 2, 1, 1]"
+/>
+
+<!-- approve -->
+<test:review_approves"approve is the owner's relock, as the owner, of what waits"=review_approve
+  ^"the registry, then the engineer's edit, and stoic lock spec L --as engineer (refused)"
+  @approve="review --as product L --approve, then O and verify results.txt L"
+  =>"the engineer's relock exits 1; review exits 0, and spec/stoic.lock is then what stoic lock spec L --as product writes, with product's fence; verify exits 0"
+  =>value="  value yanked_listed: [{ version: '1.0.0', yanked: true }] -> [{ version: '1.0.0', yanked: true, deprecated: null }] (rules.stoic:2)"
+  =>relocked="relocked segment rules as product; every other entry is copied from spec/stoic.lock"
+  =>next="next: approved as product; rerun the tests, then stoic verify RESULTS --lock spec/stoic.lock."
+  =>fences="{ rules: { holder: 'product' } }"
+  =>verdict="verified: 2/2 locked tests passed (2 checked, 0 asserted only, 0 examples)"
+/>
+<test:review_approve_stays_in_its_segments"approve can't carry another segment's change: the gate refuses it as for any relock as the owner; with nothing to approve it relocks nothing"=review_approve
+  ^"the registry, then the engineer's edit and versions_counted's =>count=\"2\" changed to =>count=\"3\" (not relocked by the engineer)"
+  @approve="review --as product L --approve; then, spec put back (git checkout spec) and O, review results.txt --as product L --approve"
+  =>"the first exits 1 with spec/stoic.lock unchanged, its stderr lock_as's refusal; the second prints what review results.txt --as product L prints, exit 1, spec/stoic.lock unchanged"
+  =>item="  ~ test `versions_counted` (segment registry, owned by engineer): changed (registry.stoic:2)"
+  =>next="next: nothing was locked: what the lines above name isn't product's to approve; ask its owner, then run this again."
+  =>nothing="next: 1 WRONG above, in product's segments. Decide as product, running stoic review results.txt --lock spec/stoic.lock --as product with: --accept-observed yanked_listed to take the observed values into the spec and relock; --reject to say what stands and what to revert."
+/>
+
+<!-- reject -->
+<test:review_rejects"reject says what to revert and what stands, and writes nothing"=review_reject
+  ^"the registry, then the engineer's edit, and results.txt holding dispute yanked_listed: the ticket adds deprecated to every entry"
+  @reject="review results.txt --as product L --reject"
+  =>"exit 0, nothing on stderr, spec/rules.stoic and spec/stoic.lock unchanged, and stdout is exactly these four lines"
+  =>revert="REVERT   ~ test `yanked_listed` (segment rules, owned by product): changed (rules.stoic:2)"
+  =>value="REVERT   yanked_listed: put back [{ version: '1.0.0', yanked: true }] (rules.stoic:2)"
+  =>keep="KEEP     yanked_listed: it stands as locked (expects = [{ version: '1.0.0', yanked: true }]; rules.stoic:2)"
+  =>next="next: rejected as product; nothing was locked. Tell the implementer to revert each REVERT line to what spec/stoic.lock locked, and to fix the code so each KEEP test passes as it stands."
+/>
+
+<!-- accept the observed values -->
+<test:review_accept_observed"a legitimate shape change end to end: the engineer's change adds deprecated: null, its relock of product's test is refused, and product takes the observed shape in one step"=review_accept
+  ^"the registry; the engineer gives versions a field, <module:versions #name #deprecated\"null unless deprecated\" @list />, makes the engineer's edit, and runs stoic lock spec L --as engineer (refused); then puts spec/rules.stoic back (git checkout spec/rules.stoic), runs stoic lock spec L --as engineer again, and its tests write O"
+  @accept="the steps above, then verify results.txt L, review results.txt --as product L --accept-observed yanked_listed, verify results.txt L, fmt --check spec, and verify results.txt L --against main"
+  =>"the first relock exits 1, the second 0; verify exits 1, review 0, the next verify 0; fmt --check exits 0; spec/rules.stoic is then what stoic fmt - writes for main's with SHAPE replaced by SHAPE+ (the longer value puts the test's parts on lines of their own), the value on its line 4, the line below; the last verify has no SCOPE line"
+  =>refused="this changes rules, owned by product: ask product (or report each test as `dispute ID: why`); don't relock it as someone else"
+  =>accepted="accepted yanked_listed: [{ version: '1.0.0', yanked: true }] -> [{ version: '1.0.0', yanked: true, deprecated: null }] (rules.stoic:4)"
+  =>relocked="relocked segment rules as product; every other entry is copied from spec/stoic.lock"
+  =>next="next: approved as product; rerun the tests, then stoic verify results.txt --lock spec/stoic.lock."
+  =>line="  =>=\"[{ version: '1.0.0', yanked: true, deprecated: null }]\""
+  =>verdict="verified: 2/2 locked tests passed (2 checked, 0 asserted only, 0 examples)"
+  =>exits="[1, 0, 1, 0, 0, 0]"
+/>
+<test:review_accept_keeps_the_source"only the value changes, quoted so it reads back as observed, and the file stays formatted"=review_accept
+  ^"a temp project holding spec/plan.stoic, formatted, with <module:plan @price /> and <test:plan_priced=plan ^\"a monthly plan with a long description that goes on and on\" @price=\"monthly, billed on the first of each month\" =>total=\"1800\" =>note=\"''\" />, and spec/stoic.segments with the line 'plans @product: plan', locked with stoic lock spec L; then results.txt holding pass plan_priced total = 1900.0 and pass plan_priced note = 'say \"hi\" \\\\ bye'"
+  @accept="review results.txt --as product L --accept-observed plan_priced, then verify results.txt L and fmt --check spec"
+  =>"each exits 0; spec/plan.stoic differs from before only on the two lines below"
+  =>total="  =>total=\"1900\""
+  =>note="  =>note=\"'say \\\"hi\\\" \\\\\\\\ bye'\""
+  =>exits="[0, 0, 0]"
+/>
+<test:review_accept_refuses"accept rewrites only what it can name unambiguously, of the owner's own tests; anything else refuses it all"=review_accept
+  ^"the registry, and results.txt holding pass versions_counted count = 3, pass yanked_listed = SHAPE+ and pass yanked_listed = [], then each run on the registry afresh with that file"
+  @refuse="review results.txt --as product L --accept-observed with, in turn: nope; versions_counted; yanked_listed; then, results.txt holding dispute yanked_listed: why, yanked_listed; then, results.txt holding pass yanked_listed = SHAPE, yanked_listed"
+  =>"each exits 1, spec/ unchanged (git status --porcelain spec has nothing), the error line on stderr, and the next line on stdout"
+  =>errors="['error: `nope` isn\\'t a test of the specs spec/stoic.lock covers', 'error: `versions_counted` isn\\'t product\\'s to accept: it\\'s in segment registry, owned by engineer', 'error: `yanked_listed` was reported with different values ([{ version: \\'1.0.0\\', yanked: true, deprecated: null }]; []), so none is accepted', 'error: `yanked_listed` has no observed value in the results: only a `pass` line with ` = VALUE` reports one', 'error: `yanked_listed` already reports what its spec checks: nothing to accept']"
+  =>next="next: nothing was changed: settle each error above in the spec by hand, then run this with --approve instead."
+  =>exits="[1, 1, 1, 1, 1]"
+/>
+<test:review_accept_not_its_own"a value written elsewhere than the test's own element, like a field's example's verdict, isn't rewritten"=review_accept
+  ^"a temp project holding spec/a.stoic with <module:m #x(+\"y\", +=>=\"ok\") @go /> and <test:t=m @go =>done=\"yes\" />, and spec/stoic.segments with the line 'all @product: m', locked with stoic lock spec L; then results.txt holding pass m_x_accepts_y = 'fine' and pass t done = yes"
+  @refuse="review results.txt --as product L --accept-observed m_x_accepts_y"
+  =>"exit 1, spec/a.stoic and spec/stoic.lock unchanged"
+  =>error="error: `m_x_accepts_y`'s value isn't written in its own element in a.stoic, so it can't be rewritten unambiguously; edit it by hand"
+/>
+<test:review_accept_needs_approve"accepting a value doesn't quietly approve another change to what the owner holds"=review_accept
+  ^"the registry, O, then yanking's note changed to \"yanked versions are hidden\""
+  @other="review results.txt --as product L --accept-observed yanked_listed, then the same with --approve"
+  =>"the first exits 1 with nothing written, its stderr exactly the two lines below; the second exits 0, relocking both"
+  =>head="error: product's segments have other changes since spec/stoic.lock, which --accept-observed alone doesn't approve:"
+  =>item="  ~ yanking (segment rules, owned by product): its definition changed (rules.stoic:1)"
+  =>next="next: nothing was changed: review the changes above, then add --approve to approve them with the observed values, or run with --reject."
+  =>relocked="relocked segment rules as product; every other entry is copied from spec/stoic.lock"
+  =>exits="[1, 0]"
+/>

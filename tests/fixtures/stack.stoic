@@ -1,0 +1,7 @@
+<!-- A project's stack: fields hold values; a value that names an element is a reference -->
+<project:shop #language="typescript" #framework="next.js 15" #runtime="node 22" #database=postgres>
+  <dependencies #react="^19" #prisma="^6"(orm, migrations) #zod="^3" />
+  <dev_dependencies #vitest(dev)="^3" #eslint="^9" />
+</project>
+<service:postgres #version="17" #storage(>=20) />
+<service:api->shop #runtime="bun 1.2" />

@@ -1,0 +1,3 @@
+A service `api` bound to `container` that does "roll out one zone at a time" on deploy and does "restart and page oncall" on crash. Field `image` is `ghcr.io/acme/api`. Field `replicas` must be at least 3 and at most 10. Field `cpu` must be at most 2. Field `region` must match "eu-west-1". Field `database` refers to `db.users`.
+A service `worker` (like `api`) bound to `container` that does "roll out one zone at a time" on deploy and does "process jobs from the queue" in the background on message. Field `image` is `ghcr.io/acme/api`. Field `replicas` must be at least 1 and at most 4. Field `cpu` must be at most 2. Field `region` must match "eu-west-1".
+A queue `jobs`. Field `retention` must be at most 7. Field `consumers` refers to `worker`.

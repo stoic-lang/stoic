@@ -1,0 +1,13 @@
+- button
+  - events
+    - click: does "increment score", quick animation
+    - * (every event): does "play sound"
+- counter (data: score)
+- button
+  - events
+    - click: does "buy upgrade with score"
+    - hover: animation
+- text (data: multiplier)
+- button
+  - events
+    - click: does "reset score", slow animation

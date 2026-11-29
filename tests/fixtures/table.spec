@@ -1,0 +1,12 @@
+- table (data: employees)
+  - fields
+    - id
+      - capabilities: sort, filter
+    - title
+      - capabilities: sort, filter
+    - more
+      - actions: add, remove, update
+  - row (one per entry)
+    - events
+      - hover: animation
+      - click: quick animation

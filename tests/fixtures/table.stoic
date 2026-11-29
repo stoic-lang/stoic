@@ -1,0 +1,3 @@
+<table="employees" #id(sort, filter) #title(sort, filter) #more([add, remove, update])>
+  <row* @~hover @~+click/>
+</table>

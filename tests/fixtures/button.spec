@@ -1,0 +1,4 @@
+- button
+  - events
+    - click: does "increment"
+    - * (every event): handled

@@ -1,0 +1,23 @@
+- input (data: draft)
+  - events
+    - keydown: does "add draft to todos"
+- button
+  - events
+    - click: does "add draft to todos", quick animation
+- list (data: todos)
+  - fields
+    - title
+      - capabilities: edit, search
+    - done
+      - capabilities: sort
+    - more
+      - actions: remove, archive
+  - item (one per entry)
+    - events
+      - hover: animation
+      - click: does "toggle done"
+      - dblclick: does "edit title"
+- text (data: remaining)
+- button
+  - events
+    - click: does "clear done todos"

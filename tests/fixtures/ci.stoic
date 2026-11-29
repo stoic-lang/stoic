@@ -1,0 +1,6 @@
+<!-- CI/CD: a pipeline of steps, each a plain-words instruction -->
+<pipeline:main @push="run checks" @tag="release to production">
+  <step:test @run="cargo test" @fail="block the merge" />
+  <step:lint @&run="cargo clippy -D warnings" />
+  <step:deploy @run="deploy api to staging, then production" @fail="roll back" #environment=infra.api />
+</pipeline>
