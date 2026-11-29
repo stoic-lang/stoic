@@ -230,15 +230,44 @@ run('agent_start', () => {
   }
   observe('agent_start', 'unknown', unknown);
 });
+// The HTML without every <div data-off>: what shows before a script picks something else.
+function withoutOff(html) {
+  for (;;) {
+    const open = /<div\b[^>]*\sdata-off\b[^>]*>/.exec(html);
+    if (!open) return html;
+    const tags = /<\/?div\b[^>]*>/g;
+    tags.lastIndex = open.index;
+    let depth = 0;
+    let t;
+    while ((t = tags.exec(html))) {
+      depth += t[0][1] === '/' ? -1 : 1;
+      if (!depth) break;
+    }
+    if (depth) return html;
+    html = html.slice(0, open.index) + html.slice(tags.lastIndex);
+  }
+}
 run('install_line', () => {
   // the install lines: a <code> beside a copy control, in a .copy box
-  const boxes = [...landing.html.matchAll(/<div\b[^>]*class="copy"[^>]*>([\s\S]*?)<\/div>/g)].map((m) => m[1]);
-  const shown = boxes.map((b) => /<code\b[^>]*>([\s\S]*?)<\/code>/.exec(b)?.[1]).filter(Boolean).map(unescape);
-  const copied = boxes.map((b) => /data-copy="([^"]+)"/.exec(b)?.[1]).filter(Boolean).map(unescape);
-  const commands = [...new Set([...shown, ...copied].map((c) => c.trim()))];
-  observe('install_line', 'commands', commands.length);
-  observe('install_line', 'downloads', [...new Set(commands.flatMap((c) => c.match(/https:\/\/\S+/g) ?? []))]);
-  observe('install_line', 'cargo', commands.some((c) => /\bcargo\b/.test(c)));
+  const commandsIn = (html) => {
+    const boxes = [...html.matchAll(/<div\b[^>]*class="copy"[^>]*>([\s\S]*?)<\/div>/g)].map((m) => m[1]);
+    const shown = boxes.map((b) => /<code\b[^>]*>([\s\S]*?)<\/code>/.exec(b)?.[1]).filter(Boolean).map(unescape);
+    const copied = boxes.map((b) => /data-copy="([^"]+)"/.exec(b)?.[1]).filter(Boolean).map(unescape);
+    return [...new Set([...shown, ...copied].map((c) => c.trim()))];
+  };
+  const defaults = commandsIn(withoutOff(landing.html));
+  observe('install_line', 'default', defaults.length === 1 ? defaults[0] : defaults);
+  observe('install_line', 'downloads', [...new Set(commandsIn(landing.html).flatMap((c) => c.match(/https:\/\/[^\s"']+/g) ?? []))].sort());
+  observe('install_line', 'cargo', defaults.some((c) => /\bcargo\b/.test(c)));
+});
+run('old_links_kept', () => {
+  const lines = readFileSync(path.join(dist, '_redirects'), 'utf8').split('\n').map((l) => l.trim().split(/\s+/));
+  const moved = {};
+  for (const from of ['/sponsor', '/sponsor/']) {
+    const line = lines.find((l) => l[0] === from);
+    moved[from] = line ? line.slice(1).join(' ') : null;
+  }
+  observe('old_links_kept', 'moved', moved);
 });
 run('examples_formatted', () => {
   // the source of every example that compiles, as the page shows it, against what `stoic fmt` writes
@@ -260,7 +289,7 @@ run('llms_txt_leads', () => {
 });
 run('copy_page', () => {
   const twinOf = (url) => (url.startsWith('/docs/') ? `/docs/${slugOf(url)}.md` : `${url.replace(/\/$/, '')}.md`);
-  const targets = contentPages.filter((p) => p.url.startsWith('/docs/') || p.url === '/why/' || p.url === '/sponsor/');
+  const targets = contentPages.filter((p) => p.url.startsWith('/docs/') || p.url === '/why/' || p.url === '/support/');
   observe(
     'copy_page',
     'missing',
@@ -281,7 +310,7 @@ run('canonical_domain', () => {
   observe('canonical_domain', 'offsite', [...new Set(urls.filter((u) => new URL(u).origin !== 'https://stoic-lang.org'))].sort());
 });
 run('one_contact', () => {
-  const support = pageAt('/sponsor/');
+  const support = pageAt('/support/');
   observe('one_contact', 'support', support ? /href="mailto:([^"?]+)/.exec(support.html)?.[1] ?? null : null);
   // addresses in code are an example's data (ada@acme.com); everything else is the site speaking
   const others = new Set();
@@ -298,7 +327,10 @@ run('one_contact', () => {
 });
 run('no_borrowed_accounts', () => {
   const platform = /^https?:\/\/(?:www\.)?(?:github\.com\/sponsors\/|opencollective\.com\/|patreon\.com\/|ko-fi\.com\/|liberapay\.com\/|buymeacoffee\.com\/)/i;
-  const targets = pages.flatMap((p) => [...p.html.matchAll(/\bhref="([^"]+)"/g)].map((m) => m[1]));
+  // the support page first: it is where such a link would go, so it must be there to be read
+  const support = pageAt('/support/');
+  if (!support) throw new Error('no /support/ page to read');
+  const targets = [support, ...pages.filter((p) => p !== support)].flatMap((p) => [...p.html.matchAll(/\bhref="([^"]+)"/g)].map((m) => m[1]));
   const redirects = path.join(dist, '_redirects');
   if (existsSync(redirects)) {
     for (const line of readFileSync(redirects, 'utf8').split('\n')) {
@@ -672,7 +704,7 @@ const METRICS = [
   ['a comparison', /REQUIREMENTS\.md|\b(?:[Ff]aster|[Bb]etter|[Cc]heaper|[Ss]afer|[Ss]tronger|more reliable) than\b|\bvs\.?\s|\bunlike (?:other|plain|Markdown)/],
 ];
 run('no_metrics', () => {
-  const ours = (url) => url === '/' || url === '/why/' || url === '/sponsor/' || url.startsWith('/docs/');
+  const ours = (url) => url === '/' || url === '/why/' || url === '/support/' || url.startsWith('/docs/');
   const found = [];
   for (const p of contentPages.filter((p) => ours(p.url))) {
     const main = /<main\b[\s\S]*?<\/main>/.exec(p.html)?.[0] ?? p.html;
@@ -812,6 +844,66 @@ try {
   });
 } catch (e) {
   failed('pages_fit', e);
+}
+
+// install_per_os: the install boxes and the hero's command, as visitors on each system see them.
+try {
+  await withBrowser(dist, async (page) => {
+    const visitors = {
+      windows: { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36', platform: 'Windows', navigatorPlatform: 'Win32' },
+      macos: { userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36', platform: 'macOS', navigatorPlatform: 'MacIntel' },
+      linux: { userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36', platform: 'Linux', navigatorPlatform: 'Linux x86_64' },
+    };
+    // every install box on the page: its tabs that hold one command with a Copy control that copies it, and the tab(s) on show
+    const BOXES = `[...document.querySelectorAll('[data-install]')].map((box) => {
+      const seen = (el) => el.checkVisibility({ visibilityProperty: true });
+      const panels = [...box.querySelectorAll('[role=tabpanel]')];
+      const tabs = [...box.querySelectorAll('[role=tab]')].map((t) => {
+        const p = document.getElementById(t.getAttribute('aria-controls'));
+        const copies = p ? [...p.querySelectorAll('.copy')] : [];
+        const code = copies[0]?.querySelector('code')?.textContent.trim();
+        const copy = copies[0]?.querySelector('[data-copy]')?.dataset.copy?.trim();
+        return { label: t.textContent.trim(), ok: copies.length === 1 && !!code && code === copy, runs: code?.split(/\\s+/)[0], panel: p };
+      });
+      const shown = tabs.filter((t) => t.panel && seen(t.panel)).map((t) => t.label);
+      const note = box.lastElementChild;
+      return {
+        tabs: tabs.filter((t) => t.ok).map((t) => t.label),
+        runs: tabs.filter((t) => t.ok).map((t) => t.runs),
+        chosen: panels.length > 1 && shown.length === panels.length ? 'all' : shown.join(', '),
+        note: !!note && note.classList.contains('install-note') && /cargo install --git /.test(note.textContent),
+      };
+    })`;
+    const HERO = `[...document.querySelectorAll('.hero .copy')].filter((c) => c.checkVisibility({ visibilityProperty: true })).map((c) => c.querySelector('code').textContent.trim().split(/\\s+/)[0])`;
+    const one = (values) => {
+      const distinct = [...new Set(values.map((v) => JSON.stringify(v)))].map((v) => JSON.parse(v));
+      return distinct.length === 1 ? distinct[0] : distinct;
+    };
+    const chosen = {};
+    const hero = {};
+    const all = [];
+    for (const [who, ua] of [...Object.entries(visitors), ['no_script', visitors.linux]]) {
+      const scripts = who !== 'no_script';
+      const boxes = [];
+      for (const url of ['/', '/docs/']) {
+        await page.goto(url, 1440, 900, { ua, scripts, reduce: true });
+        await page.sleep(200);
+        const found = await page.eval(BOXES);
+        if (!found.length) boxes.push({ tabs: [], runs: [], chosen: `no install box on ${url}`, note: false });
+        boxes.push(...found);
+        if (url === '/') hero[who] = one(await page.eval(HERO));
+      }
+      chosen[who] = one(boxes.map((b) => b.chosen));
+      all.push(...boxes);
+    }
+    observe('install_per_os', 'tabs', one(all.map((b) => b.tabs)));
+    observe('install_per_os', 'runs', one(all.map((b) => b.runs)));
+    observe('install_per_os', 'chosen', chosen);
+    observe('install_per_os', 'hero', hero);
+    observe('install_per_os', 'note', all.every((b) => b.note));
+  });
+} catch (e) {
+  failed('install_per_os', e);
 }
 
 // the hero: the headline on cue, the words clear of the field, no false controls.

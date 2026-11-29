@@ -100,8 +100,14 @@ export async function withBrowser(dist, fn) {
     };
     const mouse = (type, x, y) => send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: type === 'mouseMoved' ? 0 : 1 });
     const page = {
-      async goto(url, width = 1440, height = 900, { reduce = false, dpr = 1 } = {}) {
+      /** ua: { userAgent, platform } to visit as someone on that system; scripts: false to visit with scripts off. */
+      async goto(url, width = 1440, height = 900, { reduce = false, dpr = 1, ua, scripts = true } = {}) {
         await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: dpr, mobile: width < 600 });
+        if (ua) {
+          const metadata = { brands: [{ brand: 'Chromium', version: '130' }], fullVersion: '130.0.0.0', platform: ua.platform, platformVersion: '10.0.0', architecture: 'x86', model: '', mobile: false };
+          await send('Emulation.setUserAgentOverride', { userAgent: ua.userAgent, platform: ua.navigatorPlatform ?? '', userAgentMetadata: metadata });
+        }
+        await send('Emulation.setScriptExecutionDisabled', { value: !scripts });
         // A fixed system theme (dark), so every theme switch really changes colours, on any machine.
         await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }, { name: 'prefers-reduced-motion', value: reduce ? 'reduce' : 'no-preference' }] });
         await send('Page.navigate', { url: origin + url });

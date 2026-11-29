@@ -112,14 +112,16 @@
       +"/docs/reference/",
       +"/docs/start-with-an-agent/",
       +"/why/",
-      +"/sponsor/",
+      +"/support/",
+      -"/sponsor/",
       -"/docs/syntax/",
       -"/evidence/",
       -"/blog/",
       +=>="true",
       -=>="false"
     )
-    @audit="read every HTML page in dist"
+    #moved"an old address leads to the page's new one, permanently"="301"
+    @audit="read every HTML page in dist, and _redirects"
   />
 
   <!--! Starting with an agent: one prompt, and every command in it is one the stoic binary really has. Every page can be handed to an agent whole. -->
@@ -128,15 +130,16 @@
     #prompt"one prompt to paste into any coding agent; every stoic command and flag in it is in the binary's own help"="one, real"
     #lead"the hero links to the page, and it is the first link in /llms.txt"="first"
     #copy"every docs page and essay has a control that copies the page as Markdown, its twin"="copy page"
-    #install"the landing page's install lines show and copy one command, the released binary's shell installer, which needs no Rust"="the installer"
+    #install"the landing page's install lines open on one command, the released binary's shell installer, which needs no Rust"="the installer"
+    #platforms"one install box, tabbed macOS & Linux, Windows, Homebrew, Cargo, each tab one command with a Copy control; it opens on the visitor's system (macOS & Linux when it can't tell; with scripts off every tab shows), and one quiet line under it says how to build from the repository until the first release is published; the hero shows only its visitor's command, with a link to the others"="tabbed, theirs first"
     @audit="read the built pages, /llms.txt and the stoic binary's help"
   />
 
   <!--! The site lives at its own domain, and names one address to write to. -->
   <home:domain
     #url="https://stoic-lang.org"
-    #contact"the address on the support page, and the only email address on the site outside code examples"="emir@stoic-lang.org"
-    #accounts"the site links to no sponsorship or donation account until Stoic has one of its own"="none yet"
+    #contact"the address on the support page, /support/, and the only email address on the site outside code examples"="emir@stoic-lang.org"
+    #accounts"the site, the support page (/support/) included, links to no sponsorship or donation account until Stoic has one of its own"="none yet"
     @audit="read every built page and text file"
   />
 
@@ -245,7 +248,7 @@
 
 <!-- voice: what it does, never how it scores -->
 <test:no_metrics=claims
-  @audit="the visible prose of /, /why/, /sponsor/ and every /docs/ page, the reference and the writing guide rendered from the repository included"
+  @audit="the visible prose of /, /why/, /support/ and every /docs/ page, the reference and the writing guide rendered from the repository included"
   =>found="[]"
   =>"each is the page and what was found: a percentage, a benchmark or study, or a comparison"
 />
@@ -413,6 +416,12 @@
   =>"each is exactly what stoic fmt writes for it"
 />
 
+<test:old_links_kept=pages
+  @audit="_redirects"
+  =>moved="{ '/sponsor': '/support/ 301', '/sponsor/': '/support/ 301' }"
+  =>"each old address and where it leads, with its status"
+/>
+
 <!-- agents -->
 <test:markdown_twins=web @audit="every /docs/ page has /docs/<slug>.md beside it" =>missing="[]" />
 <test:llms_txt=web @audit="/llms.txt" =>unlisted="[]" =>"every docs page is listed" />
@@ -429,10 +438,19 @@
 />
 <test:install_line=start
   @audit="the landing page"
-  =>commands="1"
-  =>downloads="['https://stoic-lang.org/install.sh']"
+  =>default="'curl -LsSf https://stoic-lang.org/install.sh | sh'"
+  =>downloads="['https://stoic-lang.org/install.ps1', 'https://stoic-lang.org/install.sh']"
   =>cargo="false"
-  =>"commands: how many distinct commands the landing page's install lines show or copy; downloads: the URLs those commands fetch; cargo: whether any of them runs cargo"
+  =>"default: the one command every install line on the landing page shows and copies before a script picks the visitor's system (the hero's, and the install box's open tab); downloads: the URLs any of its install commands fetch; cargo: whether the default runs cargo"
+/>
+<test:install_per_os=start
+  @audit="open the landing page and /docs/ in a browser as a visitor on Windows, on macOS and on Linux, and with scripts off"
+  =>tabs="['macOS & Linux', 'Windows', 'Homebrew', 'Cargo']"
+  =>runs="['curl', 'powershell', 'brew', 'cargo']"
+  =>chosen="{ windows: 'Windows', macos: 'macOS & Linux', linux: 'macOS & Linux', no_script: 'all' }"
+  =>hero="{ windows: 'powershell', macos: 'curl', linux: 'curl', no_script: 'curl' }"
+  =>note="true"
+  =>"tabs: the tabs of every install box, in order, counting only those whose panel holds exactly one command and a Copy control that copies what it shows; runs: the first word of each tab's command; chosen: the tab every install box opens on (all: every panel shown at once); hero: the first word of the one command the hero shows; note: every install box ends with the line that builds from the repository until the first release"
 />
 <test:llms_txt_leads=start
   @audit="/llms.txt"
@@ -440,7 +458,7 @@
   =>"the path of the first link in the file"
 />
 <test:copy_page=start
-  @audit="every /docs/ page, /why/ and /sponsor/"
+  @audit="every /docs/ page, /why/ and /support/"
   =>missing="[]"
   =>"pages without a control that copies their Markdown twin, or whose twin isn't built"
 />
@@ -450,14 +468,14 @@
   =>"each is a URL of this site that isn't on https://stoic-lang.org"
 />
 <test:one_contact=domain
-  @audit="/sponsor/, then the text of every file in dist outside code"
+  @audit="/support/, then the text of every file in dist outside code"
   =>support="'emir@stoic-lang.org'"
   =>others="[]"
-  =>"support: the mailto address on /sponsor/; others: any other email address in the build"
+  =>"support: the mailto address on /support/; others: any other email address in the build"
 />
 
 <test:no_borrowed_accounts=domain
-  @audit="every href in the built pages and every target in _redirects"
+  @audit="every href in the built pages, /support/ first, and every target in _redirects"
   =>platforms="[]"
   =>"each is a link to a sponsorship or donation platform: GitHub Sponsors, Open Collective, Patreon, Ko-fi, Liberapay, Buy Me a Coffee"
 />
