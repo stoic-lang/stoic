@@ -198,7 +198,7 @@
   =>"agent-a's relock exits 1 with stoic.lock unchanged; every verify exits 1"
   =>relock_a="this changes billing, held by agent-b (claim 2): ask agent-b (or report each test as `dispute ID: why`); don't relock it as someone else"
   =>stale="STALE    segment billing: relocked under claim 1 (agent-a), but claim 2 (agent-b) has taken billing over; these billing changes can't merge. Stop and report \"my claim 1 on billing was taken over\"."
-  =>next_stale="next: 3 DRIFT, 1 VALUE, 1 STALE above. Stop: a claim this was relocked under was taken over or released, so these changes can't merge. Report \"my claim 1 on billing was taken over\" and wait; don't claim it back, relock, or edit a spec or a test, to make this pass."
+  =>next_stale="next: 3 DRIFT, 1 VALUE, 1 STALE above. Stop: a claim this was relocked under was taken over or released, so these changes can't merge. Report \"my claim 1 on billing was taken over\" and wait; don't claim it back, relock, or edit a spec or a test, to make this pass. Only a coordinator hands billing back, by taking it over once its claim expires: stoic claim billing --as agent-a --take-over."
   =>stale_merge="STALE    segment billing: relocked under claim 1 (agent-a), but b's lock is already at claim 2 (agent-b); these billing changes can't merge. Stop and report \"my claim 1 on billing was taken over\"."
   =>fenced="0"
   =>scope="SCOPE    segment tax: tax, tax_rate changed since main, but no claim on tax fences them (it was relocked without one); undo the change, or stop and report \"tax changed without a claim\"."

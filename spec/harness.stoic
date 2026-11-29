@@ -3,7 +3,7 @@
 
 <tool!:reporting>
   <command:harness
-    @run="stoic harness --lang node|python|sh [--out PATH]: print the reporter for that language on stdout, or with --out write it to PATH (replacing what is there) and print `wrote PATH`; exit 0. Its first line is a comment, `// Stoic results reporter, printed by `stoic harness --lang node`. Regenerate it rather than edit it.` (for python and sh starting `# ` and naming that language). Without --lang, or with any other language, or given an argument, it is a usage error. A PATH it can't write is 'error: writing PATH: ERROR', exit 1. The comment the reporter starts with says how to use it: for node, to save it as a .cjs file where `node --test` won't run it as a test (not under a test/ folder, not named like a test file), next to the spec for instance; and for each language, that it never empties the results file, so a run starts from a clean one only when the file is deleted first, as stoic verify --run does."
+    @run="stoic harness --lang node|python|sh [--out PATH]: print the reporter for that language on stdout, or with --out write it to PATH (replacing what is there, and creating the folders on the way to it that don't exist yet) and print `wrote PATH`; exit 0. Its first line is a comment, `// Stoic results reporter, printed by `stoic harness --lang node`. Regenerate it rather than edit it.` (for python and sh starting `# ` and naming that language). Without --lang, or with any other language, or given an argument, it is a usage error. A PATH it can't write is 'error: writing PATH: ERROR', exit 1. The comment the reporter starts with says how to use it: for node, to save it as a .cjs file where `node --test` won't run it as a test (not under a test/ folder, not named like a test file), next to the spec for instance; and for each language, that it never empties the results file, so a run starts from a clean one only when the file is deleted first, as stoic verify --run does."
     #lang"node (a CommonJS module, kept as a .cjs file so ES-module projects can import it too), python (a module) or sh (a file to source from POSIX sh)"
     #out"PATH"
     #node_out"a PATH for --lang node --out: `node --test` (Node 22 and later), given no paths, runs as a test file every .js, .cjs, .mjs, .ts, .cts or .mts file under a folder named test, or named *.test.*, *-test.*, *_test.*, test-*.* or test.*, so a reporter written there would run as a test. Such a PATH is still written (exit 0), with a warning on stderr: 'warning: node --test runs PATH as a test file: by default it runs every JavaScript or TypeScript file under a folder named test, or named *.test.*, *-test.*, *_test.*, test-*.* or test.*. Write the reporter outside those, e.g. next to the spec: stoic harness --lang node --out stoic-results.cjs'. Other languages never warn."(^"a temp project with the folders test, src/test, spec and tests, then stoic harness --lang node --out PATH", "accepted: written, with nothing on stderr; rejected: written, with the warning on stderr", +"stoic-results.cjs", +"spec/stoic-results.cjs", +"tests/stoic-results.cjs", +"latest.cjs", +"test/notes.txt", -"test/stoic-results.cjs", -"src/test/r.cjs", -"r.test.cjs", -"a-test.js", -"b_test.mjs", -"test-c.cjs", -"test.cjs", -"d.test.ts", +=>="{ exit: 0, written: true, warned: false }", -=>="{ exit: 0, written: true, warned: true }")
@@ -51,16 +51,24 @@
   =>node_place="['// Save it as a .cjs file where `node --test` won\\'t run it as a test: not under a test/', '// folder and not named *.test.*, *-test.*, *_test.*, test-*.* or test.*. Next to the spec', '// is a good place: stoic harness --lang node --out stoic-results.cjs']"
   =>appends="['// It never empties the file, so delete it before each run (stoic verify --run does).', '# It never empties the file, so delete it before each run (stoic verify --run does).', '# It never empties the file, so delete it before each run (stoic verify --run does).']"
 />
-<test:harness_out_unwritable=harness
+<test:harness_out_makes_folders"a reporter written into folders that don't exist yet"=harness
   ^"a temp project"
-  #out="missing/r.sh"
-  @run="--lang sh --out missing/r.sh"
+  #out="support/js/stoic-results.cjs"
+  @run="--lang node --out support/js/stoic-results.cjs"
+  =>"exit 0, with nothing on stderr, and support/js/stoic-results.cjs holds exactly what --lang node prints"
+  =>stdout="wrote support/js/stoic-results.cjs"
+  =>exit="0"
+/>
+<test:harness_out_unwritable=harness
+  ^"a temp project holding a file named taken"
+  #out="taken/r.sh"
+  @run="--lang sh --out taken/r.sh"
   =>"exit 1, with nothing on stdout"
-  =>"stderr starts 'error: writing missing/r.sh: '"
-  =>!"the folder missing is created"
+  =>"stderr starts 'error: writing taken/r.sh: '"
+  =>!"taken is replaced by a folder"
   =>exit="1"
   =>"`files` lists the names in the temp project afterwards"
-  =>files="[]"
+  =>files="['taken']"
 />
 <test:harness_needs_a_language=harness
   @run="no arguments, then --lang ruby, then --lang sh extra"

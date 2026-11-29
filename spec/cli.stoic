@@ -4,7 +4,7 @@
 
 <tool!:cli>
   <command:fmt
-    @run="stoic fmt [--check] PATH... | stoic fmt [--check] -: rewrite each file (folders: every .stoic file under them, skipping hidden folders, target and node_modules) in the canonical layout, printing `formatted PATH` for each one that changed; `-` reads stdin and writes stdout. --check writes nothing, prints each file that would change and exits 1 if any would, with `N file(s) would be reformatted; run `stoic fmt` on them` on stderr. A file with syntax errors is never touched: its diagnostics are printed, exit 1. A file whose first line ends in \\r\\n (a Windows checkout) is formatted as if its lines ended in \\n, and written with \\r\\n: formatting never changes a file's line endings."
+    @run="stoic fmt [--check] PATH... | stoic fmt [--check] -: rewrite each file (folders: every .stoic file under them, skipping hidden folders, target and node_modules) in the canonical layout, printing `formatted PATH` for each one that changed; `-` reads stdin and writes stdout. In the layout, an open tag wider than 100 columns (indentation included) gets one attribute per line, and an attribute that is still wider than 100 columns on its line, whose parentheses hold two or more parts (a field's rules and examples), gets one part per line too: the attribute up to and including `(` on its line, each part on a line of its own one level deeper, ending `,` but the last, then `)` back at the attribute's indentation, followed by whatever came after it (`=VALUE`, `->\"…\"`). --check writes nothing, prints each file that would change and exits 1 if any would, with `N file(s) would be reformatted; run `stoic fmt` on them` on stderr. A file with syntax errors is never touched: its diagnostics are printed, exit 1. A file whose first line ends in \\r\\n (a Windows checkout) is formatted as if its lines ended in \\n, and written with \\r\\n: formatting never changes a file's line endings."
     #input"a spec"(^"formatting it, then formatting the output again", "accepted: both runs exit 0 and the second prints exactly what it was given", +=>="{ exits: [0, 0], lines_changed_by_second: 0 }", +"<a @go />", +"<b>\n  <c />\n</b>")
     #paths"files and folders"
   />
@@ -64,6 +64,12 @@
   =>"stdout is exactly the lines '<a', '  @click=\"this is a long handler text that goes on and on\"', '  #field(>=1, <=2000000)', '  @other=\"and more text here\"' and '/>'"
   =>"the attributes keep their order"
   =>stdout="['<a', '  @click=\"this is a long handler text that goes on and on\"', '  #field(>=1, <=2000000)', '  @other=\"and more text here\"', '/>']"
+/>
+<test:cli_fmt_long_examples"a field with many examples wraps like a long tag, one example per line, instead of one line too wide to read"=fmt
+  #input="<form:f=a #u(^\"submit with the other fields valid\", >=3, <=20, +\"ada\", +\"grace\", -\"ad\", -\"a b\", +=>=\"'account created'\", -=>=\"'invalid username'\")->\"lowercased\" @go />"
+  @run="-, then - again on its output"
+  =>"exit 0 both times; the second prints exactly what it was given, and stoic - --format spec reads the same from the input and the output"
+  =>stdout="['<form:f=a', '  #u(', '    ^\"submit with the other fields valid\",', '    >=3,', '    <=20,', '    +\"ada\",', '    +\"grace\",', '    -\"ad\",', '    -\"a b\",', '    +=>=\"\\'account created\\'\",', '    -=>=\"\\'invalid username\\'\"', '  )->\"lowercased\"', '  @go', '/>']"
 />
 <test:cli_fmt_elements=fmt
   #input="<a></a><b>, a line break, <c #x(>=1,<=2) />, then nothing more"
