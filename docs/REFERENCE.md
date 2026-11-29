@@ -45,8 +45,17 @@ usage and options: `stoic help COMMAND`.
 
 ## Commands
 
+Each release has an installer for macOS and Linux
+(`curl --proto '=https' --tlsv1.2 -LsSf https://github.com/stoic-lang/stoic/releases/latest/download/stoic-lang-installer.sh | sh`),
+one for Windows
+(`powershell -ExecutionPolicy Bypass -c "irm https://github.com/stoic-lang/stoic/releases/latest/download/stoic-lang-installer.ps1 | iex"`),
+a Homebrew formula (`brew install stoic-lang/tap/stoic`) and a crate
+(`cargo install stoic-lang`, which installs the command `stoic`). They work once
+the first release is published; before that, or for an unreleased commit,
+build from the repository.
+
 ```sh
-cargo install --git https://github.com/stoic-lang/stoic stoic  # or, in a clone: cargo install --path .
+cargo install --git https://github.com/stoic-lang/stoic stoic-lang  # or, in a clone: cargo install --path .
 stoic FILE.stoic                 # prose (default)
 stoic FILE.stoic --format spec   # bullet tree
 stoic FILE.stoic --format json   # resolved model, for tooling: {"elements": [...], "comments": [...]}

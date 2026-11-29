@@ -133,13 +133,28 @@ can't be talked around.
 
 ## Getting started
 
+Stoic is one binary, for macOS, Linux and Windows, and you don't need Rust to
+install it. On macOS and Linux:
+
 ```sh
-cargo install --git https://github.com/stoic-lang/stoic stoic
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/stoic-lang/stoic/releases/latest/download/stoic-lang-installer.sh | sh
 ```
 
-Stoic is one binary, for macOS, Linux and Windows, built with Rust 1.89 or
-newer. `stoic init` starts a project with an example spec and a CI workflow.
-From there:
+On Windows, in PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -c "irm https://github.com/stoic-lang/stoic/releases/latest/download/stoic-lang-installer.ps1 | iex"
+```
+
+With Homebrew, it's `brew install stoic-lang/tap/stoic`. With Rust 1.89 or
+newer, `cargo install stoic-lang` builds it from crates.io. (The crate is
+`stoic-lang`; the command it installs is `stoic`.) The installers and the
+crate work once the first release is out. Until then,
+`cargo install --git https://github.com/stoic-lang/stoic stoic-lang` builds
+it from this repository.
+
+`stoic init` starts a project with an example spec and a CI workflow. From
+there:
 
 - [Writing a spec](docs/WRITING.md) is the short guide, also printed by
   `stoic guide`.

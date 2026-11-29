@@ -56,5 +56,5 @@ Use Conventional Commits, `type(scope): lowercase imperative summary`, with type
 feat, fix, docs, style, refactor, perf, test, build, ci, chore or revert. Add no
 `Co-Authored-By:` trailer naming an AI agent and no "Generated with" line. The
 `commit-msg` hook (`scripts/install-hooks.sh`) checks this, and so does CI, on every
-commit of a pull request and on its title. release-please builds the changelog from
+commit of a pull request and on its title. release-plz builds the changelog from
 these messages.
