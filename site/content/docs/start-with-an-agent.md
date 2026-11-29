@@ -76,19 +76,19 @@ The gate and verify are explained in full on [Agents](/docs/agents/).
 
 ## Per tool
 
-**Claude Code.** The hook is in `.claude/settings.json` and the skill in `.claude/skills/stoic/`. Claude Code reads `CLAUDE.md`; if your project keeps one, add a line `@AGENTS.md` to it so the section is read too.
+**Claude Code.** The hook is in `.claude/settings.json` and the skill in `.claude/skills/stoic/`. Claude Code reads `AGENTS.md` only when the project has no `CLAUDE.md`; if yours keeps one, add a line `@AGENTS.md` to it so the section is read too.
 
 **Codex.** The hook is in `.codex/hooks.json`, and Codex runs it once you trust it (`/hooks` in Codex). Codex reads `AGENTS.md`, and the skill from `.agents/skills/stoic/`.
 
-**Gemini CLI.** The hook is in `.gemini/settings.json`, before `write_file` and `replace`. Gemini CLI reads `GEMINI.md` by default; name `AGENTS.md` in its context file setting, or add the section to `GEMINI.md`.
+**Gemini CLI.** The hook is in `.gemini/settings.json`, before `write_file` and `replace`, and the skill comes from `.agents/skills/stoic/`. Gemini CLI reads `GEMINI.md` by default: add `AGENTS.md` to `context.fileName` in `.gemini/settings.json`, or add the section to `GEMINI.md`. For some accounts Google has replaced Gemini CLI with Antigravity CLI, which Stoic installs no hook for; check its docs.
 
-**Factory Droid.** The hook is in `.factory/hooks.json`, and Droid reads `AGENTS.md`.
+**Factory Droid.** The hook is in `.factory/hooks.json`. Droid reads `AGENTS.md`, and the skill from `.agents/skills/stoic/`.
 
-**Cursor.** There's no hook to install, so the `AGENTS.md` section, the pre-commit hook and CI are the gate. Cursor reads `AGENTS.md`. It loads Agent Skills from its skills folders: if it doesn't list the `stoic` skill, copy `.agents/skills/stoic/` into `.cursor/skills/`.
+**Cursor.** Cursor has a hook before tool calls, but Stoic doesn't install one for it yet: its docs don't name the field that holds the written file. So the `AGENTS.md` section, the pre-commit hook and CI are the gate. Cursor reads `AGENTS.md`, and the skill from `.agents/skills/stoic/`.
 
-**GitHub Copilot.** No hook either: the pre-commit hook and CI are the gate. Copilot's agents read `AGENTS.md` and the skill from `.agents/skills/` or `.claude/skills/`.
+**GitHub Copilot.** Copilot has hooks (in the CLI, the cloud agent and VS Code), but Stoic doesn't install one for them yet, for the same reason: the pre-commit hook and CI are the gate. Copilot's agents read `AGENTS.md`, and the skill from `.agents/skills/` or `.claude/skills/`.
 
-**Kiro.** The skill is in `.kiro/skills/stoic/`.
+**Kiro.** Kiro reads `AGENTS.md`, and the skill from `.kiro/skills/stoic/`. Stoic installs no hook for it, so the pre-commit hook and CI are the gate.
 
 **Anything else.** If the tool reads `AGENTS.md`, it has the loop. If it loads Agent Skills from another folder, `stoic guide --skill` prints the skill to put there. If it reads neither, give it the prompt above, or `stoic brief spec/` for a single task: the brief is the whole job in one page.
 

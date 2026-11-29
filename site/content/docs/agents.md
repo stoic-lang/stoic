@@ -68,7 +68,7 @@ created    .agents/skills/stoic/
 created    .kiro/skills/stoic/
 ```
 
-That is Claude Code, Codex, Gemini CLI and Factory Droid, an `AGENTS.md` section that states the rule and the loop, and the agent skill (below). `stoic gate --install git` adds a pre-commit hook that checks what's staged. For a tool that can't block a write, the `AGENTS.md` section and git's hook are the gate, and CI behind them. An existing config keeps its keys, and an existing pre-commit hook is never replaced: you get the line to add to it.
+That is Claude Code, Codex, Gemini CLI and Factory Droid, an `AGENTS.md` section that states the rule and the loop, and the agent skill (below). `stoic gate --install git` adds a pre-commit hook that checks what's staged. For a tool Stoic has no hook for, the `AGENTS.md` section and git's hook are the gate, and CI behind them. An existing config keeps its keys, and an existing pre-commit hook is never replaced: you get the line to add to it.
 
 The gate checks timing, not intent. A hook sees file-writing tools, not what a shell command writes, and an agent can hand-write a `fail` line or a refactor declaration to get through. Both are visible. It catches an agent that forgot the order, not one set on evading it; that stays the job of `stoic verify --against` in CI.
 
