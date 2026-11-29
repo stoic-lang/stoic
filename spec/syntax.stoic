@@ -44,7 +44,7 @@
     )
   />
   <command:tests
-    @run="stoic tests PATH... [--format json]: list the tests the files (or every .stoic file under the folders) define. A header line `N tests. Implement each one, and report each result as `pass ID`, `fail ID: why` or `skip ID: why`, one per line.` (`1 test.` when N is 1), a blank line, then for each file its path and one line per test: two spaces, the ID padded with spaces to the widest ID in the file, two spaces, the summary. Width is display columns: a character takes one, a wide East Asian one (CJK, kana, Hangul, fullwidth forms) or an emoji two, and a combining mark none. With --format json: an array of { file, id, summary }."
+    @run="stoic tests PATH... [--format json]: list the tests the files (or every .stoic file under the folders) define. A header line `N tests. Implement each one, and report each result as `pass ID`, `fail ID: why` or `skip ID: why`, one per line.` (`1 test.` when N is 1), a blank line, then for each file its path (as stoic fmt prints it, with / between folders on every platform) and one line per test: two spaces, the ID padded with spaces to the widest ID in the file, two spaces, the summary. Width is display columns: a character takes one, a wide East Asian one (CJK, kana, Hangul, fullwidth forms) or an emoji two, and a combining mark none. With --format json: an array of { file, id, summary }, file the path as listed."
     #spec"the text of a.stoic"
   />
 </language>
@@ -393,6 +393,12 @@
   @run="a.stoic --format json"
   =>"stdout is JSON equal to [{\"file\": \"a.stoic\", \"id\": \"f_u_accepts_ada\", \"summary\": \"`f.u` accepts \\\"ada\\\"\"}]"
   =>json="[{ file: 'a.stoic', id: 'f_u_accepts_ada', summary: '`f.u` accepts \"ada\"' }]"
+/>
+<test:syn_tests_nested_paths"a file under a folder is listed with / between folders on every platform, as the lock names it"=tests
+  ^"a temp project with sub/a.stoic holding <form:f #u(>=3, +\"ada\") @go />"
+  @run=". --format json"
+  =>"stdout is JSON whose one entry's file is './sub/a.stoic'"
+  =>files="['./sub/a.stoic']"
 />
 <test:syn_tests_columns_by_width=tests
   #spec="<f:f #u(>=1, +\"日本\", +\"ab\", +\"Über\") />"

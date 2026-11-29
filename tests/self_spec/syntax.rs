@@ -660,6 +660,20 @@ spec_tests! {
         )?;
         observe("json", &json(&o.json()?)?)
     }
+    fn syn_tests_nested_paths() {
+        let p = Project::new();
+        p.write("sub/a.stoic", "<form:f #u(>=3, +\"ada\") @go />\n");
+        let o = p.stoic(&["tests", ".", "--format", "json"]);
+        let listed = o.json()?;
+        let files: Vec<&str> = listed
+            .as_array()
+            .ok_or("stdout isn't a JSON array")?
+            .iter()
+            .filter_map(|t| t["file"].as_str())
+            .collect();
+        observe("files", &json(&serde_json::json!(files))?)?;
+        same("the files", files, vec!["./sub/a.stoic"])
+    }
     fn syn_tests_columns_by_width() {
         let o = listing("<f:f #u(>=1, +\"日本\", +\"ab\", +\"Über\") />");
         let lines: Vec<&str> = o.stdout.lines().filter(|l| l.starts_with("  ")).collect();

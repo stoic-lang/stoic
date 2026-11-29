@@ -419,6 +419,19 @@ spec_tests! {
         observe("a", &sv(&p.read("a.stoic")))?;
         same("a.stoic", p.read("a.stoic").as_str(), "<a   @go/>")
     }
+    fn cli_fmt_nested_paths() {
+        let p = Project::new();
+        p.write("ui/a.stoic", "<a   @go/>");
+        let run = |o: &Run| format!("{{ exit: {}, stdout: {} }}", o.code_value(), list(o.lines()));
+        let o = p.stoic(&["fmt", "--check", "."]);
+        observe("check", &run(&o))?;
+        o.out_is(&["./ui/a.stoic"])?;
+        o.exit(1)?;
+        let o = p.stoic(&["fmt", "."]);
+        observe("formatted", &run(&o))?;
+        o.out_is(&["formatted ./ui/a.stoic"])?;
+        o.exit(0)
+    }
     fn cli_fmt_line_endings() {
         let p = Project::new();
         p.write("a.stoic", "<b>\r\n  <c />\r\n</b>\r\n");
