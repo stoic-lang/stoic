@@ -187,6 +187,19 @@ fn event(src: &str, e: &Event) -> String {
 }
 
 fn field(src: &str, f: &Field) -> String {
+    let (mut s, args, tail) = field_pieces(src, f);
+    if !args.is_empty() {
+        s.push('(');
+        s.push_str(&args.join(", "));
+        s.push(')');
+    }
+    s.push_str(&tail);
+    s
+}
+
+/// A field as what comes before its parentheses, the parts in them, and
+/// what comes after: `#u"note"`, `[">=3", "+\"ada\""]`, `->"lowercased"`.
+fn field_pieces(src: &str, f: &Field) -> (String, Vec<String>, String) {
     let mut s = String::from("#");
     s.push_str(&f.name.name);
     s.push_str(f.strictness.map_or("", |m| m.marker()));
@@ -202,27 +215,23 @@ fn field(src: &str, f: &Field) -> String {
     if !value_last && let Some(v) = &val {
         s.push_str(v);
     }
-    if !f.args.is_empty() {
-        let args: Vec<String> = f.args.iter().map(arg).collect();
-        s.push('(');
-        s.push_str(&args.join(", "));
-        s.push(')');
-    }
+    let args: Vec<String> = f.args.iter().map(arg).collect();
+    let mut tail = String::new();
     if value_last && let Some(v) = &val {
-        s.push_str(v);
+        tail.push_str(v);
     }
     match &f.transform {
         None => {}
         Some(Transform::Describe(d, _)) => {
-            s.push_str("->");
-            s.push_str(&quote(d));
+            tail.push_str("->");
+            tail.push_str(&quote(d));
         }
         Some(Transform::Inherit(i)) => {
-            s.push_str("->");
-            s.push_str(&i.name);
+            tail.push_str("->");
+            tail.push_str(&i.name);
         }
     }
-    s
+    (s, args, tail)
 }
 
 fn arg(a: &Arg) -> String {
@@ -422,6 +431,27 @@ impl Printer<'_> {
             .unwrap_or(n.open_span.end)
     }
 
+    /// One attribute of `n` (`text`, at `span`) on a line of its own; a
+    /// field still wider than [`WIDTH`] there, with two or more parts in its
+    /// parentheses, gets one part per line, one level deeper, and `)` back
+    /// at its indent.
+    fn attribute(&mut self, indent: usize, n: &Node, span: Span, text: &str) {
+        let wide = INDENT.len() * indent + text.chars().count() > WIDTH;
+        match n.fields.iter().find(|f| f.span == span) {
+            Some(f) if wide && f.args.len() > 1 => {
+                let (open, parts, close) = field_pieces(self.src, f);
+                self.line(indent, &format!("{open}("));
+                let last = parts.len() - 1;
+                for (i, p) in parts.iter().enumerate() {
+                    let comma = if i < last { "," } else { "" };
+                    self.line(indent + 1, &format!("{p}{comma}"));
+                }
+                self.line(indent, &format!("){close}"));
+            }
+            _ => self.line(indent, text),
+        }
+    }
+
     fn node(&mut self, n: &Node, indent: usize) {
         let head = head(self.src, n);
         let attrs = attributes(self.src, n);
@@ -465,9 +495,9 @@ impl Printer<'_> {
             // One attribute per line, the closer back at the tag's indent.
             self.line(indent, &head);
             self.trail(&trailing[0]);
-            for (i, (_, a)) in attrs.iter().enumerate() {
+            for (i, (span, a)) in attrs.iter().enumerate() {
                 self.comment_lines(indent + 1, &leading[i + 1]);
-                self.line(indent + 1, a);
+                self.attribute(indent + 1, n, *span, a);
                 self.trail(&trailing[i + 1]);
             }
             self.comment_lines(indent + 1, &leading[ends.len()]);

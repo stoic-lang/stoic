@@ -2122,7 +2122,11 @@ errors is never touched: its diagnostics are printed and the exit code is 1.
 - One element per line, children indented two spaces. An open tag that fits
   in 100 columns stays on one line; a longer one (or one with comments
   inside) gets one attribute per line, indented two more, with `>` or `/>`
-  back on a line of its own.
+  back on a line of its own. An attribute still wider than 100 columns on its
+  own line, with two or more parts in its parentheses (a field's rules and
+  examples), gets one part per line, one level deeper, each but the last
+  ending `,`, and `)` back at the attribute's indent followed by what came
+  after it (`)->"lowercased"`).
 - Canonical spacing: `#a(>=3, <=20)`, `@~+click="x"`, `=>!"y"`, a space
   before `/>`. Strings are double-quoted with only `\`, `"` and newlines
   escaped. Values keep the author's choice of quoted or bare where both read

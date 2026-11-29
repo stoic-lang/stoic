@@ -457,7 +457,9 @@ stoic fmt [--check] PATH...
 stoic fmt [--check] -
 
 Rewrite the files (or every .stoic file under the folders) in place in the canonical
-layout; `-` formats stdin to stdout. A file with syntax errors is left unchanged.
+layout; `-` formats stdin to stdout. A file with syntax errors is left unchanged. A tag
+wider than 100 columns gets one attribute per line, and a field still too wide one rule
+or example per line.
 
 OPTIONS:
     --check      write nothing; list the files that would change, exit 1 if any would

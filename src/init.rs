@@ -11,9 +11,34 @@ pub const SPEC: &str = r#"<!-- What to build, in plain markup. `stoic spec.stoic
      test reports what it saw, and verify compares it as a value, so text is quoted inside them
      ("'account created'"; "{ ok: true }" and "42" are values). Each limit has an example on each side. -->
 <form:signup=account
-  #username(^"submit with the other fields valid", >=3, <=20, !" ", +"ada", -"ad", -"ada_lovelace_byron_xx", -"a b", +=>="'account created'", -=>="'invalid username'")->"lowercased"
-  #email("email", ^"submit with the other fields valid", +"ada@example.com", -"ada@", +=>="'account created'", -=>="'invalid email'")
-  #password(^"submit with the other fields valid", >=12, +"correct horse battery", -"elevenchars", +=>="'account created'", -=>="'password too short'")
+  #username(
+    ^"submit with the other fields valid",
+    >=3,
+    <=20,
+    !" ",
+    +"ada",
+    -"ad",
+    -"ada_lovelace_byron_xx",
+    -"a b",
+    +=>="'account created'",
+    -=>="'invalid username'"
+  )->"lowercased"
+  #email(
+    "email",
+    ^"submit with the other fields valid",
+    +"ada@example.com",
+    -"ada@",
+    +=>="'account created'",
+    -=>="'invalid email'"
+  )
+  #password(
+    ^"submit with the other fields valid",
+    >=12,
+    +"correct horse battery",
+    -"elevenchars",
+    +=>="'account created'",
+    -=>="'password too short'"
+  )
   @submit="create account"
 />
 

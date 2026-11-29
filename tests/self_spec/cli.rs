@@ -263,6 +263,36 @@ spec_tests! {
             "/>",
         ])
     }
+    fn cli_fmt_long_examples() {
+        let src = "<form:f=a #u(^\"submit with the other fields valid\", >=3, <=20, +\"ada\", +\"grace\", -\"ad\", -\"a b\", +=>=\"'account created'\", -=>=\"'invalid username'\")->\"lowercased\" @go />";
+        let o = formatting(src);
+        o.exit(0)?;
+        observe("stdout", &list(o.lines()))?;
+        o.out_is(&[
+            "<form:f=a",
+            "  #u(",
+            "    ^\"submit with the other fields valid\",",
+            "    >=3,",
+            "    <=20,",
+            "    +\"ada\",",
+            "    +\"grace\",",
+            "    -\"ad\",",
+            "    -\"a b\",",
+            "    +=>=\"'account created'\",",
+            "    -=>=\"'invalid username'\"",
+            "  )->\"lowercased\"",
+            "  @go",
+            "/>",
+        ])?;
+        let again = formatting(&o.stdout);
+        again.exit(0)?;
+        same("formatted again", again.stdout.as_str(), o.stdout.as_str())?;
+        let p = Project::new();
+        let spec = |text: &str| p.stoic_stdin(&["-", "--format", "spec"], text);
+        let (before, after) = (spec(src), spec(&o.stdout));
+        after.exit(0)?;
+        same("the spec once formatted", after.stdout.as_str(), before.stdout.as_str())
+    }
     fn cli_fmt_elements() {
         let o = formatting("<a></a><b>\n<c #x(>=1,<=2) />");
         observe("stdout", &list(o.lines()))?;
