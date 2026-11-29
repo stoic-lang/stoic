@@ -1,4 +1,9 @@
-# Stoic
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
+    <img src="docs/assets/logo-light.svg" alt="Stoic" width="217">
+  </picture>
+</h1>
 
 A spec language for AI coding agents, with tests no agent can quietly change.
 

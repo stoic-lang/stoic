@@ -1,6 +1,7 @@
 {
   "name": "stoic",
   "displayName": "Stoic",
+  "icon": "images/icon.png",
   "description": "Syntax highlighting and language server (diagnostics, hover, completion, go to definition, outline) for .stoic specs",
   "version": "0.1.0",
   "private": true,
