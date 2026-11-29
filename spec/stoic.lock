@@ -16,7 +16,7 @@
     },
     {
       "path": "cli.stoic",
-      "spec": "8145e4716676b31555826c1e220925e1c16689353db654acf7a24c4710da0938",
+      "spec": "f940e0470105aee8b024af2fea9bd98acb359a42006f193a5a27dd2db73200d8",
       "rest": "cb39c26b6017cc97ffc8d9859ddb2e49a9b195282bf884c68c13e301404f6dff"
     },
     {
@@ -1926,14 +1926,14 @@
       "id": "cli_init_installs_from_the_repository",
       "file": "cli.stoic",
       "target": "init",
-      "hash": "02531e66e6ea0379126037198fa74ef7cc8a2cf2f74c1131f2d64bf7744fe497",
-      "own": "616f82f0ea5cbf5457763bcc2d3f19bbc4407f6648266d6b54935eff17e1421d",
+      "hash": "5d2ba4edb8ea2876d88bc5e703f28247e3f240e8718b65c0cdbd387ebe27b062",
+      "own": "28c0308e5d056c07e67beec16419c30dc776619f9a00b9761213b345e0a4256d",
       "skeleton": "0102aaecf1ba46c284aae0a1b6fca08da31837eb78e6a893b9b407517df7aabc",
-      "summary": "test of `init` (\"the workflow init writes installs stoic from its public repository, not from a placeholder\"): given a temp project; on run with \"nothing: the current folder\"; expect \"the run: line of .github/workflows/stoic-verify.yml's 'Install stoic' step installs with cargo from the repository's URL, and the file has no '<' placeholder\" (not checked); expect `install` exactly \"cargo install --locked --git https://github.com/stoic-lang/stoic stoic\" (reported back and compared)",
+      "summary": "test of `init` (\"the workflow init writes installs stoic from its public repository, not from a placeholder\"): given a temp project; on run with \"nothing: the current folder\"; expect \"the run: line of .github/workflows/stoic-verify.yml's 'Install stoic' step installs with cargo from the repository's URL, and the file has no '<' placeholder\" (not checked); expect `install` exactly \"cargo install --locked --git https://github.com/stoic-lang/stoic stoic-lang\" (reported back and compared)",
       "checks": [
         {
           "label": "install",
-          "value": "cargo install --locked --git https://github.com/stoic-lang/stoic stoic"
+          "value": "cargo install --locked --git https://github.com/stoic-lang/stoic stoic-lang"
         }
       ]
     },

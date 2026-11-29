@@ -201,7 +201,7 @@
   ^"a temp project"
   @run="nothing: the current folder"
   =>"the run: line of .github/workflows/stoic-verify.yml's 'Install stoic' step installs with cargo from the repository's URL, and the file has no '<' placeholder"
-  =>install="cargo install --locked --git https://github.com/stoic-lang/stoic stoic"
+  =>install="cargo install --locked --git https://github.com/stoic-lang/stoic stoic-lang"
 />
 <test:cli_init_skips_existing=init
   ^"a temp project where stoic init has run, and spec.stoic then emptied"
