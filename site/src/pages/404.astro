@@ -1,0 +1,18 @@
+---
+import Base from '../layouts/Base.astro';
+import { strings } from '../i18n';
+import { terminalHtml } from '../lib/docs';
+const t = strings(Astro.currentLocale);
+---
+<Base title={t.notFound.title} description={t.notFound.body}>
+  <section class="wrap nf">
+    <pre class="term" aria-hidden="true"><code set:html={terminalHtml('$ stoic verify this-page\nMISSING  this-page  (not in the lock)\n\nNOT verified: 0/1 locked tests passed')} /></pre>
+    <h1 class="h-1">{t.notFound.title}</h1>
+    <p class="lede">{t.notFound.body}</p>
+    <p><a class="btn btn-solid" href="/">{t.notFound.home}<span class="arrow" aria-hidden="true">→</span></a></p>
+  </section>
+</Base>
+<style>
+  .nf { padding-block: var(--space-3xl) var(--section); display: grid; gap: var(--space-m); justify-items: start; }
+  .nf .term { margin: 0; }
+</style>

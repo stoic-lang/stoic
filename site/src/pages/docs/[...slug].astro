@@ -1,0 +1,10 @@
+---
+import Docs from '../../layouts/Docs.astro';
+import { docs, renderSlug } from '../../lib/docs';
+
+export function getStaticPaths() {
+  return docs.map((d) => ({ params: { slug: d.slug || undefined }, props: { slug: d.slug } }));
+}
+const page = renderSlug(Astro.props.slug);
+---
+<Docs page={page} />

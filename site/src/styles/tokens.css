@@ -1,0 +1,165 @@
+/*
+  Stoic design tokens. The spec (site/spec/site.stoic) locks the palette, the
+  faces and the rhythm: change one here and `stoic verify` reports it WRONG
+  until the spec says so too.
+
+  Rhythm: one unit, --u, is the body size (17px on a phone, 19px on a wide
+  screen). Every distance is the unit times 1/4, 1/2, 3/4, 1, 1.5, 2, 3, 4, 6
+  or 8: the doublings of 1 and of 1.5 (a perfect fifth, 3:2). Two numbers,
+  repeated, so any two distances on the page are in a simple ratio.
+  Radii: stone is cut, not moulded. 0 for structure, 3/6/10px for things you
+  touch. An inner radius is the outer one minus the padding between them.
+  Motion: durations double (120, 240, 480, 960ms). Things settle; nothing
+  bounces.
+*/
+:root {
+  /* palette: light is marble, dark is basalt */
+  --marble: #F3F0E8;
+  --marble-2: #EAE5D9;
+  --marble-3: #DDD6C6;
+  --ink: #17160F;
+  --muted: #575347;
+  --faint: #6A665A; /* 4.5:1 or better on marble and marble-2, for small labels */
+  --basalt: #11110E;
+  --basalt-2: #191915;
+  --basalt-3: #24231E;
+  --chalk: #ECE8DD;
+  --chalk-muted: #ABA697;
+  --verdigris: #2D6A58;
+  --verdigris-dark: #74C2A6;
+  --cinnabar: #B0341D;
+  --cinnabar-dark: #F2795F;
+  --ochre: #875810;
+  --ochre-dark: #DDA94E;
+  --lapis: #2F4F86;
+  --lapis-dark: #93ADE0;
+  --bronze: #8C5A24;
+  --bronze-dark: #D49A5C;
+
+  /* faces: --font-display, --font-text and --font-mono are set by Astro's <Font> (see astro.config.mjs) */
+
+  /* type: fluid from 360px to 1440px, ratio 1.2 on a phone to 1.333 wide */
+  --step-n2: 0.75rem;
+  --step-n1: clamp(0.8854rem, 0.8836rem + 0.0080vw, 0.8908rem);
+  --step-0: clamp(1.0625rem, 1.0208rem + 0.1852vw, 1.1875rem);
+  --step-1: clamp(1.2750rem, 1.1724rem + 0.4562vw, 1.5829rem);
+  --step-2: clamp(1.5300rem, 1.3366rem + 0.8593vw, 2.1101rem);
+  --step-3: clamp(1.8360rem, 1.5104rem + 1.4470vw, 2.8127rem);
+  --step-4: clamp(2.2032rem, 1.6878rem + 2.2906vw, 3.7493rem);
+  --step-5: clamp(2.6438rem, 1.8592rem + 3.4874vw, 4.9979rem);
+  --step-6: clamp(3.1726rem, 2.0094rem + 5.1697vw, 6.6622rem);
+  /* tracking tightens as size grows; labels open up */
+  --track-6: -0.034em;
+  --track-5: -0.028em;
+  --track-4: -0.022em;
+  --track-3: -0.016em;
+  --track-2: -0.01em;
+  --track-label: 0.08em;
+  --lead-display: 0.94;
+  --lead-head: 1.08;
+  --lead-text: 1.55;
+  --lead-code: 1.6;
+  --measure: 64ch;
+
+  /* rhythm */
+  --u: var(--step-0);
+  --space-3xs: calc(var(--u) * 0.25);
+  --space-2xs: calc(var(--u) * 0.5);
+  --space-xs: calc(var(--u) * 0.75);
+  --space-s: calc(var(--u) * 1);
+  --space-m: calc(var(--u) * 1.5);
+  --space-l: calc(var(--u) * 2);
+  --space-xl: calc(var(--u) * 3);
+  --space-2xl: calc(var(--u) * 4);
+  --space-3xl: calc(var(--u) * 6);
+  --space-4xl: calc(var(--u) * 8);
+  --gutter: clamp(1.25rem, 0.3333rem + 4.0741vw, 4rem);
+  --section: clamp(4.5rem, 2.6667rem + 8.1481vw, 10rem);
+  --container: 84rem;
+  --hairline: 1px;
+
+  /* radii */
+  --r-0: 0;
+  --r-1: 3px;
+  --r-2: 6px;
+  --r-3: 10px;
+
+  /* motion */
+  --d-1: 120ms;
+  --d-2: 240ms;
+  --d-3: 480ms;
+  --d-4: 960ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-settle: cubic-bezier(0.25, 1, 0.5, 1);
+
+  /* semantic, light */
+  color-scheme: light dark;
+  --bg: var(--marble);
+  --bg-2: var(--marble-2);
+  --bg-3: var(--marble-3);
+  --fg: var(--ink);
+  --fg-2: var(--muted);
+  --fg-3: var(--faint);
+  --rule: color-mix(in oklab, var(--ink) 14%, transparent);
+  --rule-strong: color-mix(in oklab, var(--ink) 32%, transparent);
+  --ok: var(--verdigris);
+  --bad: var(--cinnabar);
+  --warn: var(--ochre);
+  --link: var(--verdigris);
+  --t-sigil: var(--bronze);
+  --t-name: var(--verdigris);
+  --t-string: var(--ochre);
+  --t-value: var(--lapis);
+  --t-expect: var(--cinnabar);
+  --code-bg: var(--marble-2);
+  --term-bg: var(--basalt);
+  --term-fg: var(--chalk);
+  --term-2: var(--chalk-muted);
+  --selection: color-mix(in oklab, var(--verdigris) 24%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: var(--basalt);
+    --bg-2: var(--basalt-2);
+    --bg-3: var(--basalt-3);
+    --fg: var(--chalk);
+    --fg-2: var(--chalk-muted);
+    --fg-3: #8F8B7E;
+    --rule: color-mix(in oklab, var(--chalk) 12%, transparent);
+    --rule-strong: color-mix(in oklab, var(--chalk) 28%, transparent);
+    --ok: var(--verdigris-dark);
+    --bad: var(--cinnabar-dark);
+    --warn: var(--ochre-dark);
+    --link: var(--verdigris-dark);
+    --t-sigil: var(--bronze-dark);
+    --t-name: var(--verdigris-dark);
+    --t-string: var(--ochre-dark);
+    --t-value: var(--lapis-dark);
+    --t-expect: var(--cinnabar-dark);
+    --code-bg: var(--basalt-2);
+    --term-bg: #0A0A08;
+  }
+}
+:root[data-theme='dark'] {
+  --bg: var(--basalt);
+  --bg-2: var(--basalt-2);
+  --bg-3: var(--basalt-3);
+  --fg: var(--chalk);
+  --fg-2: var(--chalk-muted);
+  --fg-3: #8F8B7E;
+  --rule: color-mix(in oklab, var(--chalk) 12%, transparent);
+  --rule-strong: color-mix(in oklab, var(--chalk) 28%, transparent);
+  --ok: var(--verdigris-dark);
+  --bad: var(--cinnabar-dark);
+  --warn: var(--ochre-dark);
+  --link: var(--verdigris-dark);
+  --t-sigil: var(--bronze-dark);
+  --t-name: var(--verdigris-dark);
+  --t-string: var(--ochre-dark);
+  --t-value: var(--lapis-dark);
+  --t-expect: var(--cinnabar-dark);
+  --code-bg: var(--basalt-2);
+  --term-bg: #0A0A08;
+}

@@ -1,0 +1,162 @@
+---
+import Base from './Base.astro';
+import GlyphTable from '../components/GlyphTable.astro';
+import { docs, docHref, renderSlug, twinHref, type Rendered } from '../lib/docs';
+import { strings } from '../i18n';
+import { site } from '../config';
+
+interface Props { page: Rendered }
+const { page } = Astro.props;
+const t = strings(Astro.currentLocale);
+
+// The nav is the loop: each docs page sits under the verb it serves.
+const groups = [
+  { verb: 'Start', n: '00', slugs: ['', 'start-with-an-agent'] },
+  { verb: 'Write', n: '01', slugs: ['glyphs', 'everywhere', 'tests'] },
+  { verb: 'Lock & verify', n: '02', slugs: ['lock-and-verify'] },
+  { verb: 'Build', n: '03', slugs: ['agents'] },
+  { verb: 'Guides', n: '04', slugs: ['writing', 'reference'] },
+];
+const titleOf = (slug: string) => renderSlug(slug).title;
+const order = docs.map((d) => d.slug);
+const i = order.indexOf(page.slug);
+const prev = i > 0 ? order[i - 1] : undefined;
+const next = i < order.length - 1 ? order[i + 1] : undefined;
+const source = docs.find((d) => d.slug === page.slug)!.file.replace(/^\.\.\//, '').replace(/^content\//, 'site/content/');
+const twinUrl = new URL(twinHref(page.slug), site.url).href;
+// for a chat assistant: the page, read as Markdown, then the reader's questions
+const askPrompt = encodeURIComponent(`Read ${twinUrl}, the Stoic docs page "${page.title}" as Markdown, so I can ask you about it.`);
+const agentPrompt = `Read ${new URL(twinHref(page.slug), site.url).href} (the Stoic docs page "${page.title}", as Markdown). Then use Stoic the way it describes: run \`stoic brief\` on the project's specs, follow the brief exactly, never edit .stoic files or stoic.lock, and finish with the verify command it gives.`;
+---
+<Base title={page.title} description={page.description} markdown={twinHref(page.slug)}>
+  <div class="wrap docs">
+    <nav class="loopnav" aria-label="Docs">
+      <ol>
+        {groups.map((g) => (
+          <li class:list={['group', { here: g.slugs.includes(page.slug) }]}>
+            <span class="verb"><span class="n num">{g.n}</span>{g.verb}</span>
+            <ul>
+              {g.slugs.map((s) => (
+                <li><a href={docHref(s)} aria-current={s === page.slug ? 'page' : undefined}>{titleOf(s)}</a></li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ol>
+    </nav>
+
+    <article class="doc">
+      <header class="doc-head">
+        <h1 class="h-1">{page.title}</h1>
+        <p class="lede">{page.description}</p>
+      </header>
+      {page.slug === 'glyphs' && <div class="specimens"><GlyphTable /></div>}
+      <div class="prose" set:html={page.html} />
+      {page.examples > 0 && (
+        <p class="compiled"><span class="seal" aria-hidden="true">▣</span>{t.ui.examplesCompiled(page.examples)}</p>
+      )}
+      <nav class="pager" aria-label="Previous and next">
+        {prev !== undefined ? <a class="prev" href={docHref(prev)}><span class="label">{t.ui.prev}</span><span class="h-4">{titleOf(prev)}</span></a> : <span />}
+        {next !== undefined && <a class="next" href={docHref(next)}><span class="label">{t.ui.next}</span><span class="h-4">{titleOf(next)}</span></a>}
+      </nav>
+    </article>
+
+    <aside class="side">
+      {page.headings.length > 1 && (
+        <nav class="toc" aria-label={t.ui.onThisPage}>
+          <p class="label">{t.ui.onThisPage}</p>
+          <ol>
+            {page.headings.filter((h) => h.depth === 2).map((h) => (
+              <li><a href={`#${h.id}`} data-toc={h.id}>{h.text}</a></li>
+            ))}
+          </ol>
+        </nav>
+      )}
+      <section class="agentbox" aria-labelledby="agentbox-title">
+        <p id="agentbox-title" class="label">{t.ui.forAgents}</p>
+        <button type="button" class="btn small swap" data-copy="" data-copy-url={twinHref(page.slug)} data-track="copy-page"><span data-when="idle">{t.ui.copyPage}</span><span data-when="done">{t.ui.copied}</span></button>
+        <button type="button" class="btn small swap" data-copy={agentPrompt} data-track="copy-agent-prompt"><span data-when="idle">{t.ui.copyForAgent}</span><span data-when="done">{t.ui.copied}</span></button>
+        <a href={twinHref(page.slug)} type="text/markdown">{t.ui.markdown} <span aria-hidden="true">↗</span></a>
+        <a href={`https://claude.ai/new?q=${askPrompt}`} rel="noopener" data-track="open-claude">{t.ui.openIn('Claude')} <span aria-hidden="true">↗</span></a>
+        <a href={`https://chatgpt.com/?q=${askPrompt}`} rel="noopener" data-track="open-chatgpt">{t.ui.openIn('ChatGPT')} <span aria-hidden="true">↗</span></a>
+        <a href={`${site.repo}/edit/main/${source}`} rel="noopener">{t.ui.edit}</a>
+      </section>
+    </aside>
+  </div>
+</Base>
+
+<script>
+  // Mark the section being read in the table of contents.
+  const links = new Map([...document.querySelectorAll<HTMLAnchorElement>('[data-toc]')].map((a) => [a.dataset.toc!, a]));
+  if (links.size) {
+    const seen = new Set<string>();
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) e.isIntersecting ? seen.add(e.target.id) : seen.delete(e.target.id);
+        const first = [...links.keys()].find((id) => seen.has(id));
+        if (first) links.forEach((a, id) => a.toggleAttribute('data-on', id === first));
+      },
+      { rootMargin: '-10% 0px -70% 0px' },
+    );
+    links.forEach((_, id) => {
+      const h = document.getElementById(id);
+      if (h) io.observe(h);
+    });
+  }
+</script>
+
+<style>
+  .docs {
+    display: grid; grid-template-columns: 13rem minmax(0, 1fr) 14rem; column-gap: var(--space-xl);
+    padding-block: var(--space-2xl) var(--space-3xl); align-items: start;
+  }
+  .loopnav, .side { position: sticky; top: calc(var(--u) * 5); max-height: calc(100dvh - var(--u) * 6); overflow-y: auto; scrollbar-width: none; }
+  /* the lit node has a halo; give it room inside the scroll box, without moving the rail */
+  .loopnav { padding: 6px 6px 6px 8px; margin: -6px -6px -6px -8px; }
+  .loopnav > ol { list-style: none; padding: 0; position: relative; display: grid; gap: var(--space-s); }
+  /* the loop: a hairline that runs through every verb */
+  .loopnav > ol::before { content: ''; position: absolute; left: 0.28rem; top: 0.6em; bottom: 0.6em; width: 1px; background: var(--rule-strong); }
+  .group { position: relative; padding-left: var(--space-m); }
+  .group::before { content: ''; position: absolute; left: 0; top: 0.42em; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--bg); border: 1px solid var(--rule-strong); }
+  .group.here::before { background: var(--ok); border-color: var(--ok); box-shadow: 0 0 0 4px color-mix(in oklab, var(--ok) 18%, transparent); }
+  .verb { display: flex; gap: 0.5em; align-items: baseline; font-family: var(--font-display); font-style: italic; font-size: var(--step-1); line-height: 1.2; }
+  .verb .n { font-family: var(--font-mono); font-style: normal; font-size: var(--step-n2); color: var(--fg-3); }
+  .group ul { list-style: none; padding: 0; margin-top: var(--space-3xs); display: grid; gap: 0.1em; }
+  .group a { display: block; text-decoration: none; color: var(--fg-2); font-size: var(--step-n1); padding: 0.15em 0; transition: color var(--d-1) var(--ease-out); }
+  .group a:hover { color: var(--fg); }
+  .group a[aria-current='page'] { color: var(--fg); font-weight: 600; }
+
+  .doc { min-width: 0; }
+  .doc-head { margin-bottom: var(--space-xl); padding-bottom: var(--space-l); border-bottom: var(--hairline) solid var(--rule); }
+  .doc-head .label { margin-bottom: var(--space-s); }
+  .doc-head .lede { margin-top: var(--space-m); max-width: 44ch; }
+  .specimens { margin-bottom: var(--space-2xl); }
+  .compiled { display: flex; gap: 0.6em; align-items: baseline; margin-top: var(--space-2xl); font-size: var(--step-n1); color: var(--fg-2); font-family: var(--font-mono); }
+  .seal { color: var(--ok); }
+  .pager { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-s); margin-top: var(--space-xl); }
+  .pager a { display: grid; gap: var(--space-3xs); padding: var(--space-s) var(--space-m); border: var(--hairline) solid var(--rule); border-radius: var(--r-3); text-decoration: none; transition: border-color var(--d-1) var(--ease-out), background var(--d-2) var(--ease-out); }
+  .pager a:hover { border-color: var(--fg); background: var(--bg-2); }
+  .pager .next { text-align: right; grid-column: 2; }
+
+  .side { display: grid; gap: var(--space-l); }
+  .toc ol { list-style: none; padding: 0; margin-top: var(--space-xs); display: grid; gap: 0.15em; border-left: 1px solid var(--rule); }
+  .toc a { display: block; padding: 0.2em 0 0.2em var(--space-xs); margin-left: -1px; border-left: 1px solid transparent; text-decoration: none; color: var(--fg-2); font-size: var(--step-n1); line-height: 1.35; transition: color var(--d-1) var(--ease-out), border-color var(--d-2) var(--ease-out); }
+  .toc a:hover { color: var(--fg); }
+  .toc a[data-on] { color: var(--fg); border-color: var(--ok); }
+  .agentbox { display: grid; gap: var(--space-xs); justify-items: start; padding: var(--space-s); border: var(--hairline) solid var(--rule); border-radius: var(--r-3); font-size: var(--step-n1); }
+  .agentbox a { color: var(--link); }
+  .btn.small { font-size: var(--step-n1); padding: 0.5em 0.8em; }
+
+  @media (max-width: 79.99em) {
+    .docs { grid-template-columns: 12rem minmax(0, 1fr); }
+    .side { position: static; grid-column: 2; max-height: none; margin-top: var(--space-xl); }
+    .toc { display: none; }
+  }
+  @media (max-width: 55.99em) {
+    .docs { grid-template-columns: minmax(0, 1fr); padding-top: var(--space-l); }
+    .loopnav { position: static; max-height: none; border-bottom: var(--hairline) solid var(--rule); padding-bottom: var(--space-m); margin-bottom: var(--space-l); }
+    .loopnav > ol { grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); }
+    .loopnav > ol::before { display: none; }
+    .side { grid-column: 1; }
+  }
+</style>

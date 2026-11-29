@@ -1,0 +1,76 @@
+---
+import Mark from './Mark.astro';
+import { site } from '../config';
+import { strings } from '../i18n';
+const t = strings(Astro.currentLocale);
+const path = Astro.url.pathname;
+const links = [
+  { href: '/docs/', label: t.nav.docs },
+  { href: '/docs/glyphs/', label: t.nav.glyphs },
+  { href: '/why/', label: t.nav.why },
+  { href: '/sponsor/', label: t.nav.sponsor },
+];
+const current = (href: string) =>
+  href === '/docs/' ? path === '/docs/' || (path.startsWith('/docs/') && !path.startsWith('/docs/glyphs')) : path.startsWith(href);
+---
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="brand" href="/" aria-label="Stoic, home">
+      <Mark />
+      <span class="word">Stoic</span>
+    </a>
+    <nav aria-label={t.nav.primary}>
+      <ul>
+        {links.map((l) => (
+          <li><a href={l.href} aria-current={current(l.href) ? 'page' : undefined}>{l.label}</a></li>
+        ))}
+      </ul>
+    </nav>
+    <div class="tools">
+      <button class="theme" type="button" data-theme-toggle aria-label={t.nav.theme} title={t.nav.theme}>
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" /></svg>
+        <span class="theme-now swap" aria-hidden="true"><span data-when="system">{t.nav.themes.system}</span><span data-when="light">{t.nav.themes.light}</span><span data-when="dark">{t.nav.themes.dark}</span></span>
+      </button>
+      <a class="src" href={site.repo} rel="noopener" data-track="source">{t.nav.source}<span aria-hidden="true"> ↗</span></a>
+    </div>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: sticky; top: 0; z-index: 50;
+    /* solid enough to read over anything, without a backdrop blur redone every frame */
+    background: color-mix(in oklab, var(--bg) 96%, transparent);
+    border-bottom: var(--hairline) solid var(--rule);
+  }
+  .bar { display: flex; align-items: center; gap: var(--space-m); min-height: calc(var(--u) * 3.5); }
+  /* the mark stands on the baseline and reaches exactly to the cap height of the word */
+  .brand {
+    display: inline-flex; align-items: baseline; gap: 0.42em; text-decoration: none;
+    font-family: var(--font-display); font-size: var(--step-1); line-height: 1;
+  }
+  .brand :global(svg) { width: 0.64em; height: 0.64em; width: 1cap; height: 1cap; flex: none; }
+  .word { letter-spacing: -0.02em; font-weight: 500; }
+  nav { flex: 1; min-width: 0; }
+  ul { display: flex; gap: var(--space-m); list-style: none; padding: 0; overflow-x: auto; scrollbar-width: none; }
+  nav a {
+    display: inline-block; padding-block: 0.35em; text-decoration: none; color: var(--fg-2);
+    font-size: var(--step-n1); font-weight: 500; white-space: nowrap;
+    background: linear-gradient(currentColor, currentColor) no-repeat left bottom / 0 1px;
+    transition: color var(--d-1) var(--ease-out), background-size var(--d-2) var(--ease-out);
+  }
+  nav a:hover { color: var(--fg); background-size: 100% 1px; }
+  nav a[aria-current='page'] { color: var(--fg); background-size: 100% 1px; }
+  .tools { display: flex; align-items: center; gap: var(--space-s); }
+  .theme { display: inline-flex; align-items: center; gap: 0.4em; color: var(--fg-2); padding: 0.4em; border-radius: var(--r-2); }
+  .theme:hover { color: var(--fg); }
+  .theme-now { font-family: var(--font-mono); font-size: var(--step-n2); letter-spacing: var(--track-label); text-transform: uppercase; }
+  .src { font-size: var(--step-n1); font-weight: 600; text-decoration: none; white-space: nowrap; }
+  @media (max-width: 47.99em) {
+    .bar { flex-wrap: wrap; row-gap: 0; padding-top: var(--space-2xs); }
+    nav { order: 3; flex-basis: 100%; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); }
+    ul { gap: var(--space-s); padding-bottom: var(--space-3xs); }
+    .tools { margin-left: auto; }
+    .theme-now { display: none; }
+  }
+</style>

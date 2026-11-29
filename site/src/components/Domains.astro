@@ -1,0 +1,54 @@
+---
+import { domains } from '../lib/domains';
+import { rosetta } from '../lib/docs';
+import { strings } from '../i18n';
+const t = strings(Astro.currentLocale);
+---
+<div class="domains" data-tabs>
+  <div class="tablist" role="tablist" aria-label={t.everywhere.tabsLabel}>
+    {domains.map((d, i) => (
+      <button type="button" role="tab" id={`tab-${d.id}`} aria-controls={`panel-${d.id}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>
+        <span class="num">0{i + 1}</span> {d.label}
+      </button>
+    ))}
+  </div>
+  <div class="panels">
+  {domains.map((d) => (
+    <section class="panel" role="tabpanel" id={`panel-${d.id}`} aria-labelledby={`tab-${d.id}`} tabindex="0">
+      <h3 class="h-4 panel-title">{d.label}</h3>
+      <p class="blurb">{d.blurb}</p>
+      <Fragment set:html={rosetta(d.source, { title: d.file })} />
+    </section>
+  ))}
+  </div>
+</div>
+
+<style>
+  .tablist { display: none; }
+  .is-tabbed .tablist {
+    display: flex; gap: var(--space-3xs); overflow-x: auto; scrollbar-width: none;
+    border-bottom: var(--hairline) solid var(--rule); margin-bottom: var(--space-m);
+  }
+  [role='tab'] {
+    padding: var(--space-2xs) var(--space-s); font-weight: 600; font-size: var(--step-n1); white-space: nowrap;
+    color: var(--fg-2); border-bottom: 2px solid transparent; margin-bottom: -1px;
+    transition: color var(--d-1) var(--ease-out), border-color var(--d-2) var(--ease-out);
+  }
+  [role='tab'] .num { font-family: var(--font-mono); font-size: var(--step-n2); color: var(--fg-3); font-weight: 400; margin-right: 0.3em; }
+  [role='tab']:hover { color: var(--fg); }
+  [role='tab'][aria-selected='true'] { color: var(--fg); border-color: var(--ok); }
+  .panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); column-gap: var(--space-xl); align-items: start; }
+  .panel + .panel { margin-top: var(--space-xl); }
+  /* tabbed: every panel shares one cell, so the box is as tall as the tallest */
+  .is-tabbed .panels { display: grid; }
+  .is-tabbed .panel { grid-area: 1 / 1; margin-top: 0; }
+  .is-tabbed .panel[data-off] { visibility: hidden; }
+  .panel-title { grid-column: 1; }
+  .blurb { grid-column: 1; color: var(--fg-2); margin-top: var(--space-2xs); max-width: 30ch; }
+  .panel :global(.rosetta) { grid-column: 2; grid-row: 1 / span 3; margin: 0; }
+  .is-tabbed .panel-title { display: none; }
+  @media (max-width: 63.99em) {
+    .panel { grid-template-columns: minmax(0, 1fr); }
+    .panel :global(.rosetta) { grid-column: 1; grid-row: auto; margin-top: var(--space-s); }
+  }
+</style>

@@ -1,0 +1,254 @@
+/* the faces themselves come from Astro's Fonts API (astro.config.mjs): subset, preloaded, with fitted fallbacks */
+@import './tokens.css';
+@import './code.css';
+
+/* ---------- reset ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; }
+html {
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+  scroll-padding-top: calc(var(--space-3xl) + var(--space-s));
+  hanging-punctuation: first last;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+body {
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-text);
+  font-size: var(--step-0);
+  line-height: var(--lead-text);
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+img, svg, video, canvas { display: block; max-width: 100%; height: auto; }
+/* Anything inside the page that scrolls sideways gets a thin scrollbar in the site's colours
+   (the page's own scrollbar stays the system's). Swipe-only strips set none themselves. */
+body { scrollbar-color: color-mix(in oklab, var(--fg) 24%, transparent) transparent; }
+:where(body *) { scrollbar-width: thin; }
+:where(body *)::-webkit-scrollbar { width: 8px; height: 8px; }
+:where(body *)::-webkit-scrollbar-track { background: transparent; }
+:where(body *)::-webkit-scrollbar-thumb { background: color-mix(in oklab, var(--fg) 24%, transparent); border-radius: 4px; border: 2px solid transparent; background-clip: padding-box; }
+input, button, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; }
+p, li, figcaption, dd { text-wrap: pretty; }
+h1, h2, h3, h4 { text-wrap: balance; font-weight: 400; }
+::selection { background: var(--selection); }
+:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 3px;
+}
+a { color: inherit; text-decoration-thickness: var(--hairline); text-underline-offset: 0.22em; }
+a:hover { text-decoration-color: var(--link); }
+
+/* view transitions between pages, no script. The header is its own layer, so
+   it stays still while the page under it changes. */
+@view-transition { navigation: auto; }
+.site-header { view-transition-name: site-header; }
+::view-transition-group(site-header) { animation: none; }
+::view-transition-old(site-header) { display: none; }
+::view-transition-new(site-header) { animation: none; }
+
+/* a theme switch is one change: no colour eases on its own while it happens */
+.theme-switching, .theme-switching *, .theme-switching *::before, .theme-switching *::after { transition: none !important; }
+/* pages swap at once: a crossfade over the arriving page's own entrances read as a stutter */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+
+/* ---------- type ---------- */
+.display {
+  font-family: var(--font-display);
+  font-size: var(--step-6);
+  line-height: var(--lead-display);
+  letter-spacing: var(--track-6);
+  font-weight: 380;
+  font-variation-settings: 'opsz' 72;
+}
+.h-1 { font-family: var(--font-display); font-size: var(--step-5); line-height: var(--lead-display); letter-spacing: var(--track-5); font-weight: 380; }
+.h-2 { font-family: var(--font-display); font-size: var(--step-4); line-height: var(--lead-head); letter-spacing: var(--track-4); font-weight: 400; }
+.h-3 { font-family: var(--font-display); font-size: var(--step-3); line-height: var(--lead-head); letter-spacing: var(--track-3); font-weight: 420; }
+.h-4 { font-family: var(--font-text); font-size: var(--step-1); line-height: 1.3; letter-spacing: var(--track-2); font-weight: 600; }
+.lede { font-size: var(--step-1); line-height: 1.45; color: var(--fg-2); max-width: 38ch; }
+.label {
+  font-family: var(--font-mono);
+  font-size: var(--step-n2);
+  letter-spacing: var(--track-label);
+  text-transform: uppercase;
+  color: var(--fg-2);
+  font-weight: 500;
+}
+em, .em { font-style: italic; }
+.serif-em { font-family: var(--font-display); font-style: italic; font-weight: 360; }
+.muted { color: var(--fg-2); }
+.ok { color: var(--ok); }
+.bad { color: var(--bad); }
+.warn { color: var(--warn); }
+.num { font-variant-numeric: tabular-nums lining-nums; }
+code, kbd, samp { font-family: var(--font-mono); font-size: 0.9em; }
+:not(pre) > code {
+  padding: 0.08em 0.3em;
+  border-radius: var(--r-1);
+  background: var(--bg-2);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+kbd { padding: 0.1em 0.4em; border: var(--hairline) solid var(--rule-strong); border-radius: var(--r-1); font-size: 0.8em; }
+
+/* ---------- layout ---------- */
+.wrap { width: min(100% - 2 * var(--gutter), var(--container)); margin-inline: auto; }
+.wrap-narrow { width: min(100% - 2 * var(--gutter), 40rem); margin-inline: auto; } /* about 72 characters a line */
+.section { padding-block: var(--section); }
+.section + .section { border-top: var(--hairline) solid var(--rule); }
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--space-m); }
+.stack > * + * { margin-top: var(--flow, var(--space-s)); }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.skip {
+  position: absolute; left: var(--space-s); top: -10rem; z-index: 100;
+  padding: var(--space-2xs) var(--space-s); background: var(--fg); color: var(--bg);
+  border-radius: var(--r-2); text-decoration: none;
+}
+.skip:focus { top: var(--space-s); }
+
+/* ---------- controls ---------- */
+.btn {
+  --pad-y: 0.7em;
+  display: inline-flex; align-items: center; gap: var(--space-2xs);
+  padding: var(--pad-y) 1.15em;
+  border-radius: var(--r-2);
+  font-family: var(--font-text); font-size: var(--step-0); font-weight: 600; line-height: 1.1;
+  text-decoration: none; white-space: nowrap;
+  border: var(--hairline) solid var(--rule-strong);
+  transition: background var(--d-1) var(--ease-out), color var(--d-1) var(--ease-out),
+    transform var(--d-2) var(--ease-out), border-color var(--d-1) var(--ease-out);
+}
+.btn:hover { border-color: var(--fg); }
+.btn:active { transform: translateY(1px); }
+.btn-solid { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.btn-solid:hover { background: color-mix(in oklab, var(--fg) 86%, var(--ok)); }
+.btn .arrow { transition: transform var(--d-2) var(--ease-out); }
+.btn:hover .arrow { transform: translateX(0.2em); }
+
+/* A control whose label changes holds every label in one grid cell and shows
+   one, so it is always as wide as its widest label: nothing beside it moves. */
+.swap { display: inline-grid; align-items: center; justify-items: center; }
+.swap > [data-when] { grid-area: 1 / 1; }
+[data-copy]:not([data-done]) > [data-when='done'],
+[data-copy][data-done] > [data-when='idle'],
+.theme-now > [data-when],
+[data-console-toggle] > [data-when] { visibility: hidden; }
+:root:not([data-theme]) .theme-now > [data-when='system'],
+:root[data-theme='light'] .theme-now > [data-when='light'],
+:root[data-theme='dark'] .theme-now > [data-when='dark'],
+[data-console-toggle][data-state='pause'] > [data-when='pause'],
+[data-console-toggle][data-state='play'] > [data-when='play'],
+[data-console-toggle][data-state='replay'] > [data-when='replay'] { visibility: visible; }
+
+.copy {
+  display: flex; align-items: stretch; width: fit-content; min-width: 0;
+  border: var(--hairline) solid var(--rule-strong); border-radius: var(--r-2);
+  font-family: var(--font-mono); font-size: var(--step-n1);
+  background: var(--bg); max-width: 100%;
+}
+.copy code { flex: 1; min-width: 0; padding: 0.75em 1em; background: none; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+.copy code::before { content: '$ '; color: var(--fg-3); }
+.copy button {
+  padding-inline: 1em; border-left: var(--hairline) solid var(--rule);
+  font-family: var(--font-mono); font-size: var(--step-n2); letter-spacing: var(--track-label); text-transform: uppercase;
+  color: var(--fg-2); transition: color var(--d-1) var(--ease-out);
+}
+.copy button:hover { color: var(--fg); }
+.copy button[data-done] { color: var(--ok); }
+
+/* ---------- reveals: present in the HTML, animated only when motion is welcome ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal].wait {
+    opacity: 0;
+    transform: translateY(0.6em);
+    transition: opacity var(--d-4) var(--ease-out), transform var(--d-4) var(--ease-out);
+    transition-delay: calc(var(--delay, 0) * 1ms);
+  }
+  [data-reveal].wait.is-in { opacity: 1; transform: none; }
+
+  /* scroll-driven hairlines (progressive: browsers without it just show them) */
+  @supports (animation-timeline: view()) {
+    .draw { transform-origin: left; animation: draw linear both; animation-timeline: view(); animation-range: entry 10% cover 40%; }
+  }
+}
+@keyframes draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* split headlines: each word rises from behind its own line, in reading order */
+[data-split] .w { display: inline-block; overflow: clip; overflow-clip-margin: 0.2em; vertical-align: top; padding-bottom: 0.1em; margin-bottom: -0.1em; }
+[data-split] .wi { display: inline-block; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-split].wait .wi {
+    transform: translateY(108%) rotate(3deg); transform-origin: left bottom;
+    transition: transform 1100ms var(--ease-out); transition-delay: calc(var(--w, 0) * 70ms + 60ms);
+  }
+  [data-split].wait.is-in .wi { transform: none; }
+}
+
+/* grain: a fine print texture, painted once into the page's own background. A
+   fixed, blended layer over everything would make the browser redo the whole
+   screen whenever anything under it moves. */
+body {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+}
+
+/* light that follows the pointer, inside whatever opts in */
+[data-spot] { position: relative; isolation: isolate; }
+[data-spot]::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit; opacity: 0;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklab, var(--ok) 16%, transparent), transparent 60%);
+  transition: opacity var(--d-3) var(--ease-out);
+}
+[data-spot]:hover::before { opacity: 1; }
+
+/* Motion is decoration. When it isn't welcome, everything is already in its final place. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- prose (docs and essays) ---------- */
+.prose { font-size: var(--step-0); max-width: var(--measure); }
+.prose > * + * { margin-top: var(--space-s); }
+.prose h2 { font-family: var(--font-display); font-size: var(--step-3); line-height: var(--lead-head); letter-spacing: var(--track-3); margin-top: var(--space-2xl); position: relative; }
+.prose h3 { font-family: var(--font-text); font-size: var(--step-1); font-weight: 600; letter-spacing: var(--track-2); margin-top: var(--space-xl); position: relative; }
+.prose h4 { font-size: var(--step-0); font-weight: 700; margin-top: var(--space-l); position: relative; }
+.prose h2 + *, .prose h3 + *, .prose h4 + * { margin-top: var(--space-xs); }
+.prose .anchor {
+  position: absolute; right: 100%; padding-right: 0.4em; color: var(--fg-3); text-decoration: none;
+  font-family: var(--font-display); opacity: 0; transition: opacity var(--d-1) var(--ease-out);
+}
+.prose :is(h2, h3, h4):hover .anchor { opacity: 1; }
+.prose a { color: var(--link); }
+.prose ul, .prose ol { padding-left: 1.2em; }
+.prose li + li { margin-top: var(--space-3xs); }
+.prose li::marker { color: var(--fg-3); }
+.prose blockquote {
+  border-left: 2px solid var(--ok); padding-left: var(--space-s); color: var(--fg-2);
+  font-family: var(--font-display); font-size: var(--step-1); font-style: italic; line-height: 1.4;
+}
+.prose strong { font-weight: 700; }
+.prose hr { border: 0; border-top: var(--hairline) solid var(--rule); margin-block: var(--space-xl); }
+.prose :is(.rosetta, pre, .table) { max-width: min(100vw - 2 * var(--gutter), 52rem); }
+.table { overflow-x: auto; border: var(--hairline) solid var(--rule); border-radius: var(--r-2); }
+.table table { border-collapse: collapse; width: 100%; font-size: var(--step-n1); }
+.table th, .table td { text-align: left; vertical-align: top; padding: var(--space-2xs) var(--space-xs); border-bottom: var(--hairline) solid var(--rule); }
+.table th { font-family: var(--font-mono); font-size: var(--step-n2); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--fg-2); font-weight: 500; background: var(--bg-2); }
+.table tr:last-child td { border-bottom: 0; }
+.table td code { white-space: nowrap; }

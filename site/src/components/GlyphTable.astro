@@ -1,0 +1,314 @@
+---
+// The glyphs, as a specimen. Each glyph is drawn from the outlines of the mono face
+// (src/lib/glyphpaths.ts), one path per character, so its act can draw strokes,
+// wipe through masks, spring, melt and glitch. Every act stays inside its card and
+// leaves the glyph exactly as it found it.
+import { glyphs } from '../lib/glyphs';
+import { outline } from '../lib/glyphpaths';
+interface Props { compact?: boolean; headingLevel?: 2 | 3 }
+const { compact = false } = Astro.props;
+const families = { structure: 'Structure', behaviour: 'Behaviour', firmness: 'Firmness', tests: 'Tests' } as const;
+
+// Which characters of a glyph also get a liquid copy (viscous acts) or torn colour copies (glitches).
+const FX: Record<string, { goo?: number[]; glitch?: number[]; dup?: { chars?: number[]; n: number } }> = {
+  element: { dup: { n: 1 } },
+  reuse: { dup: { n: 3 } },
+  event: { dup: { n: 2 } },
+  strict: { dup: { chars: [0], n: 1 } },
+  given: { dup: { chars: [0], n: 3 } },
+  bind: { dup: { n: 1 } },
+  field: { dup: { n: 1 } },
+  checked: { dup: { chars: [2], n: 1 } },
+  expect: { goo: [0, 1] },
+  or: { glitch: [0] },
+  examples: { glitch: [2] },
+  kept: { glitch: [0, 2, 3] },
+};
+const tiles = await Promise.all(
+  [...glyphs.map((g) => ({ id: g.id, glyph: g.glyph, name: g.name, says: g.says, fam: families[g.family], family: g.family as string, face: 'mono' as const })),
+   { id: 'yours', glyph: 'abc', name: 'Your words', says: 'Every tag, field, event, handler and capability. Nothing is a keyword.', fam: 'Everything else', family: 'yours', face: 'italic' as const }]
+    .map(async (t) => ({ ...t, out: await outline(t.glyph, t.face) })),
+);
+---
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <!-- viscous: blur the liquid copies together, then cut the blur back to a hard edge -->
+  <filter id="goo" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceGraphic" stdDeviation="26" result="blur" />
+    <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 26 -11" />
+  </filter>
+</svg>
+<ul class:list={['glyph-table', { compact }]} role="list" data-reveal>
+  {tiles.map((t, i) => (
+    <li class={`tile f-${t.family}`} data-id={t.id} style={`--i:${i}`}>
+      <a href={`/docs/glyphs/#${t.id}`}>
+        <span class="g" aria-hidden="true">
+          <svg class="gs" viewBox={t.out.viewBox} style={`width:${t.out.width.toFixed(3)}em`} overflow="visible">
+            {FX[t.id]?.dup && [...Array(FX[t.id].dup!.n).keys()].map((j) => (
+              <g class={`dup dup-${j}`}>
+                {(FX[t.id].dup!.chars ?? t.out.chars.map((_, k) => k)).map((k) => <path class="dp" d={t.out.chars[k].d} style={`--k:${k}`} />)}
+              </g>
+            ))}
+            {FX[t.id]?.goo && (
+              <g class="goo" filter="url(#goo)">
+                {FX[t.id].goo!.map((k) => <path class="gp" d={t.out.chars[k].d} style={`--k:${k}`} />)}
+              </g>
+            )}
+            {FX[t.id]?.glitch && (
+              <>
+                <g class="tear tear-a">{FX[t.id].glitch!.map((k) => <path class="tp" d={t.out.chars[k].d} style={`--k:${k}`} />)}</g>
+                <g class="tear tear-b">{FX[t.id].glitch!.map((k) => <path class="tp" d={t.out.chars[k].d} style={`--k:${k}`} />)}</g>
+              </>
+            )}
+            <g class="ink">
+              {t.out.chars.map((c, k) => <path class="c" d={c.d} pathLength="1" style={`--k:${k}`} />)}
+            </g>
+          </svg>
+        </span>
+        <span class="name">{t.name} <span class="sr-only">({t.glyph})</span></span>
+        {!compact && <span class="says">{t.says}</span>}
+        <span class="fam">{t.fam}</span>
+      </a>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .glyph-table {
+    list-style: none; padding: 0;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr));
+    border-top: var(--hairline) solid var(--rule); border-left: var(--hairline) solid var(--rule);
+  }
+  .tile { border-right: var(--hairline) solid var(--rule); border-bottom: var(--hairline) solid var(--rule); }
+  /* Loading: the grid is there at once; when it arrives, its glyphs write themselves in,
+     left to right, one tile after another. (Nothing fades: the words and the lines stay put.) */
+  .glyph-table[data-reveal].wait { opacity: 1; transform: none; transition: none; }
+  .glyph-table.wait .gs { clip-path: inset(-10% 100% -10% -10%); }
+  @media (prefers-reduced-motion: no-preference) {
+    .glyph-table.wait.is-in .gs { animation: gl-write 700ms var(--ease-out) calc(var(--i) * 45ms) both; }
+  }
+  @keyframes gl-write { from { clip-path: inset(-10% 100% -10% -10%); } to { clip-path: inset(-10% -10% -10% -10%); } }
+  .tile a {
+    display: grid; grid-template-rows: auto auto 1fr auto; gap: var(--space-2xs);
+    min-height: 100%; padding: var(--space-m) var(--space-s) var(--space-s);
+    text-decoration: none; position: relative;
+    overflow: clip; /* every act stays inside its card */
+    transition: background var(--d-2) var(--ease-out);
+  }
+  .compact .tile a { aspect-ratio: 1; grid-template-rows: 1fr auto auto; }
+  .tile a:hover, .tile a:focus-visible { background: var(--bg-2); }
+  .g { justify-self: start; font-size: var(--step-4); line-height: 1; color: var(--t-sigil); }
+  .gs { display: block; height: 1em; overflow: visible; }
+  .compact .g { align-self: center; }
+  .name { font-weight: 600; font-size: var(--step-0); }
+  .says { color: var(--fg-2); font-size: var(--step-n1); line-height: 1.45; }
+  .fam { font-family: var(--font-mono); font-size: var(--step-n2); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--fg-3); }
+  .f-structure .g { color: var(--fg); }
+  .f-behaviour .g { color: var(--t-sigil); }
+  .f-firmness .g { color: var(--t-name); }
+  .f-tests .g { color: var(--t-expect); }
+  .f-yours .g { color: var(--fg-3); }
+  .f-yours a { background: color-mix(in oklab, var(--bg-2) 55%, transparent); }
+
+  /* Inside the SVG, transform lengths are in its own units: 1000 to the em. So a move
+     of 0.3em is written translateX(300px). */
+  /* every character: filled with the glyph's colour, with a stroke ready to draw, turning about its own centre */
+  .c, .gp, .tp, .dp { transform-box: fill-box; transform-origin: center; }
+  .c { fill: currentColor; stroke: currentColor; stroke-width: 22; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 0; stroke-opacity: 0; }
+  .goo, .tear, .dup { opacity: 0; }
+  .gp, .dp { fill: currentColor; }
+  .dup { transform-box: fill-box; transform-origin: center; }
+  .tear-a .tp { fill: var(--bad); }
+  .tear-b .tp { fill: var(--t-value); }
+  [data-id='field'] .dp, [data-id='checked'] .dp { fill: var(--ok); }
+
+  /* --- the techniques ---
+     draw: the outline is drawn, then the ink floods in.
+     mask: a clip-path wipes the glyph out of nothing.
+     elastic: a spring that overshoots and settles (37% past, two swings).
+     viscous: liquid copies under the goo filter merge, stretch and drip.
+     glitch: the glyph shudders while torn colour copies slice across it. */
+  .glyph-table {
+    --spring: linear(0, 0.08, 0.282, 0.55, 0.826, 1.068, 1.246, 1.346, 1.372, 1.335, 1.254, 1.153, 1.051, 0.964, 0.902, 0.868, 0.862, 0.879, 0.91, 0.948, 0.986, 1.017, 1.039, 1.05, 1.051, 1.044, 1.032, 1.017, 1.003, 0.992, 0.985, 0.981, 0.981, 0.984, 0.989, 0.994, 1);
+  }
+  @keyframes gl-draw {
+    0% { stroke-opacity: 1; stroke-dashoffset: 1; fill-opacity: 0; }
+    62% { stroke-opacity: 1; stroke-dashoffset: 0; fill-opacity: 0; }
+    100% { stroke-opacity: 0; stroke-dashoffset: 0; fill-opacity: 1; }
+  }
+  @keyframes gl-tear {
+    0% { opacity: 0.9; transform: translateX(-50px); clip-path: inset(8% 0 62% 0); }
+    14% { transform: translateX(60px); clip-path: inset(48% 0 22% 0); }
+    28% { transform: translateX(-30px); clip-path: inset(70% 0 4% 0); }
+    42% { transform: translateX(50px); clip-path: inset(0 0 78% 0); }
+    56% { transform: translateX(-40px); clip-path: inset(30% 0 40% 0); }
+    70% { transform: translateX(20px); clip-path: inset(55% 0 12% 0); opacity: 0.9; }
+    84% { opacity: 0; }
+    100% { opacity: 0; transform: none; clip-path: inset(0); }
+  }
+  @keyframes gl-shudder {
+    0%, 70% { transform: none; }
+    10% { transform: translateX(30px); } 22% { transform: translateX(-30px) skewX(-6deg); }
+    34% { transform: translateX(20px); } 46% { transform: translateX(-20px) skewX(4deg); }
+    58% { transform: translateX(10px); } 100% { transform: none; }
+  }
+
+  /* < /> sheared at the midline: the top half slides off and snaps back on a spring */
+  [data-id='element'] a:is(:hover, :focus-visible) .c { animation: gl-bottom-half 1300ms linear both; }
+  [data-id='element'] a:is(:hover, :focus-visible) .dup-0 { animation: gl-shear 1300ms both; }
+  @keyframes gl-bottom-half { 0% { clip-path: inset(52% 0 0 0); } 99.9% { clip-path: inset(52% 0 0 0); } 100% { clip-path: inset(0 0 0 0); } }
+  @keyframes gl-shear {
+    0% { opacity: 1; clip-path: inset(0 0 48% 0); transform: none; animation-timing-function: var(--ease-out); }
+    30% { opacity: 1; clip-path: inset(0 0 48% 0); transform: translateX(300px) skewX(-12deg); animation-timing-function: linear(0, 0.08, 0.282, 0.55, 0.826, 1.068, 1.246, 1.346, 1.372, 1.335, 1.254, 1.153, 1.051, 0.964, 0.902, 0.868, 0.862, 0.879, 0.91, 0.948, 0.986, 1.017, 1.039, 1.05, 1.051, 1.044, 1.032, 1.017, 1.003, 0.992, 0.985, 0.981, 0.981, 0.984, 0.989, 0.994, 1); }
+    99.9% { opacity: 1; clip-path: inset(0 0 48% 0); transform: none; }
+    100% { opacity: 0; clip-path: inset(0 0 48% 0); transform: none; }
+  }
+
+  /* : stretched tall, then let go */
+  [data-id='name'] a:is(:hover, :focus-visible) .c { animation: gl-boing 1400ms both; }
+  @keyframes gl-boing { 0% { transform: none; animation-timing-function: var(--ease-out); } 20% { transform: scale(0.5, 1.55); animation-timing-function: linear(0, 0.08, 0.282, 0.55, 0.826, 1.068, 1.246, 1.346, 1.372, 1.335, 1.254, 1.153, 1.051, 0.964, 0.902, 0.868, 0.862, 0.879, 0.91, 0.948, 0.986, 1.017, 1.039, 1.05, 1.051, 1.044, 1.032, 1.017, 1.003, 0.992, 0.985, 0.981, 0.981, 0.984, 0.989, 0.994, 1); } 100% { transform: none; } }
+
+  /* = the bars are pulled apart, then snap together and lock, green for an instant */
+  [data-id='bind'] a:is(:hover, :focus-visible) .c { animation: gl-bind-low 1300ms both; }
+  [data-id='bind'] a:is(:hover, :focus-visible) .dup-0 { animation: gl-bind-high 1300ms both; }
+  @keyframes gl-bind-low {
+    0% { clip-path: inset(50% 0 0 0); transform: none; animation-timing-function: var(--ease-out); }
+    28% { clip-path: inset(50% 0 0 0); transform: translateY(130px); animation-timing-function: linear(0, 0.08, 0.282, 0.55, 0.826, 1.068, 1.246, 1.346, 1.372, 1.335, 1.254, 1.153, 1.051, 0.964, 0.902, 0.868, 0.862, 0.879, 0.91, 0.948, 0.986, 1.017, 1.039, 1.05, 1.051, 1.044, 1.032, 1.017, 1.003, 0.992, 0.985, 0.981, 0.981, 0.984, 0.989, 0.994, 1); }
+    40% { fill: var(--ok); }
+    99.9% { clip-path: inset(50% 0 0 0); transform: none; }
+    100% { clip-path: inset(0 0 0 0); transform: none; }
+  }
+  @keyframes gl-bind-high {
+    0% { opacity: 1; clip-path: inset(0 0 50% 0); transform: none; animation-timing-function: var(--ease-out); }
+    28% { opacity: 1; clip-path: inset(0 0 50% 0); transform: translateY(-130px); animation-timing-function: linear(0, 0.08, 0.282, 0.55, 0.826, 1.068, 1.246, 1.346, 1.372, 1.335, 1.254, 1.153, 1.051, 0.964, 0.902, 0.868, 0.862, 0.879, 0.91, 0.948, 0.986, 1.017, 1.039, 1.05, 1.051, 1.044, 1.032, 1.017, 1.003, 0.992, 0.985, 0.981, 0.981, 0.984, 0.989, 0.994, 1); }
+    40% { fill: var(--ok); }
+    99.9% { opacity: 1; clip-path: inset(0 0 50% 0); transform: none; }
+    100% { opacity: 0; clip-path: inset(0 0 50% 0); transform: none; }
+  }
+
+  /* -> fans out three fading copies of itself, which fold back in */
+  [data-id='reuse'] a:is(:hover, :focus-visible) .dup { animation: gl-fan 1200ms var(--ease-in-out) both; }
+  [data-id='reuse'] a:is(:hover, :focus-visible) .dup-0 { --d: 1; --o: 0.5; }
+  [data-id='reuse'] a:is(:hover, :focus-visible) .dup-1 { --d: 2; --o: 0.3; animation-delay: 50ms; }
+  [data-id='reuse'] a:is(:hover, :focus-visible) .dup-2 { --d: 3; --o: 0.15; animation-delay: 100ms; }
+  [data-id='reuse'] a:is(:hover, :focus-visible) .c { animation: gl-nudge 1200ms var(--ease-in-out) both; }
+  @keyframes gl-fan { 0% { opacity: var(--o); transform: none; } 45% { opacity: var(--o); transform: translateX(calc(var(--d) * 130px)); } 60% { opacity: var(--o); transform: translateX(calc(var(--d) * 130px)); } 99% { opacity: var(--o); transform: none; } 100% { opacity: 0; transform: none; } }
+  @keyframes gl-nudge { 45% { transform: translateX(-50px); } 60% { transform: translateX(-50px); } 100% { transform: none; } }
+
+  /* * wound back, then spun in on a spring */
+  [data-id='repeat'] a:is(:hover, :focus-visible) .c { animation: gl-spin 1500ms both; }
+  @keyframes gl-spin { 0% { transform: none; animation-timing-function: var(--ease-out); } 18% { transform: rotate(-70deg) scale(0.7); animation-timing-function: linear(0, 0.08, 0.282, 0.55, 0.826, 1.068, 1.246, 1.346, 1.372, 1.335, 1.254, 1.153, 1.051, 0.964, 0.902, 0.868, 0.862, 0.879, 0.91, 0.948, 0.986, 1.017, 1.039, 1.05, 1.051, 1.044, 1.032, 1.017, 1.003, 0.992, 0.985, 0.981, 0.981, 0.984, 0.989, 0.994, 1); } 100% { transform: none; } }
+
+  /* # fills like a gauge: the glyph empties to glass, green rises inside it, overfills,
+     settles at a limit and drains, and the ink comes back. (The green is a copy drawn
+     under the ink, so the ink must step aside for it to be seen.) */
+  [data-id='field'] a:is(:hover, :focus-visible) .c { animation: gl-glass 1700ms var(--ease-in-out) both; }
+  [data-id='field'] a:is(:hover, :focus-visible) .dup-0 { animation: gl-gauge 1700ms var(--ease-in-out) both; }
+  @keyframes gl-glass { 0% { opacity: 1; } 12%, 86% { opacity: 0.24; } 100% { opacity: 1; } }
+  @keyframes gl-gauge {
+    0%, 10% { opacity: 1; clip-path: inset(100% 0 0 0); }
+    42% { opacity: 1; clip-path: inset(-5% 0 0 0); animation-timing-function: linear(0, 0.08, 0.282, 0.55, 0.826, 1.068, 1.246, 1.346, 1.372, 1.335, 1.254, 1.153, 1.051, 0.964, 0.902, 0.868, 0.862, 0.879, 0.91, 0.948, 0.986, 1.017, 1.039, 1.05, 1.051, 1.044, 1.032, 1.017, 1.003, 0.992, 0.985, 0.981, 0.981, 0.984, 0.989, 0.994, 1); }
+    68% { opacity: 1; clip-path: inset(30% 0 0 0); }
+    90% { opacity: 1; clip-path: inset(100% 0 0 0); }
+    100% { opacity: 0; clip-path: inset(100% 0 0 0); }
+  }
+
+
+  /* @ sends out rings of itself, like sonar, as it pops */
+  [data-id='event'] a:is(:hover, :focus-visible) .dup { animation: gl-ring 1100ms var(--ease-out) both; }
+  [data-id='event'] a:is(:hover, :focus-visible) .dup-1 { animation-delay: 260ms; }
+  [data-id='event'] a:is(:hover, :focus-visible) .c { animation: gl-pop 1200ms both; }
+  @keyframes gl-ring { 0% { opacity: 0.55; transform: none; } 100% { opacity: 0; transform: scale(1.75); } }
+  @keyframes gl-pop { 0% { transform: none; animation-timing-function: var(--ease-out); } 15% { transform: scale(0.84); animation-timing-function: linear(0, 0.08, 0.282, 0.55, 0.826, 1.068, 1.246, 1.346, 1.372, 1.335, 1.254, 1.153, 1.051, 0.964, 0.902, 0.868, 0.862, 0.879, 0.91, 0.948, 0.986, 1.017, 1.039, 1.05, 1.051, 1.044, 1.032, 1.017, 1.003, 0.992, 0.985, 0.981, 0.981, 0.984, 0.989, 0.994, 1); } 100% { transform: none; } }
+
+  /* "…" the quotes open, the note types itself dot by dot, and the quotes spring shut on it */
+  [data-id='note'] a:is(:hover, :focus-visible) .c:nth-child(1) { animation: gl-quote-open-l 1500ms both; }
+  [data-id='note'] a:is(:hover, :focus-visible) .c:nth-child(2) { animation: gl-type 1500ms both; }
+  [data-id='note'] a:is(:hover, :focus-visible) .c:nth-child(3) { animation: gl-quote-open-r 1500ms both; }
+  @keyframes gl-quote-open-l { 0% { transform: none; animation-timing-function: var(--ease-out); } 18% { transform: translateX(-110px); } 62% { transform: translateX(-110px); animation-timing-function: linear(0, 0.08, 0.282, 0.55, 0.826, 1.068, 1.246, 1.346, 1.372, 1.335, 1.254, 1.153, 1.051, 0.964, 0.902, 0.868, 0.862, 0.879, 0.91, 0.948, 0.986, 1.017, 1.039, 1.05, 1.051, 1.044, 1.032, 1.017, 1.003, 0.992, 0.985, 0.981, 0.981, 0.984, 0.989, 0.994, 1); } 100% { transform: none; } }
+  @keyframes gl-quote-open-r { 0% { transform: none; animation-timing-function: var(--ease-out); } 18% { transform: translateX(110px); } 62% { transform: translateX(110px); animation-timing-function: linear(0, 0.08, 0.282, 0.55, 0.826, 1.068, 1.246, 1.346, 1.372, 1.335, 1.254, 1.153, 1.051, 0.964, 0.902, 0.868, 0.862, 0.879, 0.91, 0.948, 0.986, 1.017, 1.039, 1.05, 1.051, 1.044, 1.032, 1.017, 1.003, 0.992, 0.985, 0.981, 0.981, 0.984, 0.989, 0.994, 1); } 100% { transform: none; } }
+  @keyframes gl-type { 0%, 18% { clip-path: inset(0 100% 0 0); } 26% { clip-path: inset(0 66% 0 0); } 34% { clip-path: inset(0 33% 0 0); } 42%, 100% { clip-path: inset(0 0 0 0); } }
+
+  /* ~ draws itself, then a highlight runs along it; & steps back into the background and springs forward */
+  [data-id='modifiers'] a:is(:hover, :focus-visible) .c:nth-child(1) { animation: gl-draw 800ms var(--ease-in-out) both, gl-run 1400ms linear both; }
+  [data-id='modifiers'] a:is(:hover, :focus-visible) .c:nth-child(3) { animation: gl-behind 1500ms both; }
+  @keyframes gl-run {
+    0%, 55% { stroke: currentColor; stroke-dasharray: 1; }
+    56% { stroke: var(--ok); stroke-opacity: 1; stroke-width: 40; stroke-dasharray: 0.18 0.82; stroke-dashoffset: 1; }
+    99% { stroke: var(--ok); stroke-opacity: 1; stroke-width: 40; stroke-dasharray: 0.18 0.82; stroke-dashoffset: 0; }
+    100% { stroke-opacity: 0; stroke-dasharray: 1; stroke-dashoffset: 0; }
+  }
+  @keyframes gl-behind { 0% { transform: none; opacity: 1; animation-timing-function: var(--ease-out); } 30% { transform: translate(50px, -40px) scale(0.62); opacity: 0.35; } 55% { transform: translate(50px, -40px) scale(0.62); opacity: 0.35; animation-timing-function: linear(0, 0.08, 0.282, 0.55, 0.826, 1.068, 1.246, 1.346, 1.372, 1.335, 1.254, 1.153, 1.051, 0.964, 0.902, 0.868, 0.862, 0.879, 0.91, 0.948, 0.986, 1.017, 1.039, 1.05, 1.051, 1.044, 1.032, 1.017, 1.003, 0.992, 0.985, 0.981, 0.981, 0.984, 0.989, 0.994, 1); } 100% { transform: none; opacity: 1; } }
+
+  /* ! lifted, then slammed down: a flat shockwave spreads from where it lands */
+  [data-id='strict'] a:is(:hover, :focus-visible) .c { animation: gl-slam 1300ms both; transform-origin: center bottom; }
+  [data-id='strict'] a:is(:hover, :focus-visible) .dup-0 { animation: gl-shock 1300ms var(--ease-out) both; }
+  [data-id='strict'] .dp { transform-origin: center bottom; }
+  @keyframes gl-slam {
+    0% { transform: none; animation-timing-function: var(--ease-out); }
+    22% { transform: translateY(-160px) scaleY(1.1); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.6); }
+    34% { transform: scale(1.3, 0.7); animation-timing-function: linear(0, 0.08, 0.282, 0.55, 0.826, 1.068, 1.246, 1.346, 1.372, 1.335, 1.254, 1.153, 1.051, 0.964, 0.902, 0.868, 0.862, 0.879, 0.91, 0.948, 0.986, 1.017, 1.039, 1.05, 1.051, 1.044, 1.032, 1.017, 1.003, 0.992, 0.985, 0.981, 0.981, 0.984, 0.989, 0.994, 1); }
+    100% { transform: none; }
+  }
+  @keyframes gl-shock { 0%, 33% { opacity: 0; transform: scale(1, 0.15); } 36% { opacity: 0.5; transform: scale(1.6, 0.12); } 75% { opacity: 0; transform: scale(3, 0.08); } 100% { opacity: 0; transform: none; } }
+
+  /* ? bent over like a reed, then let go */
+  [data-id='bend'] a:is(:hover, :focus-visible) .c { animation: gl-reed 1600ms both; transform-origin: center bottom; }
+  @keyframes gl-reed { 0% { transform: none; animation-timing-function: var(--ease-out); } 24% { transform: skewX(-26deg); animation-timing-function: linear(0, 0.08, 0.282, 0.55, 0.826, 1.068, 1.246, 1.346, 1.372, 1.335, 1.254, 1.153, 1.051, 0.964, 0.902, 0.868, 0.862, 0.879, 0.91, 0.948, 0.986, 1.017, 1.039, 1.05, 1.051, 1.044, 1.032, 1.017, 1.003, 0.992, 0.985, 0.981, 0.981, 0.984, 0.989, 0.994, 1); } 100% { transform: none; } }
+
+  /* | torn between two values */
+  [data-id='or'] a:is(:hover, :focus-visible) .tear { animation: gl-tear 900ms steps(1, end) both; }
+  [data-id='or'] a:is(:hover, :focus-visible) .tear-b { animation-delay: 60ms; }
+  [data-id='or'] a:is(:hover, :focus-visible) .c { animation: gl-shudder 900ms steps(1, end) both; }
+
+  /* + springs in, accepted; − glitches, rejected */
+  [data-id='examples'] a:is(:hover, :focus-visible) .c:nth-child(1) { animation: gl-accept 1400ms both; }
+  [data-id='examples'] a:is(:hover, :focus-visible) .c:nth-child(3) { animation: gl-shudder 900ms steps(1, end) both; }
+  [data-id='examples'] a:is(:hover, :focus-visible) .tear { animation: gl-tear 900ms steps(1, end) both; }
+  [data-id='examples'] a:is(:hover, :focus-visible) .tear-b { animation-delay: 60ms; }
+  @keyframes gl-accept { 0% { transform: none; animation-timing-function: var(--ease-out); } 18% { transform: rotate(-45deg) scale(0.6); fill: var(--ok); animation-timing-function: linear(0, 0.08, 0.282, 0.55, 0.826, 1.068, 1.246, 1.346, 1.372, 1.335, 1.254, 1.153, 1.051, 0.964, 0.902, 0.868, 0.862, 0.879, 0.91, 0.948, 0.986, 1.017, 1.039, 1.05, 1.051, 1.044, 1.032, 1.017, 1.003, 0.992, 0.985, 0.981, 0.981, 0.984, 0.989, 0.994, 1); } 60% { fill: var(--ok); } 100% { transform: none; } }
+
+  /* ^ rises out of a stack of its own earlier steps */
+  [data-id='given'] a:is(:hover, :focus-visible) .dup { animation: gl-step 1200ms var(--ease-out) both; }
+  [data-id='given'] a:is(:hover, :focus-visible) .dup-0 { --d: 1; --o: 0.45; }
+  [data-id='given'] a:is(:hover, :focus-visible) .dup-1 { --d: 2; --o: 0.28; animation-delay: 60ms; }
+  [data-id='given'] a:is(:hover, :focus-visible) .dup-2 { --d: 3; --o: 0.14; animation-delay: 120ms; }
+  [data-id='given'] a:is(:hover, :focus-visible) .c { animation: gl-rise 1100ms var(--ease-out) both; }
+  @keyframes gl-step { 0% { opacity: 0; transform: none; } 20% { opacity: var(--o); transform: translateY(calc(var(--d) * 110px)); } 55% { opacity: var(--o); transform: translateY(calc(var(--d) * 110px)); } 100% { opacity: 0; transform: none; } }
+  @keyframes gl-rise { 0% { clip-path: inset(0 0 0 0); transform: none; } 20% { clip-path: inset(100% 0 0 0); transform: translateY(120px); } 75% { clip-path: inset(0 0 0 0); transform: none; } 100% { clip-path: inset(0 0 0 0); transform: none; } }
+
+  /* => drawn back like a bow, then fired: the shaft stretches after the head as one liquid stream */
+  [data-id='expect'] a:is(:hover, :focus-visible) .goo { animation: gl-goo-show 1400ms var(--ease-out) both; }
+  [data-id='expect'] a:is(:hover, :focus-visible) .c { animation: gl-hide-ink 1400ms both; }
+  [data-id='expect'] a:is(:hover, :focus-visible) .gp:nth-child(1) { animation: gl-shaft 1400ms both; transform-origin: left center; }
+  [data-id='expect'] a:is(:hover, :focus-visible) .gp:nth-child(2) { animation: gl-head 1400ms both; }
+  @keyframes gl-shaft { 0% { transform: none; animation-timing-function: var(--ease-out); } 26% { transform: scaleX(0.72); animation-timing-function: cubic-bezier(0.2, 0.9, 0.2, 1); } 48% { transform: scaleX(1.55); animation-timing-function: linear(0, 0.08, 0.282, 0.55, 0.826, 1.068, 1.246, 1.346, 1.372, 1.335, 1.254, 1.153, 1.051, 0.964, 0.902, 0.868, 0.862, 0.879, 0.91, 0.948, 0.986, 1.017, 1.039, 1.05, 1.051, 1.044, 1.032, 1.017, 1.003, 0.992, 0.985, 0.981, 0.981, 0.984, 0.989, 0.994, 1); } 100% { transform: none; } }
+  @keyframes gl-head { 0% { transform: none; animation-timing-function: var(--ease-out); } 26% { transform: translateX(-90px); animation-timing-function: cubic-bezier(0.2, 0.9, 0.2, 1); } 48% { transform: translateX(230px); animation-timing-function: linear(0, 0.08, 0.282, 0.55, 0.826, 1.068, 1.246, 1.346, 1.372, 1.335, 1.254, 1.153, 1.051, 0.964, 0.902, 0.868, 0.862, 0.879, 0.91, 0.948, 0.986, 1.017, 1.039, 1.05, 1.051, 1.044, 1.032, 1.017, 1.003, 0.992, 0.985, 0.981, 0.981, 0.984, 0.989, 0.994, 1); } 100% { transform: none; } }
+  @keyframes gl-goo-show { 0% { opacity: 1; } 92% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes gl-hide-ink { 0% { opacity: 0.2; } 92% { opacity: 0.2; } 100% { opacity: 1; } }
+
+  /* =>= the arrow thrusts in as a green seal drops onto the locked value and clamps it */
+  [data-id='checked'] a:is(:hover, :focus-visible) .c:nth-child(-n + 2) { animation: gl-thrust 1400ms both; }
+  [data-id='checked'] a:is(:hover, :focus-visible) .dup-0 { animation: gl-seal 1400ms both; }
+  /* the sealed value turns green under the seal, so the seal is seen to hold it */
+  [data-id='checked'] a:is(:hover, :focus-visible) .c:nth-child(3) { animation: gl-sealed 1400ms both; }
+  @keyframes gl-sealed { 0%, 22% { fill: currentColor; } 30%, 80% { fill: var(--ok); } 100% { fill: currentColor; } }
+  @keyframes gl-thrust { 0% { transform: none; animation-timing-function: var(--ease-out); } 22% { transform: translateX(-130px); animation-timing-function: linear(0, 0.08, 0.282, 0.55, 0.826, 1.068, 1.246, 1.346, 1.372, 1.335, 1.254, 1.153, 1.051, 0.964, 0.902, 0.868, 0.862, 0.879, 0.91, 0.948, 0.986, 1.017, 1.039, 1.05, 1.051, 1.044, 1.032, 1.017, 1.003, 0.992, 0.985, 0.981, 0.981, 0.984, 0.989, 0.994, 1); } 100% { transform: none; } }
+  @keyframes gl-seal {
+    0% { opacity: 0; transform: scale(2.4) rotate(-12deg); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+    26% { opacity: 1; transform: scale(1.18); animation-timing-function: linear(0, 0.08, 0.282, 0.55, 0.826, 1.068, 1.246, 1.346, 1.372, 1.335, 1.254, 1.153, 1.051, 0.964, 0.902, 0.868, 0.862, 0.879, 0.91, 0.948, 0.986, 1.017, 1.039, 1.05, 1.051, 1.044, 1.032, 1.017, 1.003, 0.992, 0.985, 0.981, 0.981, 0.984, 0.989, 0.994, 1); }
+    82% { opacity: 1; transform: none; }
+    100% { opacity: 0; transform: none; }
+  }
+
+  /* <!--! the comment glitches out; the kept marks spring up */
+  [data-id='kept'] a:is(:hover, :focus-visible) .c:is(:nth-child(1), :nth-child(3), :nth-child(4)) { animation: gl-shudder 900ms steps(1, end) both; }
+  [data-id='kept'] a:is(:hover, :focus-visible) .tear { animation: gl-tear 900ms steps(1, end) both; }
+  [data-id='kept'] a:is(:hover, :focus-visible) .tear-b { animation-delay: 60ms; }
+  [data-id='kept'] a:is(:hover, :focus-visible) .c:is(:nth-child(2), :nth-child(5)) { animation: gl-up 1300ms calc(var(--k) * 40ms) both; }
+  @keyframes gl-up { 0% { transform: none; animation-timing-function: var(--ease-out); } 18% { transform: translateY(100px) scaleY(0.6); fill: var(--ok); animation-timing-function: linear(0, 0.08, 0.282, 0.55, 0.826, 1.068, 1.246, 1.346, 1.372, 1.335, 1.254, 1.153, 1.051, 0.964, 0.902, 0.868, 0.862, 0.879, 0.91, 0.948, 0.986, 1.017, 1.039, 1.05, 1.051, 1.044, 1.032, 1.017, 1.003, 0.992, 0.985, 0.981, 0.981, 0.984, 0.989, 0.994, 1); } 60% { fill: var(--ok); } 100% { transform: none; } }
+
+  /* abc any word: each letter flips over like a departure board */
+  [data-id='yours'] a:is(:hover, :focus-visible) .c { animation: gl-flap 640ms var(--ease-in-out) calc(var(--k) * 130ms) both; }
+  @keyframes gl-flap { 0% { transform: none; } 45% { transform: scaleY(0); fill: currentColor; } 55% { transform: scaleY(0); fill: var(--ok); } 80% { transform: scaleY(1.08); fill: var(--ok); } 100% { transform: none; fill: currentColor; } }
+</style>

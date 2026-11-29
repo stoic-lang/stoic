@@ -1,0 +1,11 @@
+// Cloudflare Workers static assets. `pnpm verify` builds and checks dist/
+// first; deploy only a verified build: `pnpm dlx wrangler deploy`.
+{
+  "name": "stoic-site",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  }
+}

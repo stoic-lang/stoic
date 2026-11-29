@@ -1,0 +1,30 @@
+{
+  "name": "stoic-site",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.23.0",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "node scripts/fonts.mjs && astro build && node scripts/postbuild.mjs",
+    "preview": "astro preview",
+    "spec": "stoic check spec",
+    "test": "node test/site.test.mjs",
+    "verify": "pnpm build && stoic verify results.txt --run \"node test/site.test.mjs\" --strict && node scripts/stamp.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-mono": "^5.3.0",
+    "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.0",
+    "@fontsource-variable/newsreader": "^5.3.0",
+    "@fontsource-variable/schibsted-grotesk": "5.3.0",
+    "astro": "^7.4.13"
+  },
+  "devDependencies": {
+    "@fontsource/atkinson-hyperlegible-mono": "^5.3.0",
+    "@fontsource/newsreader": "^5.3.0",
+    "@resvg/resvg-js": "^2.6.2",
+    "harfbuzzjs": "1.6.4",
+    "marked": "^18.3.0",
+    "satori": "^0.63.2",
+    "subset-font": "2.9.0"
+  }
+}

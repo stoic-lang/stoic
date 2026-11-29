@@ -1,0 +1,408 @@
+---
+import { strings } from '../i18n';
+import { site } from '../config';
+import { esc, highlight } from '../lib/stoic';
+import { terminalHtml } from '../lib/docs';
+import { heroSession, heroSpec, otherAgentDiff } from '../lib/demo';
+import GlyphField from './GlyphField.astro';
+
+const t = strings(Astro.currentLocale);
+const s = heroSession();
+
+// One timeline, computed here, played by CSS. --at is when a line starts, --n its length.
+let clock = 500;
+const CHAR = 15;
+const CMD_CHAR = 32;
+const marks: number[] = [];
+const step = () => marks.push(clock);
+
+step(); // Write
+const codeLines = highlight(heroSpec).split('\n').map((html, i) => {
+  const n = heroSpec.split('\n')[i].length;
+  const at = clock;
+  clock += n * CHAR + 90;
+  return { html, n, at };
+});
+
+const blocks: { cmd: string; at: number; n: number; out: { html: string; at: number; cls?: string }[] }[] = [];
+const command = (cmd: string, lines: { html: string; cls?: string }[], gap = 160) => {
+  clock += 380;
+  const at = clock;
+  clock += cmd.length * CMD_CHAR + 260;
+  const out = lines.map((l) => {
+    const o = { ...l, at: clock };
+    clock += gap;
+    return o;
+  });
+  blocks.push({ cmd, at, n: cmd.length, out });
+};
+
+step(); // Read back
+command('stoic fees.stoic', s.prose.split('\n').map((l) => ({ html: esc(l).replace(/`([^`]+)`/g, '<code>$1</code>'), cls: 'prose' })), 420);
+step(); // Lock
+command('stoic lock fees.stoic', [{ html: terminalHtml(s.lock) }]);
+const lockedAt = clock - 160;
+clock += 500;
+step(); // Another agent
+const diffAt = clock;
+clock += 900;
+command('node --test', ['ℹ tests 4', 'ℹ pass 4', 'ℹ fail 0'].map((l) => ({ html: esc(l), cls: 'quiet' })), 120);
+clock += 400;
+step(); // Verify
+command(
+  'stoic verify results.txt --strict',
+  s.verifyBad.split('\n').map((l) => ({ html: terminalHtml(l), cls: /WRONG/.test(l) ? 'flash' : undefined })),
+  170,
+);
+const total = clock + 600;
+
+// The headline is enforced as you watch: letters arrive loose, a verify line
+// crosses them, and each snaps onto the baseline as the line reaches it.
+const rnd = (k: number) => { const v = Math.sin(k * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+const count = t.hero.title.join('').length;
+let li = 0;
+const letters = t.hero.title.map((word) =>
+  [...word].map((ch) => {
+    const i = li++;
+    return {
+      ch, i, f: (i / (count - 1)).toFixed(3),
+      // loose, like type not yet locked up: a gentle wave just off the rule, slightly turned
+      dx: ((rnd(i + 0.7) - 0.5) * 0.05).toFixed(3),
+      dy: (Math.sin(i * 1.05 + 0.4) * 0.11 - 0.04 + (rnd(i) - 0.5) * 0.05).toFixed(3),
+      r: (Math.sin(i * 1.6 + 1.1) * 5.5 + (rnd(i + 0.3) - 0.5) * 2).toFixed(1),
+    };
+  }),
+);
+---
+<section class="hero" aria-labelledby="hero-title">
+  <GlyphField />
+  <div class="wrap hero-top">
+    <h1 id="hero-title" class="display hero-title">
+      <span class="sr-only">{t.hero.title.join(' ')}</span>
+      <span class="ht" aria-hidden="true">
+        {letters.map((word, wi) => (
+          <span class:list={['hw', { 'hw2 serif-em': wi === 1 }]}>
+            {word.map((l) => (
+              <span class="ch" style={`--i:${l.i};--f:${l.f}`}><span class="chi" style={`--dx:${l.dx}em;--dy:${l.dy}em;--r:${l.r}deg`}>{l.ch}</span></span>
+            ))}
+          </span>
+        ))}
+        <span class="rule"></span>
+        <span class="vline"><span class="vlabel">▣ stoic verify</span></span>
+      </span>
+    </h1>
+    <div class="hero-foot">
+      <p class="lede" data-reveal style="--delay:360">{t.hero.lede}</p>
+      <div class="ctas" data-reveal style="--delay:480">
+        <div class="row">
+          <a class="btn btn-solid" href="/docs/" data-track="hero-start" data-magnetic>{t.hero.primary}<span class="arrow" aria-hidden="true">→</span></a>
+          <a class="btn" href="/why/" data-track="hero-why">{t.hero.secondary}</a>
+        </div>
+        <div class="copy">
+          <code id="install-cmd">{site.install}</code>
+          <button type="button" class="swap" data-copy={site.install} data-track="copy-install"><span data-when="idle">{t.ui.copy}</span><span data-when="done">{t.ui.copied}</span></button>
+        </div>
+        <p class="agent-start">{t.hero.agentLead} <a href="/docs/start-with-an-agent/" data-track="hero-agent">{t.hero.agentCta}<span class="arrow" aria-hidden="true">→</span></a></p>
+        <p class="free">{t.hero.free}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap stage" data-reveal style="--delay:600">
+    <ol class="rail" aria-hidden="true">
+      {t.hero.steps.map((label, i) => (
+        <li style={`--at:${marks[i]}ms`}><span class="num">0{i + 1}</span>{label}</li>
+      ))}
+    </ol>
+    <figure class="console" data-console style={`--total:${total}ms`} aria-label={t.hero.consoleLabel}>
+      <div class="pane editor">
+        <div class="tabs"><span class="tab is-on">fees.stoic</span><span class="lockstate" style={`--at:${lockedAt}ms`}><span aria-hidden="true">▣</span> locked in stoic.lock</span></div>
+        <pre class="code"><code>{codeLines.map((l) => (
+          <span class="line"><span class="type" style={`--n:${l.n};--at:${l.at}ms`} set:html={l.html} /></span>
+        ))}</code></pre>
+        <div class="diff" style={`--at:${diffAt}ms`}>
+          <p class="diff-title"><span class="dot" aria-hidden="true"></span>{otherAgentDiff.title}<span class="file">fees.ts</span></p>
+          <pre><code><span class="del">- {otherAgentDiff.removed}</span>
+<span class="add">+ {otherAgentDiff.added}</span></code></pre>
+        </div>
+      </div>
+      <div class="pane terminal" data-follow>
+        {blocks.map((b) => (
+          <div class="block">
+            <p class="cmd" style={`--at:${b.at}ms`}><span class="pr" aria-hidden="true">$</span> <span class="type" style={`--n:${b.n};--at:${b.at}ms`}>{b.cmd}</span></p>
+            {b.out.map((o) => (
+              <p class={`out ${o.cls ?? ''}`} style={`--at:${o.at}ms`} set:html={o.html} />
+            ))}
+          </div>
+        ))}
+      </div>
+    </figure>
+    <div class="ctl">
+      <button type="button" class="ctl-btn swap" data-console-toggle data-state="pause" data-pause={t.ui.pause} data-play={t.ui.play} data-replay={t.ui.replay} aria-label={t.ui.pause}>
+        <span data-when="pause" aria-hidden="true">{t.ui.pause}</span><span data-when="play" aria-hidden="true">{t.ui.play}</span><span data-when="replay" aria-hidden="true">{t.ui.replay}</span>
+      </button>
+      <span class="ctl-note label">real output · {s.lock.replace(/ from.*/, '')} · built with this site</span>
+    </div>
+  </div>
+</section>
+
+<script>
+  // The headline starts once its fonts are in (so no letter changes shape mid-flight),
+  // with each letter's snap timed to where the verify line reaches its centre.
+  {
+    const ht = document.querySelector<HTMLElement>('.hero .ht');
+    if (ht && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.fonts.ready.then(() => {
+        const box = ht.getBoundingClientRect();
+        for (const ch of ht.querySelectorAll<HTMLElement>('.ch')) {
+          const r = ch.getBoundingClientRect();
+          ch.style.setProperty('--f', ((r.left + r.width / 2 - box.left) / box.width).toFixed(4));
+        }
+        // the baseline: a zero-size probe inside a letter sits exactly on it
+        const letter = ht.querySelector<HTMLElement>('.chi')!;
+        const probe = document.createElement('span');
+        probe.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+        letter.append(probe);
+        ht.style.setProperty('--bl', `${probe.getBoundingClientRect().top - box.top}px`);
+        probe.remove();
+        (window as unknown as { __ht: unknown }).__ht = { fontsReady: document.fonts.status === 'loaded' };
+        ht.classList.add('go');
+      });
+    }
+  }
+  const fig = document.querySelector<HTMLElement>('[data-console]');
+  const btn = document.querySelector<HTMLButtonElement>('[data-console-toggle]');
+  const follow = fig?.querySelector<HTMLElement>('[data-follow]');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (fig && btn && follow && !reduce) {
+    const total = parseFloat(getComputedStyle(fig).getPropertyValue('--total')) || 15000;
+    let started = 0;
+    let elapsed = 0;
+    let state: 'idle' | 'playing' | 'paused' | 'done' = 'idle';
+    let timer = 0;
+    // The button holds all three labels; the state picks the visible one, so its width never changes.
+    const set = (word: string) => {
+      const state = word === btn.dataset.replay ? 'replay' : word === btn.dataset.play ? 'play' : 'pause';
+      btn.dataset.state = state;
+      btn.setAttribute('aria-label', word);
+    };
+    // Follow the newest line only when a line appears, not on every frame.
+    follow.addEventListener('animationstart', () => {
+      if (state === 'playing') follow.scrollTop = follow.scrollHeight;
+    });
+    const tick = () => {
+      follow.scrollTop = follow.scrollHeight;
+    };
+    const finish = () => {
+      state = 'done';
+      fig.classList.add('is-done');
+      set(btn.dataset.replay!);
+    };
+    const play = () => {
+      state = 'playing';
+      fig.classList.remove('is-paused');
+      started = performance.now();
+      timer = window.setTimeout(finish, total - elapsed);
+      set(btn.dataset.pause!);
+      tick();
+    };
+    const start = () => {
+      fig.classList.remove('is-playing', 'is-done', 'is-paused');
+      void fig.offsetWidth;
+      fig.classList.add('is-playing');
+      elapsed = 0;
+      follow.scrollTop = 0;
+      play();
+    };
+    btn.addEventListener('click', () => {
+      if (state === 'playing') {
+        state = 'paused';
+        clearTimeout(timer);
+        elapsed += performance.now() - started;
+        fig.classList.add('is-paused');
+        set(btn.dataset.play!);
+      } else if (state === 'paused') play();
+      else start();
+    });
+    new IntersectionObserver((entries, obs) => {
+      if (entries.some((e) => e.isIntersecting) && state === 'idle') {
+        obs.disconnect();
+        start();
+      }
+    }, { threshold: 0.35 }).observe(fig);
+  } else if (btn) {
+    btn.hidden = true;
+  }
+</script>
+
+<style>
+  .hero { position: relative; padding-top: var(--space-3xl); padding-bottom: var(--section); overflow: clip; }
+  .hero-top, .stage { position: relative; z-index: 1; }
+  @media (prefers-reduced-motion: no-preference) {
+  }
+  .display { font-size: clamp(4.25rem, 1.6rem + 8vw, 9.5rem); margin-left: -0.045em; /* optical: pull the I's serif to the margin */ }
+
+  /* the headline, enforced as you watch */
+  /* The headline, enforced as you watch. Once its fonts are in, a script measures
+     where each letter sits and adds .go: a baseline rule draws, the letters rise
+     onto a loose wave just off it, a verify line crosses exactly the width of the
+     words, and each letter snaps onto the rule as the line reaches its centre,
+     enforced. inking green; then the rule, kept, fades. */
+  .ht { --t0: 950ms; --sweep: 1050ms; --bl: 0.78em; position: relative; display: inline-flex; flex-wrap: wrap; column-gap: 0.22em; vertical-align: top; }
+  .hw { display: inline-flex; white-space: nowrap; }
+  .ch, .chi { display: inline-block; }
+  .hw2 .chi { color: var(--ok); }
+  .rule {
+    position: absolute; left: -0.04em; right: -0.04em; top: var(--bl); height: 1px; opacity: 0; pointer-events: none;
+    background: repeating-linear-gradient(90deg, var(--rule-strong) 0 0.12em, transparent 0.12em 0.2em);
+    transform-origin: left center;
+  }
+  /* behind the verify line the dashed rule turns solid: verified up to here */
+  .rule::after { content: ''; position: absolute; inset: -0.5px 0; background: var(--ok); transform: scaleX(0); transform-origin: left center; }
+  .vline { position: absolute; inset: -0.02em 0 -0.24em 0; pointer-events: none; opacity: 0; }
+  .vline::before {
+    content: ''; position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; border-radius: 1px; background: var(--ok);
+  }
+  /* what the line has already passed: a faint wash, fading behind it */
+  .vline::after {
+    content: ''; position: absolute; top: 0; bottom: 0; right: 100%; width: 0.9em;
+    background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--ok) 12%, transparent));
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 25%, #000 75%, transparent);
+    mask-image: linear-gradient(180deg, transparent, #000 25%, #000 75%, transparent);
+  }
+  .vlabel {
+    position: absolute; left: 0.5rem; top: -1.2rem; font-family: var(--font-mono); font-style: normal; font-size: 0.6875rem; font-weight: 500;
+    letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ok); white-space: nowrap; line-height: 1;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .js .ht:not(.go) .ch { opacity: 0; }
+    .ht.go .rule { animation: ht-rule 1.9s var(--ease-out) 0ms both; }
+    .ht.go .ch { animation: ht-arrive 640ms var(--ease-out) calc(80ms + var(--i) * 30ms) both; }
+    .ht.go .chi { animation: ht-snap 380ms cubic-bezier(0.2, 0.9, 0.15, 1) calc(var(--t0) + var(--f) * var(--sweep)) both; }
+    .ht.go .hw2 .chi {
+      animation: ht-snap 380ms cubic-bezier(0.2, 0.9, 0.15, 1) calc(var(--t0) + var(--f) * var(--sweep)) both,
+        ht-ink 480ms var(--ease-out) calc(var(--t0) + var(--f) * var(--sweep)) both;
+    }
+    .ht.go .vline { animation: ht-sweep var(--sweep) linear var(--t0) both; }
+    .ht.go .rule::after { animation: ht-verified var(--sweep) linear var(--t0) both; }
+  }
+  @keyframes ht-rule {
+    0% { opacity: 0; transform: scaleX(0); }
+    22% { opacity: 1; transform: scaleX(1); }
+    80% { opacity: 1; transform: scaleX(1); }
+    100% { opacity: 0; transform: scaleX(1); }
+  }
+  @keyframes ht-verified { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes ht-arrive { from { opacity: 0; translate: 0 0.32em; } to { opacity: 1; translate: 0 0; } }
+  @keyframes ht-snap {
+    from { translate: var(--dx) var(--dy); rotate: var(--r); opacity: 0.5; }
+    to { translate: 0 0; rotate: 0deg; opacity: 1; }
+  }
+  @keyframes ht-ink { from { color: var(--fg-2); } to { color: var(--ok); } }
+  @keyframes ht-sweep {
+    0% { transform: translateX(0); opacity: 0; }
+    5% { opacity: 1; }
+    94% { opacity: 1; }
+    100% { transform: translateX(100%); opacity: 0; }
+  }
+  .hero-foot {
+    display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--space-m); row-gap: var(--space-l);
+    margin-top: var(--space-xl); align-items: end;
+  }
+  .lede { grid-column: 1 / span 6; max-width: 34ch; color: var(--fg); }
+  .ctas { min-width: 0; grid-column: 8 / -1; display: grid; gap: var(--space-s); justify-items: start; }
+  .row { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+  .free { font-size: var(--step-n1); color: var(--fg-2); }
+  .agent-start { font-size: var(--step-0); color: var(--fg-2); }
+  .agent-start a { color: var(--link); font-weight: 600; text-underline-offset: 0.2em; }
+  .agent-start .arrow { display: inline-block; margin-left: 0.3em; transition: transform var(--d-2) var(--ease-out); }
+  .agent-start a:hover .arrow { transform: translateX(0.2em); }
+
+  .stage { margin-top: var(--space-2xl); display: grid; grid-template-columns: 11rem minmax(0, 1fr); column-gap: var(--space-l); row-gap: var(--space-s); }
+  .rail { list-style: none; padding: 0; display: grid; gap: var(--space-xs); align-content: start; padding-top: var(--space-2xl); }
+  .rail li { display: flex; gap: 0.75em; align-items: baseline; font-size: var(--step-n1); color: var(--fg-2); position: relative; padding-left: 1em; }
+  .rail li::before { content: ''; position: absolute; left: 0; top: 0.55em; width: 5px; height: 5px; border-radius: 50%; background: var(--rule-strong); }
+  .rail .num { font-family: var(--font-mono); font-size: var(--step-n2); color: var(--fg-3); }
+  .ctl { grid-column: 2; display: flex; gap: var(--space-s); align-items: center; }
+  .ctl-btn {
+    font-family: var(--font-mono); font-size: var(--step-n2); letter-spacing: var(--track-label); text-transform: uppercase;
+    padding: 0.5em 0.9em; border: var(--hairline) solid var(--rule-strong); border-radius: var(--r-1); color: var(--fg-2);
+  }
+  .ctl-btn:hover { color: var(--fg); border-color: var(--fg); }
+  .ctl-note { color: var(--fg-2); }
+
+  .console {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    border-radius: var(--r-3); overflow: hidden;
+    background: var(--term-bg); color: var(--term-fg);
+    box-shadow: 0 1px 0 var(--rule), 0 30px 60px -30px color-mix(in oklab, var(--ink) 45%, transparent);
+    font-family: var(--font-mono); font-size: var(--step-n1); line-height: var(--lead-code);
+  }
+  .pane { padding: var(--space-m); min-width: 0; }
+  .editor { background: color-mix(in oklab, var(--term-bg) 92%, white); border-right: 1px solid #ffffff14; display: grid; align-content: start; gap: var(--space-m); }
+  /* tokens on the dark console use the dark palette whatever the page theme */
+  .console {
+    --fg: var(--chalk); --fg-2: var(--chalk-muted); --fg-3: #8F8B7E; --ok: var(--verdigris-dark);
+    --t-sigil: var(--bronze-dark); --t-name: var(--verdigris-dark); --t-string: var(--ochre-dark);
+    --t-value: var(--lapis-dark); --t-expect: var(--cinnabar-dark);
+  }
+  .tabs { display: flex; gap: var(--space-2xs); margin: calc(var(--space-m) * -1) calc(var(--space-m) * -1) 0; padding: var(--space-2xs) var(--space-s) 0; border-bottom: 1px solid #ffffff14; }
+  .tab { padding: 0.35em 0.8em; font-size: var(--step-n2); color: var(--fg-3); border-radius: var(--r-1) var(--r-1) 0 0; }
+  .tab.is-on { color: var(--fg); background: #ffffff0d; }
+  /* a status, not a tab: no tab shape, nothing that looks clickable */
+  .lockstate { margin-left: auto; align-self: center; padding-bottom: 0.3em; font-size: var(--step-n2); color: #93ADE0; letter-spacing: 0.02em; }
+  .code { overflow-x: auto; white-space: pre; }
+  .line { display: block; min-height: 1lh; }
+  .type { display: inline-block; white-space: pre; vertical-align: top; overflow: hidden; }
+  /* the other agent's change: diff lines under a divider, not a box inside the console's box */
+  .diff { border-top: 1px solid #ffffff14; padding-top: var(--space-s); font-size: var(--step-n2); }
+  .diff-title { display: flex; gap: 0.6em; align-items: center; padding-bottom: 0.5em; color: var(--fg-2); }
+  .diff-title .file { margin-left: auto; color: var(--fg-3); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ochre-dark); }
+  .diff pre { overflow-x: auto; white-space: pre; }
+  .del { color: #F2795F; }
+  .add { color: #A9D9C4; }
+  .terminal { display: grid; align-content: start; gap: var(--space-s); }
+  .block p { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .cmd { color: #fff; }
+  .pr { color: var(--fg-3); }
+  .out.prose { font-family: var(--font-display); font-size: var(--step-0); line-height: 1.4; color: var(--fg); margin-top: 0.35em; white-space: normal; }
+  .out.prose :global(code) { font-family: var(--font-mono); font-size: 0.72em; background: #ffffff12; padding: 0.05em 0.3em; border-radius: var(--r-1); }
+  .out.quiet { color: var(--fg-2); }
+  .out.flash :global(.v-wrong) { background: #F2795F26; box-shadow: -0.4em 0 0 #F2795F26, 0.4em 0 0 #F2795F26; border-radius: 2px; }
+
+  /* the timeline. Without script, or with motion reduced, this never applies: everything is simply there. */
+  @media (prefers-reduced-motion: no-preference) {
+    .js .console { height: clamp(26rem, 52vh, 34rem); }
+    .js .terminal { overflow-y: auto; scrollbar-width: none; }
+    .console.is-playing .type { width: 0; animation: type calc(var(--n) * 15ms) steps(var(--n), end) var(--at) forwards; }
+    .console.is-playing .cmd .type { animation-duration: calc(var(--n) * 32ms); }
+    .console.is-playing .cmd { animation: appear 1ms var(--at) both; }
+    .console.is-playing .out { animation: appear var(--d-3) var(--ease-out) var(--at) both; }
+    .console.is-playing .out.flash :global(.v-wrong) { animation: flash 1400ms var(--ease-out) var(--at) both; }
+    .console.is-playing .diff { animation: appear var(--d-3) var(--ease-out) var(--at) both; }
+    .console.is-playing .diff .del { animation: strike var(--d-3) var(--ease-out) calc(var(--at) + 300ms) both; }
+    .console.is-playing .lockstate { animation: stamp var(--d-3) var(--ease-out) var(--at) both; }
+    .stage:has(.is-playing) .rail li { animation: rail var(--d-3) var(--ease-out) var(--at) both; }
+    .stage:has(.is-playing) .rail li::before { animation: rail-dot var(--d-3) var(--ease-out) var(--at) both; }
+    .console.is-paused *, .stage:has(.is-paused) .rail li, .stage:has(.is-paused) .rail li::before { animation-play-state: paused !important; }
+  }
+  @keyframes type { from { width: 0; } to { width: calc((var(--n) + 1) * 1ch); } }
+  @keyframes appear { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  @keyframes flash { 0% { opacity: 0; background: #F2795F00; } 20% { opacity: 1; background: #F2795F80; } 100% { opacity: 1; background: #F2795F26; } }
+  @keyframes strike { from { text-decoration: line-through 0 transparent; opacity: 1; } to { text-decoration: line-through 1px currentColor; opacity: 0.6; } }
+  @keyframes stamp { from { opacity: 0; transform: scale(1.4); } to { opacity: 1; transform: none; } }
+  @keyframes rail { from { color: var(--fg-3); } to { color: var(--fg); } }
+  @keyframes rail-dot { from { background: var(--rule-strong); transform: scale(1); } to { background: var(--ok); transform: scale(1.6); } }
+
+  @media (max-width: 63.99em) {
+    .lede, .ctas { grid-column: 1 / -1; }
+    .stage { grid-template-columns: minmax(0, 1fr); }
+    .rail { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-m); padding-top: 0; }
+    .ctl { grid-column: 1; }
+    .console { grid-template-columns: minmax(0, 1fr); }
+    .editor { border-right: 0; border-bottom: 1px solid #ffffff14; }
+    .js .console { height: auto; }
+    .js .terminal { height: 22rem; }
+  }
+</style>

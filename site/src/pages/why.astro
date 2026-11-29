@@ -1,0 +1,6 @@
+---
+import Essay from '../layouts/Essay.astro';
+import { renderEssay } from '../lib/docs';
+const page = renderEssay('why');
+---
+<Essay page={page} />

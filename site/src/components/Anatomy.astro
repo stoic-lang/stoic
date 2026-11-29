@@ -1,0 +1,90 @@
+---
+// One line of Stoic, taken apart. The marks are laid out by the browser, not
+// computed: a transparent copy of the line sits exactly over the visible one,
+// each part wrapped in a span, so every underline is as wide as its characters,
+// wherever the line wraps or whatever the font measures.
+import { anatomy } from '../lib/glyphs';
+import { compile, esc, highlight } from '../lib/stoic';
+
+const reading = compile(anatomy.line).prose;
+// each mark in the colour its characters are drawn in (src/styles/code.css)
+const MARK: Record<string, string> = { element: '--fg', strict: '--t-sigil', name: '--t-name', field: '--t-sigil', note: '--t-string', rule: '--t-string', example: '--t-string', event: '--t-sigil', handler: '--t-string' };
+// which row each label hangs on, so neighbours never share one
+const ROW: Record<string, number> = { element: 0, strict: 1, name: 2, field: 0, note: 1, rule: 0, example: 0, event: 0, handler: 1 };
+
+const parts = [...anatomy.parts].sort((a, b) => a.at - b.at);
+const pieces: { text: string; part?: (typeof parts)[number]; k?: number }[] = [];
+let pos = 0;
+parts.forEach((p, k) => {
+  if (p.at > pos) pieces.push({ text: anatomy.line.slice(pos, p.at) });
+  pieces.push({ text: p.text, part: p, k });
+  pos = p.at + p.text.length;
+});
+if (pos < anatomy.line.length) pieces.push({ text: anatomy.line.slice(pos) });
+---
+<figure class="anatomy" data-reveal>
+  <div class="frame" tabindex="0" role="group" aria-label="One line of Stoic, with each part labelled">
+    <pre class="line" aria-hidden="true"><code set:html={highlight(anatomy.line)} /></pre>
+    <pre class="line ghost"><code>{pieces.map((pc) =>
+      pc.part ? (
+        <span class="seg" data-label={pc.part.label} data-at={pc.part.at} data-len={pc.part.text.length} style={`--row:${ROW[pc.part.label] ?? 0};--k:${pc.k};--mark:var(${MARK[pc.part.label] ?? '--fg-2'})`}><span aria-hidden="true">{pc.text}</span><span class="u" aria-hidden="true"></span><span class="stem" aria-hidden="true"></span><a class="lab" href={`/docs/glyphs/#${pc.part.glyph}`}><span class="sr-only">{pc.part.text}: </span>{pc.part.label}</a></span>
+      ) : (
+        <span aria-hidden="true">{pc.text}</span>
+      ),
+    )}</code></pre>
+  </div>
+  <figcaption><span class="label">The compiler reads it back</span><p set:html={esc(reading).replace(/`([^`]+)`/g, '<code>$1</code>')} /></figcaption>
+</figure>
+
+<style>
+  .anatomy { display: grid; gap: var(--space-l); min-width: 0; }
+  .frame {
+    --fs: min(1.35rem, calc((100vw - 2 * var(--gutter)) / 50));
+    --drop: 0.7rem; /* from the underline to the first row of labels */
+    --pitch: 1.6rem; /* between rows of labels */
+    position: relative; font-family: var(--font-mono); font-size: var(--fs);
+    overflow-x: auto; overflow-y: hidden; scrollbar-width: thin;
+    padding-bottom: calc(var(--drop) + 2 * var(--pitch) + 2rem);
+  }
+  .line { margin: 0; white-space: pre; line-height: 1.5; }
+  .line code { font: inherit; font-size: 1em; background: none; padding: 0; border-radius: 0; }
+  /* the copy: same text, same metrics, invisible; only its marks show */
+  .ghost { position: absolute; inset: 0 auto auto 0; color: transparent; pointer-events: none; }
+  .seg { position: relative; }
+  .u {
+    position: absolute; left: 0; right: 0; top: calc(100% + 0.1em); height: 2px;
+    background: var(--mark); border-radius: 1px; transform-origin: left center;
+  }
+  /* where each part begins: a small raised tick, like the end of a bracket, so neighbours read apart */
+  .u::before { content: ''; position: absolute; left: 0; bottom: 0; width: 2px; height: 0.32em; background: var(--mark); border-radius: 1px; }
+  .stem {
+    position: absolute; left: 0; top: calc(100% + 0.1em); width: 1px; z-index: 1;
+    height: calc(var(--drop) + var(--row) * var(--pitch));
+    background: var(--mark); opacity: 0.6; transform-origin: top center;
+  }
+  /* labels sit above every stem, on the page's own colour, so no line ever crosses one */
+  .lab {
+    position: absolute; left: 0; z-index: 2; pointer-events: auto; /* the stem meets the label at its left edge */
+    top: calc(100% + 0.1em + var(--drop) + var(--row) * var(--pitch));
+    padding: 0.22rem 0.42rem; border: var(--hairline) solid var(--rule); border-radius: var(--r-1);
+    background: var(--bg); color: var(--fg-2); text-decoration: none; white-space: nowrap;
+    font: 500 0.6875rem/1 var(--font-mono); letter-spacing: var(--track-label); text-transform: uppercase;
+    transition: color var(--d-1) var(--ease-out), border-color var(--d-1) var(--ease-out);
+  }
+  .lab:hover { color: var(--fg); border-color: var(--mark); }
+  figcaption { display: grid; gap: var(--space-2xs); max-width: 60ch; }
+  figcaption p { font-family: var(--font-display); font-size: var(--step-2); line-height: 1.25; letter-spacing: var(--track-2); font-weight: 360; }
+  figcaption p :global(code) { font-size: 0.62em; }
+
+  /* the marks draw in, in reading order, once the figure arrives */
+  @media (prefers-reduced-motion: no-preference) {
+    .anatomy.wait .u { transform: scaleX(0); transition: transform var(--d-3) var(--ease-out) calc(var(--k) * 80ms + 200ms); }
+    .anatomy.wait .stem { transform: scaleY(0); transition: transform var(--d-3) var(--ease-out) calc(var(--k) * 80ms + 420ms); }
+    .anatomy.wait .lab { opacity: 0; translate: 0 -0.3rem; transition: opacity var(--d-3) var(--ease-out) calc(var(--k) * 80ms + 600ms), translate var(--d-3) var(--ease-out) calc(var(--k) * 80ms + 600ms), color var(--d-1), border-color var(--d-1); }
+    .anatomy.wait.is-in .u, .anatomy.wait.is-in .stem { transform: none; }
+    .anatomy.wait.is-in .lab { opacity: 1; translate: 0 0; }
+  }
+  @media (max-width: 47.99em) {
+    .frame { --fs: var(--step-n1); }
+  }
+</style>

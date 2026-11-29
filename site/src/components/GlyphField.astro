@@ -1,0 +1,195 @@
+---
+// A field of Stoic's glyphs behind the hero. It drifts in a slow wave, leans away
+// from the pointer and lights up around it, and now and then a glyph is locked
+// (▣) or found wrong (✕) and settles back. Decoration only: aria-hidden, one
+// still frame under reduced motion, and no frames at all while off screen.
+// Cheap to draw: each glyph is a cached sprite, at most 30 frames a second and
+// 1.5 device pixels per CSS pixel, and the soft edge is computed here rather
+// than with a CSS mask the compositor would redo every frame.
+---
+<canvas class="field" data-field aria-hidden="true"></canvas>
+
+<script>
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-field]');
+  const ctx = canvas?.getContext('2d');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const stats = ((window as unknown as { __stoicField: { frames: number } }).__stoicField = { frames: 0 });
+  if (canvas && ctx) {
+    const GLYPHS = ['@', '#', '=>', '!', '?', '->', '*', '^', '|', '~', '&', ':', '+', '−', '</>', '=>=', '"…"'];
+    const FRAME = 1000 / 30;
+    const BASE = 16;
+    const root = document.documentElement;
+    type Cell = { x: number; y: number; g: string; p: number; edge: number };
+    let w = 0, h = 0, dpr = 1, step = 48, cells: Cell[] = [];
+    let colors = { fg: '#000', ok: '#2D6A58', bad: '#B0341D', font: 'monospace' };
+    const pointer = { x: -9999, y: -9999, sx: -9999, sy: -9999 };
+    const events: { i: number; t: number; kind: 'lock' | 'wrong' }[] = [];
+    let running = false, visible = false, raf = 0, last = 0, drawn = 0, nextEvent = 0;
+    let sprites = new Map<string, HTMLCanvasElement>();
+
+    const sprite = (g: string, color: string, bold: boolean) => {
+      const key = `${g}|${color}|${bold}`;
+      let c = sprites.get(key);
+      if (c) return c;
+      c = document.createElement('canvas');
+      const font = `${bold ? 600 : 400} ${BASE * dpr}px ${colors.font}`;
+      const m = c.getContext('2d')!;
+      m.font = font;
+      c.width = Math.ceil(m.measureText(g).width + 4 * dpr);
+      c.height = Math.ceil(BASE * 1.6 * dpr);
+      m.font = font;
+      m.fillStyle = color;
+      m.textAlign = 'center';
+      m.textBaseline = 'middle';
+      m.fillText(g, c.width / 2, c.height / 2);
+      sprites.set(key, c);
+      return c;
+    };
+    const readColors = () => {
+      const cs = getComputedStyle(root);
+      colors = { fg: cs.getPropertyValue('--fg').trim(), ok: cs.getPropertyValue('--ok').trim(), bad: cs.getPropertyValue('--bad').trim(), font: cs.getPropertyValue('--font-mono').trim() };
+      sprites = new Map();
+    };
+    // The soft edge: full strength in an ellipse toward the top right, fading out under the words.
+    const edge = (x: number, y: number) => {
+      const d = Math.hypot((x - w * 0.75) / (w * 1.2), (y - h * 0.2) / (h * 0.9));
+      return Math.max(0, Math.min(1, (0.78 - d) / 0.48));
+    };
+    // The words stay clear: the field fades to nothing near the headline, the lede
+    // and the buttons, with a margin wider than a glyph can drift or be pushed.
+    let zones: DOMRect[] = [];
+    const clear = (x: number, y: number) => {
+      let k = 1;
+      for (const z of zones) {
+        const dx = Math.max(z.left - x, 0, x - z.right), dy = Math.max(z.top - y, 0, y - z.bottom);
+        k = Math.min(k, Math.max(0, Math.min(1, (Math.hypot(dx, dy) - 34) / 34)));
+      }
+      return k;
+    };
+    const measureZones = () => {
+      const c = canvas.getBoundingClientRect();
+      zones = [...document.querySelectorAll<HTMLElement>('.hero .ht, .hero .eyebrow, .hero .lede, .hero .ctas')].map((el) => {
+        const r = el.getBoundingClientRect();
+        return new DOMRect(r.left - c.left, r.top - c.top, r.width, r.height);
+      });
+    };
+    const layout = () => {
+      measureZones();
+      const r = canvas.getBoundingClientRect();
+      dpr = Math.min(devicePixelRatio || 1, 1.5);
+      w = r.width; h = r.height;
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+      sprites = new Map();
+      step = w < 640 ? 38 : 50;
+      cells = [];
+      let k = 0;
+      for (let y = step / 2; y < h + step; y += step)
+        for (let x = step / 2 + ((y / step) % 2 ? step / 2 : 0); x < w + step; x += step) {
+          const e = edge(x, y) * clear(x, y);
+          if (e > 0) cells.push({ x, y, g: GLYPHS[(k * 7 + Math.floor(y)) % GLYPHS.length], p: Math.random() * Math.PI * 2, edge: e });
+          k++;
+        }
+    };
+    const draw = (t: number) => {
+      stats.frames++;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      pointer.sx += (pointer.x - pointer.sx) * 0.2;
+      pointer.sy += (pointer.y - pointer.sy) * 0.2;
+      const time = t / 1000;
+      for (let i = 0; i < cells.length; i++) {
+        const c = cells[i];
+        const dx = c.x - pointer.sx, dy = c.y - pointer.sy;
+        const d = Math.sqrt(dx * dx + dy * dy);
+        const near = Math.max(0, 1 - d / 240); // 1 at the pointer, 0 beyond 240px
+        const wave = Math.sin(time * 0.7 + c.x * 0.012 + c.y * 0.017 + c.p) * 0.5 + 0.5;
+        const push = near * near * 14;
+        const x = c.x + (d ? (dx / d) * push : 0) + Math.sin(time * 0.4 + c.p) * 2;
+        const y = c.y + (d ? (dy / d) * push : 0) + Math.cos(time * 0.35 + c.p) * 2;
+        let glyph = c.g, color = colors.fg, alpha = 0.05 + wave * 0.06 + near * 0.6, size = 13 + near * 9;
+        const ev = events.find((e) => e.i === i);
+        if (ev) {
+          const k = Math.sin(Math.min(1, (t - ev.t) / 1400) * Math.PI);
+          glyph = ev.kind === 'lock' ? '▣' : '✕';
+          color = ev.kind === 'lock' ? colors.ok : colors.bad;
+          alpha = Math.max(alpha, k * 0.85);
+          size = 13 + k * 8;
+        } else if (near > 0.15) color = colors.ok;
+        const img = sprite(glyph, color, near > 0.4);
+        const s = (size / BASE) * dpr;
+        ctx.globalAlpha = Math.min(1, alpha) * c.edge;
+        ctx.setTransform(s, 0, 0, s, x * dpr, y * dpr);
+        ctx.drawImage(img, -img.width / dpr / 2, -img.height / dpr / 2, img.width / dpr, img.height / dpr);
+      }
+      ctx.globalAlpha = 1;
+    };
+    const loop = (t: number) => {
+      if (!running) return;
+      raf = requestAnimationFrame(loop);
+      if (t - drawn < FRAME - 1) return; // at most 30 frames a second
+      drawn = t;
+      if (t > nextEvent && cells.length) {
+        events.push({ i: Math.floor(Math.random() * cells.length), t, kind: Math.random() < 0.72 ? 'lock' : 'wrong' });
+        nextEvent = t + 520 + Math.random() * 900;
+      }
+      while (events.length && t - events[0].t > 1400) events.shift();
+      draw(t);
+      last = t;
+    };
+    const start = () => {
+      if (running || reduce.matches || !visible || document.hidden) return;
+      running = true;
+      raf = requestAnimationFrame(loop);
+    };
+    const stop = () => {
+      running = false;
+      cancelAnimationFrame(raf);
+    };
+    // One still frame per size: the fonts loading and the first resize mustn't draw it twice.
+    let stillAt = '';
+    const still = () => {
+      stop();
+      pointer.x = pointer.y = pointer.sx = pointer.sy = -9999;
+      if (stillAt === `${w}x${h}`) return;
+      stillAt = `${w}x${h}`;
+      draw(last);
+    };
+    let fontsIn = false;
+
+    readColors();
+    layout();
+    document.fonts.ready.then(() => {
+      fontsIn = true;
+      readColors();
+      layout(); // the words have their real size now
+      if (reduce.matches) still();
+    });
+    new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      visible ? start() : stop();
+    }).observe(canvas);
+    new ResizeObserver(() => {
+      layout();
+      if (reduce.matches) fontsIn && still();
+      else if (!running) draw(last);
+    }).observe(canvas);
+    document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+    reduce.addEventListener('change', () => (reduce.matches ? still() : start()));
+    new MutationObserver(readColors).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColors);
+    addEventListener(
+      'pointermove',
+      (e) => {
+        const r = canvas.getBoundingClientRect();
+        pointer.x = e.clientX - r.left;
+        pointer.y = e.clientY - r.top;
+        if (pointer.sx < -999) { pointer.sx = pointer.x; pointer.sy = pointer.y; }
+      },
+      { passive: true },
+    );
+  }
+</script>
+
+<style>
+  .field { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+</style>

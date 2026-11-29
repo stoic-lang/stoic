@@ -1,0 +1,106 @@
+/* ---------- Stoic tokens ---------- */
+.t-p, .t-sg { color: var(--fg-3); }
+.t-tag { color: var(--fg); font-weight: 600; }
+.t-nm, .t-rf { color: var(--t-name); }
+.t-ev, .t-fd { color: var(--t-sigil); font-weight: 600; }
+.t-rm { color: var(--t-sigil); text-decoration: line-through; text-decoration-thickness: 1px; }
+.t-mk, .t-rp, .t-op, .t-or, .t-gv, .t-xs, .t-cm { color: var(--t-sigil); font-weight: 700; }
+.t-s { color: var(--t-string); }
+.t-n { color: var(--t-value); }
+.t-ex { color: var(--t-expect); font-weight: 700; }
+.t-c { color: var(--fg-3); font-style: italic; }
+.t-kc { color: var(--ok); font-style: italic; }
+.t-id { color: var(--fg-2); }
+
+/* ---------- Rosetta: a Stoic example and the compiler's reading of it ---------- */
+.rosetta {
+  border: var(--hairline) solid var(--rule-strong);
+  border-radius: var(--r-3);
+  background: var(--code-bg);
+  overflow: hidden;
+  margin-block: var(--space-m);
+}
+.ro-head {
+  display: flex; justify-content: space-between; align-items: center; gap: var(--space-s);
+  padding: var(--space-2xs) var(--space-s);
+  border-bottom: var(--hairline) solid var(--rule);
+}
+.ro-tag, .ro-file {
+  font-family: var(--font-mono); font-size: var(--step-n2); letter-spacing: var(--track-label);
+  text-transform: uppercase; color: var(--fg-3);
+}
+.ro-file { text-transform: none; letter-spacing: 0; color: var(--fg-2); }
+.ro-code, .term, .plain, .ro-diag {
+  font-family: var(--font-mono);
+  font-size: var(--step-n1);
+  line-height: var(--lead-code);
+  overflow-x: auto;
+  tab-size: 2;
+}
+.ro-code { padding: var(--space-s); }
+.ro-read {
+  border-top: var(--hairline) solid var(--rule);
+  background: var(--bg);
+  padding: var(--space-s);
+  display: grid; gap: var(--space-2xs);
+}
+.ro-prose { font-family: var(--font-display); font-size: calc(var(--step-0) * 1.14); line-height: 1.42; font-weight: 380; letter-spacing: -0.005em; }
+.ro-prose p + p { margin-top: var(--space-2xs); }
+.ro-prose code { font-size: 0.7em; padding: 0.1em 0.35em; background: var(--bg-2); }
+.ro-diag { background: var(--term-bg); color: var(--term-fg); border-radius: var(--r-2); padding: var(--space-xs) var(--space-s); }
+.ro-diag.is-warn { font-size: var(--step-n2); }
+.sentence { border-radius: var(--r-1); transition: background var(--d-2) var(--ease-out), color var(--d-2) var(--ease-out); }
+.rosetta.has-focus .sentence { color: var(--fg-3); }
+.rosetta.has-focus .sentence.is-lit { color: var(--fg); background: var(--selection); }
+.ro-code [data-ref] { border-radius: 2px; transition: background var(--d-1) var(--ease-out); }
+.ro-code [data-ref]:hover, .ro-code [data-ref].is-lit { background: var(--selection); }
+
+/* token-by-token reading, then the English settles in, sentence by sentence */
+@media (prefers-reduced-motion: no-preference) {
+  .rosetta[data-anim].wait .ro-code [class^='t-'] {
+    opacity: 0; display: inline-block; transform: translateY(0.35em);
+  }
+  .rosetta[data-anim].wait.is-in .ro-code [class^='t-'] {
+    animation: token-in var(--d-3) var(--ease-out) forwards;
+    animation-delay: calc(min(var(--i), 80) * 14ms);
+  }
+  .rosetta[data-anim].wait .sentence { opacity: 0; transition: opacity var(--d-3) var(--ease-out), background var(--d-2), color var(--d-2); }
+  .rosetta[data-anim].wait.is-read .sentence { opacity: 1; transition-delay: calc(var(--s) * 140ms), 0ms, 0ms; }
+}
+@keyframes token-in { to { opacity: 1; transform: none; } }
+
+/* ---------- a prompt to paste into an agent: the whole text, and one control that copies it ---------- */
+.prompt {
+  border: var(--hairline) solid var(--rule-strong);
+  border-radius: var(--r-3);
+  background: var(--code-bg);
+  overflow: hidden;
+  margin-block: var(--space-m);
+}
+.prompt .plain { margin: 0; border: 0; border-radius: 0; white-space: pre-wrap; }
+.prompt .ro-head button {
+  font-family: var(--font-mono); font-size: var(--step-n2); color: var(--fg-2);
+  background: none; border: var(--hairline) solid var(--rule-strong); border-radius: var(--r-1);
+  padding: 0.3em 0.7em; cursor: pointer; transition: color var(--d-1) var(--ease-out), border-color var(--d-1) var(--ease-out);
+}
+.prompt .ro-head button:hover { color: var(--fg); border-color: var(--fg); }
+.prompt .ro-head button[data-done] { color: var(--ok); }
+
+/* ---------- terminals ---------- */
+.term, .plain {
+  background: var(--term-bg); color: var(--term-fg);
+  border-radius: var(--r-3);
+  padding: var(--space-s) var(--space-m);
+  margin-block: var(--space-m);
+  white-space: pre;
+}
+.plain { background: var(--code-bg); color: var(--fg); border: var(--hairline) solid var(--rule); }
+.term .ln { display: inline; }
+.term .pr, .ro-diag .pr { color: var(--term-2); user-select: none; }
+.term .com, .ro-diag .com { color: var(--term-2); }
+.term .cmd, .ro-diag .cmd { color: #FFFFFF; }
+.v-pass { color: #A9D9C4; }
+.v-verified { color: #74C2A6; font-weight: 700; }
+.v-wrong, .v-error, .v-fail, .v-failed, .v-not { color: #F2795F; font-weight: 700; }
+.v-missing, .v-drift, .v-value, .v-warning, .v-format, .v-dispute, .v-skip, .v-skipped, .v-unknown { color: #DDA94E; }
+.v-locked { color: #93ADE0; }
