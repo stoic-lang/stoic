@@ -98,7 +98,27 @@
   />
 
   <routes:pages
-    #path("a page Astro built: dist<path>index.html", ^"look for the built page at that path", +"/", +"/docs/", +"/docs/glyphs/", +"/docs/tests/", +"/docs/lock-and-verify/", +"/docs/agents/", +"/docs/everywhere/", +"/docs/writing/", +"/docs/reference/", +"/docs/start-with-an-agent/", +"/why/", +"/sponsor/", -"/docs/syntax/", -"/evidence/", -"/blog/", +=>="true", -=>="false")
+    #path(
+      "a page Astro built: dist<path>index.html",
+      ^"look for the built page at that path",
+      +"/",
+      +"/docs/",
+      +"/docs/glyphs/",
+      +"/docs/tests/",
+      +"/docs/lock-and-verify/",
+      +"/docs/agents/",
+      +"/docs/everywhere/",
+      +"/docs/writing/",
+      +"/docs/reference/",
+      +"/docs/start-with-an-agent/",
+      +"/why/",
+      +"/sponsor/",
+      -"/docs/syntax/",
+      -"/evidence/",
+      -"/blog/",
+      +=>="true",
+      -=>="false"
+    )
     @audit="read every HTML page in dist"
   />
 

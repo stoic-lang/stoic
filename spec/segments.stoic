@@ -8,7 +8,22 @@
     #format="one segment per line, `SEGMENT: ELEMENT...` or `SEGMENT @OWNER: ELEMENT...`, the elements separated by spaces or commas; `#` starts a comment that runs to the end of its line, and blank lines are skipped. SEGMENT and OWNER are letters, digits, -, _ and . (an OWNER is the one agent whose relock, stoic lock --as OWNER, may change the segment, unless a claim on it names another holder: see owned)"
     #elements"top-level definitions (named elements that aren't tests, outermost) of the locked files; an element nested in one belongs to its segment, and a test belongs to the segment of the element it tests (for a field's example, the named element holding the field); anything in no segment is unassigned, which any relock may change (see owned)"
     #errors="each problem is a line `stoic.segments:LINE: MESSAGE`, as stoic segments prints it after `error: `: a line that isn't a segment 'expected `segment: element names` or `segment @owner: element names`', a bad name '`bill ing` isn't a segment name; use letters, digits, -, _ and .' (or an owner name), a segment named twice 'segment `billing` is also on line 2', an element listed twice '`money` is in both billing (line 2) and cart (line 3); an element belongs to one segment', a nested one '`p` is nested in `m`; list top-level elements (nested ones follow their parent)', a test '`money_adds` is a test; a test belongs to the segment of what it tests' and a name no locked file defines 'no locked file defines `monee`'"
-    #line"a line of stoic.segments"(^"the shop locked, its stoic.segments line 'billing @agent-a: money' replaced by that line, then stoic segments: the test reports the exit status", +"billing @agent-a: money", +"billing: money", +"  billing  @agent-a :money   # who owns it", +"billing @agent-a: money,", -"billing money", -"billing @: money", -"bill ing: money", -"billing @agent a: money", -"billing @agent-a: monee", -"billing @agent-a: money_adds", -"tax: money", +=>="0", -=>="1")
+    #line"a line of stoic.segments"(
+      ^"the shop locked, its stoic.segments line 'billing @agent-a: money' replaced by that line, then stoic segments: the test reports the exit status",
+      +"billing @agent-a: money",
+      +"billing: money",
+      +"  billing  @agent-a :money   # who owns it",
+      +"billing @agent-a: money,",
+      -"billing money",
+      -"billing @: money",
+      -"bill ing: money",
+      -"billing @agent a: money",
+      -"billing @agent-a: monee",
+      -"billing @agent-a: money_adds",
+      -"tax: money",
+      +=>="0",
+      -=>="1"
+    )
   />
   <file:lock_fields
     #defs"defs, after files: one entry { name, file, top, reads, hash } per definition, in lock order (file by file, each in document order), top only for a nested one (the top-level definition it is in), reads only when it has some, hash hex of its resolved spec with its tests left out"
@@ -25,7 +40,16 @@
   <command:attribution
     @verify="stoic verify and stoic check, with stoic.segments beside the lock: every FAILED, WRONG, MISSING, SKIPPED, DISPUTE and DRIFT line ends with two spaces and `(segment S)` for the segment it is about, `(segments S, T)` for several (in stoic.segments' order), `(no segment)` when it is about none of them, and `, and no segment` added inside when part of it is in none. A test's line is about its test's segment; a file's DRIFT line about the segments of what changed in it (definitions, tests, and for the rest, every segment the file's definitions and tests are in, and no segment when one of them is in none or it has none). Other lines read as without stoic.segments. A problem in stoic.segments is an ERROR line (so verify fails), and no line names a segment. Without stoic.segments nothing changes."
     @as="with --as NAME, or NAME in the environment variable STOIC_AGENT, and stoic.segments: the tests of the segments NAME owns are its own, and every other test is others'. The verdict ends with `; yours: P/N passed, others': Q/M passed`. When one of the others' doesn't pass, and nothing comes before it in verify's next, the next line's action is `1 test that isn't yours doesn't pass (SEGMENTS): don't edit it or its spec. Fix your code so it passes, or report its ID and owner.`, or for K > 1 `K tests that aren't yours don't pass (SEGMENTS): don't edit them or their spec. Fix your code so they pass, or report each ID and its owner.`, SEGMENTS being each segment involved as `segment S, owned by O` (`segment S, no owner`, or `no segment`), joined by `; `. With --as but no stoic.segments, stderr has 'note: there is no stoic.segments beside stoic.lock, so --as NAME changes nothing' and stdout is as without --as. A NAME that isn't letters, digits, -, _ and . is a usage error, 'error: --as needs an agent name of letters, digits, -, _ and .' (from STOIC_AGENT: 'error: STOIC_AGENT isn't an agent name of letters, digits, -, _ and .'); an empty STOIC_AGENT is none."
-    #as"NAME"(^"the shop locked, R, then stoic verify results.txt --as NAME: the test reports the exit status", +"agent-b", +"a.b_c-9", -"agent b", -"@agent-b", -"a/b", +=>="0", -=>="2")
+    #as"NAME"(
+      ^"the shop locked, R, then stoic verify results.txt --as NAME: the test reports the exit status",
+      +"agent-b",
+      +"a.b_c-9",
+      -"agent b",
+      -"@agent-b",
+      -"a/b",
+      +=>="0",
+      -=>="2"
+    )
   />
   <command:lock_as
     @run="stoic lock PATH... --as NAME, or with NAME in STOIC_AGENT: a relock for the agent NAME, which may change the segments NAME holds (as their owner in stoic.segments, or a claim's holder) and what no one holds, and nothing else (see owned). It compiles as stoic lock does, then, holding the guard, compares the result with the current lock: definitions by file and name, tests by file and ID, and each file's rest. When nothing another agent holds changed, it writes the lock with the entries NAME may change recomputed and every other entry copied from the current lock, prints what stoic lock prints, then the line `relocked PARTS as NAME; every other entry is copied from LOCK`, PARTS being NAME's segments, `segment S` (`segments S and T`, `segments S, T and U`), then `segment U (no owner)` for each segment no one holds whose entries it changed, then `what no segment holds` when it changed some of that, joined as `A, B and C` (`nothing` when there are none), exit 0."

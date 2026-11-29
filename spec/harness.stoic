@@ -6,7 +6,25 @@
     @run="stoic harness --lang node|python|sh [--out PATH]: print the reporter for that language on stdout, or with --out write it to PATH (replacing what is there, and creating the folders on the way to it that don't exist yet) and print `wrote PATH`; exit 0. Its first line is a comment, `// Stoic results reporter, printed by `stoic harness --lang node`. Regenerate it rather than edit it.` (for python and sh starting `# ` and naming that language). Without --lang, or with any other language, or given an argument, it is a usage error. A PATH it can't write is 'error: writing PATH: ERROR', exit 1. The comment the reporter starts with says how to use it: for node, to save it as a .cjs file where `node --test` won't run it as a test (not under a test/ folder, not named like a test file), next to the spec for instance; and for each language, that it never empties the results file, so a run starts from a clean one only when the file is deleted first, as stoic verify --run does."
     #lang"node (a CommonJS module, kept as a .cjs file so ES-module projects can import it too), python (a module) or sh (a file to source from POSIX sh)"
     #out"PATH"
-    #node_out"a PATH for --lang node --out: `node --test` (Node 22 and later), given no paths, runs as a test file every .js, .cjs, .mjs, .ts, .cts or .mts file under a folder named test, or named *.test.*, *-test.*, *_test.*, test-*.* or test.*, so a reporter written there would run as a test. Such a PATH is still written (exit 0), with a warning on stderr: 'warning: node --test runs PATH as a test file: by default it runs every JavaScript or TypeScript file under a folder named test, or named *.test.*, *-test.*, *_test.*, test-*.* or test.*. Write the reporter outside those, e.g. next to the spec: stoic harness --lang node --out stoic-results.cjs'. Other languages never warn."(^"a temp project with the folders test, src/test, spec and tests, then stoic harness --lang node --out PATH", "accepted: written, with nothing on stderr; rejected: written, with the warning on stderr", +"stoic-results.cjs", +"spec/stoic-results.cjs", +"tests/stoic-results.cjs", +"latest.cjs", +"test/notes.txt", -"test/stoic-results.cjs", -"src/test/r.cjs", -"r.test.cjs", -"a-test.js", -"b_test.mjs", -"test-c.cjs", -"test.cjs", -"d.test.ts", +=>="{ exit: 0, written: true, warned: false }", -=>="{ exit: 0, written: true, warned: true }")
+    #node_out"a PATH for --lang node --out: `node --test` (Node 22 and later), given no paths, runs as a test file every .js, .cjs, .mjs, .ts, .cts or .mts file under a folder named test, or named *.test.*, *-test.*, *_test.*, test-*.* or test.*, so a reporter written there would run as a test. Such a PATH is still written (exit 0), with a warning on stderr: 'warning: node --test runs PATH as a test file: by default it runs every JavaScript or TypeScript file under a folder named test, or named *.test.*, *-test.*, *_test.*, test-*.* or test.*. Write the reporter outside those, e.g. next to the spec: stoic harness --lang node --out stoic-results.cjs'. Other languages never warn."(
+      ^"a temp project with the folders test, src/test, spec and tests, then stoic harness --lang node --out PATH",
+      "accepted: written, with nothing on stderr; rejected: written, with the warning on stderr",
+      +"stoic-results.cjs",
+      +"spec/stoic-results.cjs",
+      +"tests/stoic-results.cjs",
+      +"latest.cjs",
+      +"test/notes.txt",
+      -"test/stoic-results.cjs",
+      -"src/test/r.cjs",
+      -"r.test.cjs",
+      -"a-test.js",
+      -"b_test.mjs",
+      -"test-c.cjs",
+      -"test.cjs",
+      -"d.test.ts",
+      +=>="{ exit: 0, written: true, warned: false }",
+      -=>="{ exit: 0, written: true, warned: true }"
+    )
   />
   <library:reporter
     @observe="observe(ID, VALUE) appends `pass ID = V`, and observe(ID, LABEL, VALUE) `pass ID LABEL = V`, V being VALUE in Stoic's value notation (see values.stoic) in canonical form. node and python encode null/None, booleans, finite numbers (JS bigints, Python ints, floats and Decimals, all without an exponent), strings, arrays (Python lists and tuples) and plain objects (Python dicts with string keys); anything else (undefined, functions, symbols, Date, Map, Set, NaN, Infinity, -0, a string with a lone surrogate, an array hole, a cycle, a class instance; Python sets, bytes, datetimes, NaN, -0.0, non-string keys, subclasses of the built-in types) is an error naming the value and where in it, raised before anything is written. In sh, VALUE is written as given, and observe_text ID [LABEL] TEXT writes TEXT as a string."

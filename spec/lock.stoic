@@ -31,8 +31,27 @@
     #content="the lines `pid N`, `host H` and `started T`: the holding run's pid, host name, and when it took the guard, in seconds since 1970 with 3 decimals"
     @hold="a run holds it only while it reads the current lock and writes the new one: it opens the file (creating it if needed), takes an exclusive OS file lock on it, which the system releases if the run dies, and writes its content; when done it removes the file, then releases the lock (on Windows it empties the file, which stays). Whether a guard is held is the OS lock's answer alone, never its pid: a guard file no run holds was left by an interrupted run and is taken over, unless it names another host (see other_host_minutes). A run never removes a guard another run holds, even with --force-unlock."
     @no_file_locks="where the filesystem refuses file locks (locking fails with an error rather than finding the guard held), the run fails at once with 'error: can't lock LOCK.lock: ERROR. Its filesystem may not support file locks (some network filesystems don't); if no other stoic lock can run on this lock meanwhile, pass --force-unlock to guard it with the file alone', leaving no guard. With --force-unlock it guards with the file alone, saying so in a note: it creates the file exclusively and removes it when done (only while it still holds this run's content), waits up to 2 seconds for an existing one, and takes an existing one over only once it's over 10 minutes old. (Unit-tested in src/lock.rs: no filesystem the self-spec runs on refuses locks.)"
-    #held_seconds"how long another run holds the guard"(^"a temp project with F, the guard held, holding G(4242, this host), and released after that many seconds, and stoic lock a.stoic run as it is taken", "accepted: the run waits, then locks, exit 0; rejected: after waiting 2 seconds the run fails with 'another stoic lock is running', exit 1", <2, +=0.3, -=4, -=2.9, +=>="{ exit: 0, files: ['a.stoic', 'stoic.lock'] }", -=>="{ exit: 1, error: \"error: another stoic lock is running (pid 4242 on H, started Ns before this run asked): it still held stoic.lock.lock after waiting 2s; retry once it's done\", files: ['a.stoic'] }")
-    #other_host_minutes"how long ago a guard that no run here holds, naming another host, was last modified: file locks may not reach across machines on a network filesystem, so it may belong to a run still going there"(^"a temp project with F, the guard holding G(4242, elsewhere.invalid), not held, last modified that many minutes ago, and stoic lock a.stoic --force-unlock", "accepted: stderr has 'note: removed a guard left by pid 4242 on elsewhere.invalid', the lock is written and the guard is gone, exit 0; rejected: after waiting 2 seconds, exit 1, the guard is kept and stderr has '--force-unlock only removes it once it's over 10 minutes old'", >10, +=11, +=120, -=9, -=9.5, +=>="{ exit: 0, note: 'note: removed a guard left by pid 4242 on elsewhere.invalid Ns ago (--force-unlock)', files: ['a.stoic', 'stoic.lock'] }", -=>="{ exit: 1, error: \"error: another stoic lock may be running on elsewhere.invalid: stoic.lock.lock was written there by pid 4242 Ns ago, and file locks may not reach across machines (a network filesystem), so this run can't tell. If none is running there, remove stoic.lock.lock; --force-unlock only removes it once it's over 10 minutes old\", files: ['a.stoic', 'stoic.lock.lock'] }")
+    #held_seconds"how long another run holds the guard"(
+      ^"a temp project with F, the guard held, holding G(4242, this host), and released after that many seconds, and stoic lock a.stoic run as it is taken",
+      "accepted: the run waits, then locks, exit 0; rejected: after waiting 2 seconds the run fails with 'another stoic lock is running', exit 1",
+      <2,
+      +=0.3,
+      -=4,
+      -=2.9,
+      +=>="{ exit: 0, files: ['a.stoic', 'stoic.lock'] }",
+      -=>="{ exit: 1, error: \"error: another stoic lock is running (pid 4242 on H, started Ns before this run asked): it still held stoic.lock.lock after waiting 2s; retry once it's done\", files: ['a.stoic'] }"
+    )
+    #other_host_minutes"how long ago a guard that no run here holds, naming another host, was last modified: file locks may not reach across machines on a network filesystem, so it may belong to a run still going there"(
+      ^"a temp project with F, the guard holding G(4242, elsewhere.invalid), not held, last modified that many minutes ago, and stoic lock a.stoic --force-unlock",
+      "accepted: stderr has 'note: removed a guard left by pid 4242 on elsewhere.invalid', the lock is written and the guard is gone, exit 0; rejected: after waiting 2 seconds, exit 1, the guard is kept and stderr has '--force-unlock only removes it once it's over 10 minutes old'",
+      >10,
+      +=11,
+      +=120,
+      -=9,
+      -=9.5,
+      +=>="{ exit: 0, note: 'note: removed a guard left by pid 4242 on elsewhere.invalid Ns ago (--force-unlock)', files: ['a.stoic', 'stoic.lock'] }",
+      -=>="{ exit: 1, error: \"error: another stoic lock may be running on elsewhere.invalid: stoic.lock.lock was written there by pid 4242 Ns ago, and file locks may not reach across machines (a network filesystem), so this run can't tell. If none is running there, remove stoic.lock.lock; --force-unlock only removes it once it's over 10 minutes old\", files: ['a.stoic', 'stoic.lock.lock'] }"
+    )
   />
   <file:temp
     #name=".LOCK.PID-N.tmp, e.g. .stoic.lock.123-0.tmp, written by the run with that pid"

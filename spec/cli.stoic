@@ -5,7 +5,13 @@
 <tool!:cli>
   <command:fmt
     @run="stoic fmt [--check] PATH... | stoic fmt [--check] -: rewrite each file (folders: every .stoic file under them, skipping hidden folders, target and node_modules) in the canonical layout, printing `formatted PATH` for each one that changed; `-` reads stdin and writes stdout. In the layout, an open tag wider than 100 columns (indentation included) gets one attribute per line, and an attribute that is still wider than 100 columns on its line, whose parentheses hold two or more parts (a field's rules and examples), gets one part per line too: the attribute up to and including `(` on its line, each part on a line of its own one level deeper, ending `,` but the last, then `)` back at the attribute's indentation, followed by whatever came after it (`=VALUE`, `->\"…\"`). --check writes nothing, prints each file that would change and exits 1 if any would, with `N file(s) would be reformatted; run `stoic fmt` on them` on stderr. A file with syntax errors is never touched: its diagnostics are printed, exit 1. A file whose first line ends in \\r\\n (a Windows checkout) is formatted as if its lines ended in \\n, and written with \\r\\n: formatting never changes a file's line endings."
-    #input"a spec"(^"formatting it, then formatting the output again", "accepted: both runs exit 0 and the second prints exactly what it was given", +=>="{ exits: [0, 0], lines_changed_by_second: 0 }", +"<a @go />", +"<b>\n  <c />\n</b>")
+    #input"a spec"(
+      ^"formatting it, then formatting the output again",
+      "accepted: both runs exit 0 and the second prints exactly what it was given",
+      +=>="{ exits: [0, 0], lines_changed_by_second: 0 }",
+      +"<a @go />",
+      +"<b>\n  <c />\n</b>"
+    )
     #paths"files and folders"
   />
   <command:init

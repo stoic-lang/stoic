@@ -10,7 +10,25 @@
   />
   <command:claim
     @run="stoic claim SEGMENT... --as NAME [--ttl DURATION] [--take-over] [--lock LOCK]: claim the segments of stoic.segments (beside LOCK, default stoic.lock) for the agent NAME (or STOIC_AGENT), all of them or none, never waiting. stdout has one line per segment, in the order given: `claimed S as NAME: claim T, until TIME` for a new claim, `renewed S as NAME: claim T, until TIME` when NAME holds it already (the token stays), or `took over S from H (claim U) as NAME: claim T, until TIME`; TIME is now plus DURATION (default 2h), and every new claim of one run has the same token T. Exit 0"
-    #ttl"DURATION: digits, then s, m, h or d, at most 100 years (36500d), so its expiry is always a time a claim can say and read back"(^"the claims shop, then stoic claim billing --as agent-a --ttl DURATION: the test reports the exit status", +"2h", +"30m", +"90s", +"1d", +"0s", +"36500d", -"2", -"h", -"-1h", -"2w", -"1.5h", -"36501d", -"3000000d", -"213503982334601d", +=>="0", -=>="2")
+    #ttl"DURATION: digits, then s, m, h or d, at most 100 years (36500d), so its expiry is always a time a claim can say and read back"(
+      ^"the claims shop, then stoic claim billing --as agent-a --ttl DURATION: the test reports the exit status",
+      +"2h",
+      +"30m",
+      +"90s",
+      +"1d",
+      +"0s",
+      +"36500d",
+      -"2",
+      -"h",
+      -"-1h",
+      -"2w",
+      -"1.5h",
+      -"36501d",
+      -"3000000d",
+      -"213503982334601d",
+      +=>="0",
+      -=>="2"
+    )
     @refuse="when a segment is held by another agent H under claim T: nothing is claimed, exit 1, and stderr is 'error: S is claimed by H (claim T, until TIME). Don't edit S's elements (E, F) or their tests.' and 'Next: stop and report \"S is held by H (claim T)\".'; once that claim has expired, 'error: S is claimed by H (claim T), which expired at TIME; a coordinator may take it over: stoic claim S --as NAME --take-over (H's relocks of S then fail verify as STALE)', the command naming --lock LOCK after --take-over when LOCK isn't stoic.lock; with --take-over before it expires, 'error: S is claimed by H (claim T) until TIME; it can be taken over only once it expires.' and the Next line; then 'nothing was claimed'"
     @needs="each an error, exit 1, its line ending '; nothing was claimed': no stoic.segments beside LOCK ('error: stoic claim needs stoic.segments beside stoic.lock, naming the segments'), a segment it doesn't have ('error: stoic.segments has no segment `S` (segments: A, B and C)'), one another agent owns there ('error: S is owned by O in stoic.segments; only O may claim it'), and a lock outside git ('error: claims live on the stoic-claims branch of a git repository, and DIR isn't in one'). No SEGMENT, and no NAME, are usage errors: 'error: stoic claim needs at least one segment' and 'error: stoic claim needs --as NAME (or STOIC_AGENT): the agent that holds the claim'; a bad DURATION is 'error: --ttl needs a duration like 30m, 2h or 1d, at most 36500d'"
   />

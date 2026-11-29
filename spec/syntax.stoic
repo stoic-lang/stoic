@@ -12,7 +12,36 @@
     @run="stoic [PATH... | -] [--format prose|spec|json]: compile one spec, from PATH or from stdin when no PATH is given or `-` (which can't be given with files: a usage error, 'error: `stoic -` compiles stdin alone; give files separately'). With no PATH and stdin a terminal (nothing piped or redirected in), it doesn't wait for a spec to be typed: it prints the usage, as stoic --help does, and exits 0; `-` reads stdin even from a terminal. Several files, or a folder (every .stoic file under it, sorted, as stoic lock walks one), compile each in turn: with prose or spec, each that compiles is printed after a line `==> PATH <==`, with a blank line between them; with json, stdout is one array with an object { file, spec } per file that compiles, spec being what json prints for it alone; the diagnostics of each go to stderr, and any error in any of them exits 1. For one file: prose (the default) is English sentences, spec a bullet tree, json the resolved model: always one object, `elements` (the top-level elements) and, only when the file has file-level kept comments, `comments`. Diagnostics go to stderr. With no error (warnings allowed) it exits 0 with the output on stdout; with any error it exits 1 and prints nothing on stdout."
     #or_value"`|null`, `|0`: one more value the field takes, whatever its limits say"
     #format("prose, spec or json")
-    #source"a whole spec"(^"compiling it", "accepted: exit 0, prose on stdout and no error on stderr; rejected: exit 1, an `error:` line on stderr and nothing on stdout", +"<a @clk @swipe_left @* />", +"<a <!-- c -->:x @<!-- c -->go />", +"<f:f #u(>=3, +\"12\") />", +"<f:f #u(>=1, -=-1, +\"-1\") />", +"<f:f #u(>=1, +=1e3, +=Infinity, -=-Infinity, -=null, -=NaN) />", +"<f:f #u(!\"1\", +=1) />", +"<f:f #name(>=3, -\"  a  \")->\"trimmed\" />", -"<button \"x\" />", -"<a></b>", -"<a #n(>10, <5) />", +"<f:f #n(>=5, <=5, +=5) />", +"<f:f #n(>5, <6, +\"5.5\", -\"abcdef\") />", +"<f:f #n(<0, +=-0.5, +\"-1\") />", +"<f:f #n(>4294967295, +=5e9) />", -"<f:f #n(>5, <5) />", -"<f:f #n(>=5, <5) />", -"<f:f #n(>5, <=5) />", -"<f:f #n(=5, >5) />", -"<a:x /><b->y />", -"<a:x->x />", -"<a:x /><a:x />", -"<form #email\"w\"!(\"email\") />", -"<f:f #u(>=3, -\"1e1\") />", -"<f:f #u(!\" \", -=true) />", +=>="{ exit: 0, errors: 0, stdout_empty: false }", -=>="{ exit: 1, errors: 1, stdout: '' }")
+    #source"a whole spec"(
+      ^"compiling it",
+      "accepted: exit 0, prose on stdout and no error on stderr; rejected: exit 1, an `error:` line on stderr and nothing on stdout",
+      +"<a @clk @swipe_left @* />",
+      +"<a <!-- c -->:x @<!-- c -->go />",
+      +"<f:f #u(>=3, +\"12\") />",
+      +"<f:f #u(>=1, -=-1, +\"-1\") />",
+      +"<f:f #u(>=1, +=1e3, +=Infinity, -=-Infinity, -=null, -=NaN) />",
+      +"<f:f #u(!\"1\", +=1) />",
+      +"<f:f #name(>=3, -\"  a  \")->\"trimmed\" />",
+      -"<button \"x\" />",
+      -"<a></b>",
+      -"<a #n(>10, <5) />",
+      +"<f:f #n(>=5, <=5, +=5) />",
+      +"<f:f #n(>5, <6, +\"5.5\", -\"abcdef\") />",
+      +"<f:f #n(<0, +=-0.5, +\"-1\") />",
+      +"<f:f #n(>4294967295, +=5e9) />",
+      -"<f:f #n(>5, <5) />",
+      -"<f:f #n(>=5, <5) />",
+      -"<f:f #n(>5, <=5) />",
+      -"<f:f #n(=5, >5) />",
+      -"<a:x /><b->y />",
+      -"<a:x->x />",
+      -"<a:x /><a:x />",
+      -"<form #email\"w\"!(\"email\") />",
+      -"<f:f #u(>=3, -\"1e1\") />",
+      -"<f:f #u(!\" \", -=true) />",
+      +=>="{ exit: 0, errors: 0, stdout_empty: false }",
+      -=>="{ exit: 1, errors: 1, stdout: '' }"
+    )
   />
   <command:tests
     @run="stoic tests PATH... [--format json]: list the tests the files (or every .stoic file under the folders) define. A header line `N tests. Implement each one, and report each result as `pass ID`, `fail ID: why` or `skip ID: why`, one per line.` (`1 test.` when N is 1), a blank line, then for each file its path and one line per test: two spaces, the ID padded with spaces to the widest ID in the file, two spaces, the summary. Width is display columns: a character takes one, a wide East Asian one (CJK, kana, Hangul, fullwidth forms) or an emoji two, and a combining mark none. With --format json: an array of { file, id, summary }."

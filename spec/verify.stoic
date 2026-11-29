@@ -12,8 +12,30 @@
     #lock_path"LOCK"
     #run_cmd"CMD, run by the shell after the results files are deleted; with one RESULTS it runs with STOIC_RESULTS set to that file's absolute path, where the reporters stoic harness prints write"
     #errors"one `ERROR` line, first on stdout, per path the lock names outside its folder, through a hidden folder, through a symlink (a folder on it, or the file itself, that is a symbolic link in the lock's folder, wherever it leads) or absolute (stoic lock never writes one: it locks the path a symlink leads to), per name two locked files define (see stoic lock), with --strict per problem verify can't enforce in a locked file (`ERROR    FILE:LINE: MESSAGE`, MESSAGE being the warning compiling the file gives: a test that checks no value, examples that report nothing, a rule without a witness) and, with --strict when the lock has roots, per .stoic file under a root that the lock doesn't list and per other lock of files under a root (each a WARNING without --strict); any fails verify, and the verdict adds `, E error(s)` after the counts"
-    #line"a line of results.txt, after a first line `pass f_u_accepts_ada`"(^"F locked, then stoic verify results.txt", "accepted: the file is read (whatever the verdict) with no `error:`; rejected: stderr is 'error: results.txt: line 2: …', the verdict is 'NOT verified: results.txt isn't a valid results file' and exit 1", +"pass t1", +"# a comment", +"   skip   t1   :   later  ", +"dispute t1: the ticket says done!", -"PASS t1", -"pass", -"pass t1 extra", -"<testcase name=\"t1\"/>", -"second", -"ok t1 twice", -"dispute t1", +=>="{ stderr: '', listed: 3 }", -=>="{ exit: 1, error_line: 2, verdict: \"NOT verified: results.txt isn't a valid results file\" }")
-    #run_exit"the status the --run command exits with, after writing R"(^"F locked, then stoic verify results.txt --run CMD with such a CMD", "accepted: verified, exit 0", +=0, +=3, +=>="{ exit: 0, verdict: 'verified: 3/3 locked tests passed (0 checked, 1 asserted only, 2 examples; 1 rule untested)' }")
+    #line"a line of results.txt, after a first line `pass f_u_accepts_ada`"(
+      ^"F locked, then stoic verify results.txt",
+      "accepted: the file is read (whatever the verdict) with no `error:`; rejected: stderr is 'error: results.txt: line 2: …', the verdict is 'NOT verified: results.txt isn't a valid results file' and exit 1",
+      +"pass t1",
+      +"# a comment",
+      +"   skip   t1   :   later  ",
+      +"dispute t1: the ticket says done!",
+      -"PASS t1",
+      -"pass",
+      -"pass t1 extra",
+      -"<testcase name=\"t1\"/>",
+      -"second",
+      -"ok t1 twice",
+      -"dispute t1",
+      +=>="{ stderr: '', listed: 3 }",
+      -=>="{ exit: 1, error_line: 2, verdict: \"NOT verified: results.txt isn't a valid results file\" }"
+    )
+    #run_exit"the status the --run command exits with, after writing R"(
+      ^"F locked, then stoic verify results.txt --run CMD with such a CMD",
+      "accepted: verified, exit 0",
+      +=0,
+      +=3,
+      +=>="{ exit: 0, verdict: 'verified: 3/3 locked tests passed (0 checked, 1 asserted only, 2 examples; 1 rule untested)' }"
+    )
   />
 </tool>
 
