@@ -13,7 +13,17 @@ homepage = "https://stoic-lang.org"
 readme = "README.md"
 keywords = ["spec", "ai-agents", "testing", "llm", "cli"]
 categories = ["command-line-utilities", "development-tools::testing", "compilers"]
-exclude = ["/site", "/editors/vscode", "/editors/nvim", "/editors/tree-sitter-stoic", "/editors/Makefile", "/docs/assets", "/.github"]
+# What the crate ships: the source, and the files src/ include_str!s (the guide
+# `stoic guide` prints, the workflow `stoic init` writes). Specs, tests, docs,
+# the site and the editors stay in the repository.
+include = [
+  "/src/**",
+  "/docs/WRITING.md",
+  "/editors/ci/stoic-verify.yml",
+  "/README.md",
+  "/LICENSE-APACHE",
+  "/LICENSE-MIT",
+]
 
 [lib]
 name = "stoic"
