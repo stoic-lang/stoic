@@ -67,8 +67,8 @@ relock command's paths with /`). The type is one of `feat`, `fix`, `perf`, `refa
 `fixup!` and `squash!` subjects pass too. Don't credit an AI agent: no `Co-Authored-By:`
 trailer naming one, and no "Generated with …" line.
 
-Releases come from these messages. release-please turns `feat`, `fix`, `perf`,
-`refactor` and `docs` commits into the changelog and the next version. To have the
+Releases come from these messages. release-plz turns `feat`, `fix`, `perf`,
+`refactor`, `docs` and `revert` commits into the changelog and the next version. To have the
 check run on every commit:
 
 ```sh
@@ -78,6 +78,46 @@ scripts/install-hooks.sh   # installs the commit-msg hook (scripts/hooks/commit-
 It writes only `commit-msg` and leaves the pre-commit gate (`stoic gate --install git`)
 alone. CI runs the same script on every commit of a pull request and on its title,
 because a squash merge commits the title.
+
+## Releases
+
+A release is a pull request you merge. On every push to `main`, release-plz
+(`release-plz.toml`) keeps a pull request named `chore: release vX.Y.Z` open: the
+next version in `Cargo.toml` and `Cargo.lock`, and its `CHANGELOG.md` entry, from
+the commits merged since the version on crates.io. Edit the entry in that pull
+request if it needs it. When it merges, release-plz publishes the crate
+`stoic-lang` to crates.io and pushes the tag `vX.Y.Z`. The tag starts cargo-dist
+(`dist-workspace.toml`, `.github/workflows/release.yml`), which builds `stoic` for
+macOS, Linux and Windows and publishes the GitHub release, with the archives,
+their checksums, the shell and PowerShell installers, and the Homebrew formula
+(pushed to `stoic-lang/homebrew-tap`). Don't tag by hand, except for the first
+release below. After changing `dist-workspace.toml`, run `dist generate` and
+commit the workflow it rewrites; `dist plan` lists what a release will contain.
+
+The repository needs these, once:
+
+- Secret `RELEASE_PLZ_TOKEN`: a fine-grained personal access token, for this
+  repository only, with Contents and Pull requests read and write. GitHub starts
+  no workflow for a tag or pull request made with the default `GITHUB_TOKEN`, so
+  without it the tag wouldn't build a release and the release pull request
+  wouldn't run CI.
+- Secret `HOMEBREW_TAP_TOKEN`: a fine-grained token for `stoic-lang/homebrew-tap`
+  (the repository must exist, with a default branch) with Contents read and
+  write.
+- On crates.io, Trusted Publishing for `stoic-lang`: in the crate's Settings,
+  add a GitHub publisher with owner `stoic-lang`, repository `stoic` and
+  workflow `release-plz.yml`. The release job then publishes with a short-lived
+  token from GitHub's OpenID Connect, and no crates.io token is stored.
+
+crates.io won't publish a crate's first version through Trusted Publishing, so
+0.1.0 is released by hand, from an up-to-date `main`:
+
+1. `cargo login` with a crates.io token that has the `publish-new` scope, then
+   `cargo publish`. Revoke the token afterwards.
+2. `git tag v0.1.0 && git push origin v0.1.0`. cargo-dist builds the release,
+   with the `0.1.0` entry in `CHANGELOG.md` as its notes.
+3. Set up Trusted Publishing as above. From then on, releases are the pull
+   request.
 
 ## Pull requests
 
