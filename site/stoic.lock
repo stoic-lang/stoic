@@ -6,7 +6,7 @@
   "files": [
     {
       "path": "spec/site.stoic",
-      "spec": "e53295c12eeb4dce9bf62724b3b6f63247add5eb779927761cf69082c3d2ee15",
+      "spec": "a24ff502de299f72dd4efc8a3e2f7b96ee1240776f832dee3a0428f6bbefdbc4",
       "rest": "29950a961ed6e75930418c5007296006bb220aef452500fd6fa127d90af9a645"
     }
   ],
@@ -462,6 +462,21 @@
         {
           "label": "shift",
           "value": "0"
+        }
+      ]
+    },
+    {
+      "id": "pages_fit",
+      "file": "spec/site.stoic",
+      "target": "steadiness",
+      "hash": "41a8bd2b87dee3375eccbe687fae778cfea42405806ff61f217c5808573742f7",
+      "own": "091d7155f61517569b00f51109029c2d8ecb84f785baa4d5544a036091a2737f",
+      "skeleton": "d971c83e63cdbeb93b925be7f96d41ebc36a6026e24dfeda87f74be7d9ef0c88",
+      "summary": "test of `steadiness`: given nothing; on measure with \"load every page at 360, 390, 820, 1024 and 1440 pixels wide\"; expect `wider` exactly \"[]\" (reported back and compared); expect \"each page and width where the page is wider than the window, so it scrolls sideways\" (not checked)",
+      "checks": [
+        {
+          "label": "wider",
+          "value": "[]"
         }
       ]
     },
@@ -1263,10 +1278,10 @@
       "id": "install_line",
       "file": "spec/site.stoic",
       "target": "start",
-      "hash": "1b7ddb63486434ad31090b2b72f768bdafd752a745504a7a550c62aaecef09bb",
-      "own": "eafaa5f31f48b4a7452024963ed0a6fe4ea17856179f0e35353a8aee9e6f241b",
+      "hash": "8a1c669e77913f209e883d9f73e132d4a5b133f1334a991c3bd88379f99067de",
+      "own": "91a9ee28ae3f54d562cd93c675b1926ce2e4a57fac3065f75127f1f234c9d961",
       "skeleton": "6119bf01fe344320d4deb991a486446e9e3aa743a520b909daf4c75616424e6e",
-      "summary": "test of `start`: given nothing; on audit with \"the landing page\"; expect `commands` exactly \"1\" (reported back and compared); expect `downloads` exactly \"['https://github.com/stoic-lang/stoic/releases/latest/download/stoic-lang-installer.sh']\" (reported back and compared); expect `cargo` exactly \"false\" (reported back and compared); expect \"commands: how many distinct commands the landing page's install lines show or copy; downloads: the URLs those commands fetch; cargo: whether any of them runs cargo\" (not checked)",
+      "summary": "test of `start`: given nothing; on audit with \"the landing page\"; expect `commands` exactly \"1\" (reported back and compared); expect `downloads` exactly \"['https://stoic-lang.org/install.sh']\" (reported back and compared); expect `cargo` exactly \"false\" (reported back and compared); expect \"commands: how many distinct commands the landing page's install lines show or copy; downloads: the URLs those commands fetch; cargo: whether any of them runs cargo\" (not checked)",
       "checks": [
         {
           "label": "commands",
@@ -1274,7 +1289,7 @@
         },
         {
           "label": "downloads",
-          "value": "['https://github.com/stoic-lang/stoic/releases/latest/download/stoic-lang-installer.sh']"
+          "value": "['https://stoic-lang.org/install.sh']"
         },
         {
           "label": "cargo",

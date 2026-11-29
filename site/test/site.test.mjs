@@ -797,6 +797,23 @@ try {
   for (const id of ['fonts_budget', 'fonts_preloaded']) failed(id, e);
 }
 
+// pages_fit: no page is wider than the window at phone, tablet and desktop widths.
+try {
+  await withBrowser(dist, async (page) => {
+    const wider = [];
+    for (const p of contentPages) {
+      for (const w of [360, 390, 820, 1024, 1440]) {
+        await page.goto(p.url, w, 900, { reduce: true });
+        const over = await page.eval(`document.documentElement.scrollWidth - document.documentElement.clientWidth`);
+        if (over > 1) wider.push(`${p.url} at ${w}px (${over}px too wide)`);
+      }
+    }
+    observe('pages_fit', 'wider', wider);
+  });
+} catch (e) {
+  failed('pages_fit', e);
+}
+
 // the hero: the headline on cue, the words clear of the field, no false controls.
 try {
   await withBrowser(dist, async (page) => {

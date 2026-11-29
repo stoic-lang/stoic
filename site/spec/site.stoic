@@ -205,6 +205,11 @@
   =>shift="0"
   =>"the summed layout-shift score, times 1000, rounded"
 />
+<test:pages_fit=steadiness
+  @measure="load every page at 360, 390, 820, 1024 and 1440 pixels wide"
+  =>wider="[]"
+  =>"each page and width where the page is wider than the window, so it scrolls sideways"
+/>
 <test:labels_keep_width=steadiness
   @measure="click each control whose label changes"
   =>resized="[]"
@@ -425,7 +430,7 @@
 <test:install_line=start
   @audit="the landing page"
   =>commands="1"
-  =>downloads="['https://github.com/stoic-lang/stoic/releases/latest/download/stoic-lang-installer.sh']"
+  =>downloads="['https://stoic-lang.org/install.sh']"
   =>cargo="false"
   =>"commands: how many distinct commands the landing page's install lines show or copy; downloads: the URLs those commands fetch; cargo: whether any of them runs cargo"
 />
