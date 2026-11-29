@@ -1,6 +1,6 @@
 ---
 title: Supporting Stoic
-description: Stoic is free and open source, and it will stay that way. A short note on the work behind it, what support would make possible, and how to give it if you'd like to.
+description: Stoic is free and open source, and it will stay that way. A short note on the work behind it, what support would make possible, and how to help today.
 kicker: Support
 ---
 
@@ -22,12 +22,12 @@ Mostly, time. Time to think a change through before making it. Time for the inte
 
 It would also keep Stoic independent. Support never buys influence over the language: nothing in it will be shaped around one company's needs because that company pays.
 
-If Stoic is useful to you, or just interesting, and you'd like it to keep going, you can support it below. If you do, thank you.
+## How to help today
 
-<!-- slot -->
+There is no way to give money yet. When there is one, it will be on this page. Until then, the help that counts most costs nothing.
 
-## Other ways to help
+[Star the repository](https://github.com/stoic-lang/stoic), so the next person fighting the same problem finds it. Use Stoic on real code, and [tell me where it broke](https://github.com/stoic-lang/stoic/issues): the spec, the command and what it printed are worth more than praise. Write a spec for something unusual and send it in. Point an agent at `stoic brief` and publish what happened, good or bad. And if you would rather fix a thing than report it, [contributions are welcome](https://github.com/stoic-lang/stoic/blob/main/CONTRIBUTING.md).
 
-Use it, and tell me where it broke. Write a spec for something unusual and send it in. Tell someone who is fighting the same problem. Point an agent at `stoic brief` and publish what happened, good or bad.
+If Stoic is useful to you, or just interesting, that is how to keep it going. If you do, thank you.
 
 To write to me about Stoic, for anything, the address is [emir@stoic-lang.org](mailto:emir@stoic-lang.org).

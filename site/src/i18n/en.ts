@@ -140,8 +140,8 @@ export const en = {
       'Stoic is free to use, for anything, forever. No account, no telemetry, no server: a single binary and a file in your repository. If it stops being useful, delete the file.',
     sponsorTitle: 'Supporting the work',
     sponsorBody:
-      'Stoic is made independently, in the time its author can give it. If it’s useful or interesting to you, you can support that time: careful language design, editor and CI integrations, reporters for more test runners. Support never buys a say in the language.',
-    sponsorCta: 'How to support it',
+      'Stoic is made independently, in the time its author can give it, and has no sponsors yet. If it’s useful or interesting to you, the help that counts today is using it, saying where it broke, and sending in what you fixed. Support will never buy a say in the language.',
+    sponsorCta: 'How to help',
   },
   final: {
     title: ['Say what you mean.', 'Then hold it.'],

@@ -7,7 +7,6 @@ import path from 'node:path';
 
 const dist = path.resolve('dist');
 const repo = 'https://github.com/stoic-lang/stoic'; // keep in sync with src/config.ts
-const sponsor = 'https://github.com/sponsors/stoic-lang';
 
 const walk = (dir) =>
   readdirSync(dir).flatMap((f) => {
@@ -92,7 +91,6 @@ writeFileSync(
 /gh            ${repo}  302
 /github        ${repo}  302
 /source        ${repo}  302
-/sponsor/gh    ${sponsor}  302
 /install       /docs/#install  302
 /start         /docs/  302
 /agent         /docs/start-with-an-agent/  302

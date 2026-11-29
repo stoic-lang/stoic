@@ -36,7 +36,7 @@ To change a locked token: edit `spec/site.stoic`, run `stoic check spec`, relock
 
 ## Configuration
 
-`src/config.ts` holds what changes between deployments: the domain (`https://stoic-lang.org`, or `SITE_URL` at build time), the repository (`github.com/stoic-lang/stoic`, which also sets the install command), the contact address, and the GitHub Sponsors and Open Collective accounts, which are still placeholders. `scripts/postbuild.mjs` repeats the repository and sponsor URLs for `_redirects`.
+`src/config.ts` holds what changes between deployments: the domain (`https://stoic-lang.org`, or `SITE_URL` at build time), the repository (`github.com/stoic-lang/stoic`, which also sets the install command), and the contact address. `scripts/postbuild.mjs` repeats the repository URL for `_redirects`. The support page links to no sponsorship account until Stoic has one of its own (spec: `no_borrowed_accounts`).
 
 ## Analytics
 
