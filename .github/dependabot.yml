@@ -26,3 +26,14 @@ updates:
     groups:
       editors:
         patterns: ["*"]
+  # The site (pnpm: Dependabot reads site/pnpm-lock.yaml).
+  - package-ecosystem: npm
+    directory: /site
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      site:
+        patterns: ["*"]
