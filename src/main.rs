@@ -130,7 +130,8 @@ OPTIONS:
     --role <ROLE>           brief: implementer (never edits the spec; the default) or owner
                             (changes the spec first, then relocks)
     --lang <LANG>           harness: node, python or sh
-    --out <PATH>            harness: write the reporter to PATH instead of stdout
+    --out <PATH>            harness: write the reporter to PATH instead of stdout (making its
+                            folders as needed)
     --force                 init: overwrite files that already exist; gate --install: replace
                             a skill folder someone edited
     --skill                 guide: print the agent skill (SKILL.md) instead
@@ -445,7 +446,7 @@ spec is a good place (--out stoic-results.cjs); --out warns about a path it woul
 OPTIONS:
     --lang <LANG>   node (CommonJS: keep it as a .cjs file), python (a module) or sh (a file
                     to source; there VALUE is written as given, and observe_text quotes text)
-    --out <PATH>    write it to PATH instead of stdout
+    --out <PATH>    write it to PATH instead of stdout (making its folders as needed)
     -h, --help      print this help
 ";
 
@@ -1150,7 +1151,12 @@ fn harness(o: Opts) -> ExitCode {
     match &o.out {
         None => print!("{text}"),
         Some(path) => {
-            if let Err(e) = std::fs::write(path, text) {
+            // The folders on the way to PATH are made as needed.
+            let made = match path.parent().filter(|d| !d.as_os_str().is_empty()) {
+                Some(dir) => std::fs::create_dir_all(dir),
+                None => Ok(()),
+            };
+            if let Err(e) = made.and_then(|()| std::fs::write(path, text)) {
                 eprintln!("error: writing {}: {e}", path.display());
                 return ExitCode::FAILURE;
             }

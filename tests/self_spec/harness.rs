@@ -153,13 +153,25 @@ spec_tests! {
         same("t/stoic_results.py", p.read("t/stoic_results.py"), printed)?;
         observe("stdout", o.stdout.trim_end())
     }
+    fn harness_out_makes_folders() {
+        let p = Project::new();
+        let printed = p.stoic(&["harness", "--lang", "node"]).stdout;
+        let path = "support/js/stoic-results.cjs";
+        let o = p.stoic(&["harness", "--lang", "node", "--out", path]);
+        o.exit(0)?;
+        o.err_empty()?;
+        same(path, p.read(path), printed)?;
+        observe("stdout", o.stdout.trim_end())?;
+        observe("exit", &o.code_value())
+    }
     fn harness_out_unwritable() {
         let p = Project::new();
-        let o = p.stoic(&["harness", "--lang", "sh", "--out", "missing/r.sh"]);
+        p.write("taken", "a file\n");
+        let o = p.stoic(&["harness", "--lang", "sh", "--out", "taken/r.sh"]);
         o.exit(1)?;
         o.out_empty()?;
-        o.err_starts("error: writing missing/r.sh: ")?;
-        ensure!(!p.exists("missing"), "the folder missing was created");
+        o.err_starts("error: writing taken/r.sh: ")?;
+        same("taken", p.read("taken").as_str(), "a file\n")?;
         observe("exit", &o.code_value())?;
         observe("files", &names(&p))
     }

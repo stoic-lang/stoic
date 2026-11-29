@@ -1114,7 +1114,7 @@ rewriting `{ ok: false }` as `{"ok": false}` lists none.
 
 `stoic harness --lang node|python|sh` prints a small reporter for the tests,
 in their language, so nobody hand-writes one (`--out PATH` writes it to a
-file instead):
+file instead, making the folders on the way to it):
 
 ```js
 // stoic harness --lang node --out stoic-results.cjs   (next to the spec, not under test/)
