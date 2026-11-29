@@ -927,6 +927,27 @@ spec_tests! {
         observe("summary", o.verdict())?;
         observe("exit", &o.code_value())
     }
+    fn ver_paths_from_here() {
+        let p = Project::new();
+        p.write("spec/a.stoic", FC);
+        p.write("results.txt", RC);
+        p.stoic(&["lock", "spec", "--lock", "spec/stoic.lock"]).exit(0)?;
+        p.edit("spec/a.stoic", "=>shown=\"done\"", "=>shown=\"done!\"")?;
+        let o = verify(&p, &["--lock", "spec/stoic.lock"]);
+        o.exit(1)?;
+        let inside = p.stoic_in("spec", &["verify", "../results.txt"]);
+        inside.exit(1)?;
+        let check = p.stoic(&["check", "spec", "--lock", "spec/stoic.lock"]);
+        check.exit(1)?;
+        let relock = p.stoic(&["lock", "spec", "--lock", "spec/stoic.lock"]);
+        relock.exit(0)?;
+        observe("drift", &drift(&o))?;
+        observe("value", &o.line("VALUE")?)?;
+        observe("inside", &inside.line("VALUE")?)?;
+        observe("check", &check.line("VALUE")?)?;
+        let value = relock.lines().into_iter().find(|l| l.starts_with("  value "));
+        observe("relock", value.ok_or_else(|| format!("no value line:\n{}", relock.stdout))?)
+    }
     fn ver_against_rename_needs_review() {
         let p = fc_with(RC)?;
         p.git_init()?;

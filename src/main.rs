@@ -309,7 +309,8 @@ stoic verify RESULTS... [--run CMD] [--lock LOCK] [--strict] [--against REF | --
 Check test results against the lock: fail on drift since the lock, and on any locked test
 that is missing, skipped, failed or reports a wrong value. Each checked value a drifted
 test changed since the lock gets a VALUE line, so a relock shows against --against REF.
-The verdict counts what a pass proves: tests with checked values, tests only asserted,
+Each FILE:LINE names the spec from the current folder (spec/a.stoic:2 for --lock
+spec/stoic.lock). The verdict counts what a pass proves: tests with checked values, tests only asserted,
 field examples, and rules no example tests. With stoic.segments beside the lock, each
 failing and drift line names its segment, and with --as NAME the verdict counts NAME's
 tests apart from others'. --against REF also checks who changed each segment, by
@@ -1773,7 +1774,9 @@ fn lock_cmd(o: Opts) -> ExitCode {
         }
         // Each expected value that moved, so the relock can't change one
         // quietly (a hand-edited lock's values, put back, show here too).
-        for v in lock::relock_values(&prev, &lock, &lines) {
+        let dir = lock_dir(&path);
+        for mut v in lock::relock_values(&prev, &lock, &lines) {
+            v.file = lock::shown_path(&dir, &v.file);
             println!("  value {v}");
         }
         if let Some(summary) = relock.summary() {

@@ -2227,16 +2227,32 @@ impl Report {
     }
 }
 
-/// Check the files in `lock` against the lock, then the test `cases` the run
-/// reported (read with [`parse_results`]) against the locked tests.
-pub fn verify(lock: &Lock, lock_dir: &Path, cases: &[Case], loader: &dyn Loader) -> Report {
-    verify_with(lock, lock_dir, cases, loader, None)
+/// `file`, a path `lock` records (relative to `lock_dir`, the lock's folder
+/// as the command was given it), as the lines verify, check and lock print
+/// name it: from the folder the command runs in. `spec/a.stoic` for a lock
+/// in `spec`, and `file` alone for one in the current folder.
+pub fn shown_path(lock_dir: &Path, file: &str) -> String {
+    let dir = lock_dir.to_string_lossy();
+    let dir = dir.trim_end_matches(['/', '\\']);
+    if dir.is_empty() || dir == "." {
+        return file.to_string();
+    }
+    format!("{dir}/{file}")
 }
 
-/// [`verify`], with `then` giving the tests as the specs `lock` was
-/// written from have them (see [`tests_at`]): where `lock` lacks a removed
-/// test's skeleton (written before them), it is taken from there, so a
-/// renamed test still pairs.
+/// Check the files in `lock` against the lock, then the test `cases` the run
+/// reported (read with [`parse_results`]) against the locked tests. The
+/// lines name each file as the lock records it.
+pub fn verify(lock: &Lock, lock_dir: &Path, cases: &[Case], loader: &dyn Loader) -> Report {
+    verify_in(lock, lock_dir, cases, loader, None, Path::new("."))
+}
+
+/// [`verify`] as `stoic verify` and `stoic check` run it, its lines naming
+/// each file from the folder the command runs in ([`shown_path`]), with
+/// `then` giving the tests as the specs `lock` was written from have them
+/// (see [`tests_at`]): where `lock` lacks a removed test's skeleton
+/// (written before them), it is taken from there, so a renamed test still
+/// pairs.
 pub fn verify_with(
     lock: &Lock,
     lock_dir: &Path,
@@ -2244,7 +2260,21 @@ pub fn verify_with(
     loader: &dyn Loader,
     then: Option<&dyn Fn() -> Vec<LockedTest>>,
 ) -> Report {
+    verify_in(lock, lock_dir, cases, loader, then, lock_dir)
+}
+
+/// [`verify_with`], its lines naming each file as [`shown_path`] does
+/// from `shown_from`.
+fn verify_in(
+    lock: &Lock,
+    lock_dir: &Path,
+    cases: &[Case],
+    loader: &dyn Loader,
+    then: Option<&dyn Fn() -> Vec<LockedTest>>,
+    shown_from: &Path,
+) -> Report {
     let mut report = Report::default();
+    let shown = |file: &str| shown_path(shown_from, file);
 
     // 0. A hand-edited lock may hold an ID twice: one report entry would
     // then satisfy both, so it's an error, never verified.
@@ -2277,12 +2307,12 @@ pub fn verify_with(
                     .find(|d| d.level == Level::Error)
                     .map(|d| d.message.clone());
                 report.drift.push(if lock_dir.join(&f.path).exists() {
-                    format!("{} doesn't compile: {}", f.path, first.unwrap_or_default())
+                    format!("{} doesn't compile: {}", shown(&f.path), first.unwrap_or_default())
                 } else {
                     format!(
                         "{} was removed (or moved) since it was locked: restore it, or relock \
                          without it",
-                        f.path
+                        shown(&f.path)
                     )
                 });
                 report.drift_about.push(everything_in(lock, &f.path));
@@ -2293,13 +2323,13 @@ pub fn verify_with(
                 // written: errors with --strict (see `Report::enforcement`).
                 report.enforcement.extend(
                     snap.enforcement()
-                        .map(|(d, line)| format!("{}:{line}: {}", f.path, d.message)),
+                        .map(|(d, line)| format!("{}:{line}: {}", shown(&f.path), d.message)),
                 );
                 if snap.spec != f.spec {
                     spec_changed.push((report.drift.len(), &f.path));
                     report
                         .drift
-                        .push(format!("{}: the spec changed since it was locked", f.path));
+                        .push(format!("{}: the spec changed since it was locked", shown(&f.path)));
                     // Said once the tests are compared, below.
                     report.drift_about.push(Vec::new());
                 }
@@ -2390,7 +2420,7 @@ pub fn verify_with(
                 });
                 report
                     .drift
-                    .push(format!("test `{}` was removed from {}", t.id, t.file));
+                    .push(format!("test `{}` was removed from {}", t.id, shown(&t.file)));
                 report.drift_about.push(changed(&t.file, &t.id));
             }
             Some(&i) if now.tests[i].hash != t.hash => {
@@ -2422,7 +2452,7 @@ pub fn verify_with(
                     .unwrap_or_default();
                 report
                     .values
-                    .extend(value_changes(&t.id, &t.checks, &c.checks, &t.file, &at));
+                    .extend(value_changes(&t.id, &t.checks, &c.checks, &shown(&t.file), &at));
             }
             // The definition is as locked, and it holds the checked values,
             // so the lock's copy of them must say the same. Nothing hashes
@@ -2448,8 +2478,10 @@ pub fn verify_with(
                 change: TestChange::Renamed,
             });
             report.drift.push(format!(
-                "test `{}` in {file} was renamed `{}` (same target and steps)",
-                p.id, c.id
+                "test `{}` in {} was renamed `{}` (same target and steps)",
+                p.id,
+                shown(file),
+                c.id
             ));
             let mut about = changed(file, &p.id);
             about.extend(changed(file, &c.id));
@@ -2462,7 +2494,7 @@ pub fn verify_with(
                 &format!("{} -> {}", p.id, c.id),
                 &p.checks,
                 &c.checks,
-                file,
+                &shown(file),
                 &at,
             ));
         } else if !locked.contains(&(file.as_str(), c.id.as_str())) {
@@ -2473,7 +2505,7 @@ pub fn verify_with(
             });
             report
                 .drift
-                .push(format!("test `{}` in {file} isn't locked", c.id));
+                .push(format!("test `{}` in {} isn't locked", c.id, shown(file)));
             report.drift_about.push(changed(file, &c.id));
         }
     }

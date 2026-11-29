@@ -844,7 +844,12 @@ Every checked value the relock changes gets a line too, before the count:
 the test (and label), the value before and after (`nothing` on the side
 that lacks it), and where it's written now. A relock never fails on one,
 since changing behaviour on purpose means changing a value, but it can't
-change one quietly, and a hand-edited value it puts back shows the same way:
+change one quietly, and a hand-edited value it puts back shows the same way.
+Where it's written is named from the folder the command runs in (the lock's
+folder as `--lock` gives it, then the path the lock records), so with
+`--lock spec/stoic.lock` it reads `spec/fees.stoic:5` and opens from there;
+`stoic verify` and `stoic check` name the files in their DRIFT, VALUE and
+ERROR lines the same way:
 
 ```
   ~ fee500  test of `fee`: given nothing; on call with "500"; expect exactly "45" (reported back and compared)
