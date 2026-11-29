@@ -205,7 +205,7 @@ pub fn lock_arg(lock: &Path) -> String {
     if lock == Path::new("stoic.lock") {
         String::new()
     } else {
-        format!(" --lock {}", lock.display())
+        format!(" --lock {}", lock::slashed(lock))
     }
 }
 
@@ -219,7 +219,7 @@ fn decide(o: &Options, dir: &Path) -> State {
                 format!("there is no {shown} yet"),
                 format!(
                     "spec first: write this ticket's spec in .stoic files, then lock it: stoic lock {}{}",
-                    dir.display(),
+                    lock::slashed(dir),
                     lock_arg(&o.lock)
                 ),
             );

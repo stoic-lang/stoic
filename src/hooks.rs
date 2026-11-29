@@ -7,6 +7,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::gate::{self, Options, Verdict};
+use crate::lock::slashed;
 
 /// A tool `--hook` and `--install` serve: its pre-write hook, checked
 /// against its own documentation (docs/research/06-agent-hooks.md).
@@ -295,11 +296,6 @@ fn paths_args(o: &Options) -> String {
         args.push_str(&format!(" --results {}", slashed(&o.results)));
     }
     args
-}
-
-/// `path` with `/` for every separator.
-fn slashed(path: &Path) -> String {
-    path.display().to_string().replace('\\', "/")
 }
 
 /// `--install TOOL`: one line per file, `Ok` when written or already there.

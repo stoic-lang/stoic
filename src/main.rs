@@ -2092,7 +2092,7 @@ fn claim_cmd(o: Opts) -> ExitCode {
                     let lock_arg = if path == Path::new("stoic.lock") {
                         String::new()
                     } else {
-                        format!(" --lock {}", path.display())
+                        format!(" --lock {}", stoic::lock::slashed(&path))
                     };
                     return Err(vec![format!(
                         "error: {w} is claimed by {} (claim {}), which expired at {}; a \
@@ -2342,7 +2342,7 @@ impl Review<'_> {
         let mut parts = vec!["stoic review".to_string()];
         parts.extend(self.o.positional.iter().cloned());
         if let Some(l) = &self.o.lock {
-            parts.push(format!("--lock {}", l.display()));
+            parts.push(format!("--lock {}", stoic::lock::slashed(l)));
         }
         parts.push(format!("--as {}", self.owner));
         parts.join(" ")
@@ -2426,7 +2426,7 @@ impl Review<'_> {
                 .o
                 .lock
                 .as_ref()
-                .map(|l| format!(" --lock {}", l.display()))
+                .map(|l| format!(" --lock {}", stoic::lock::slashed(l)))
                 .unwrap_or_default();
             println!(
                 "next: approved as {}; rerun the tests, then stoic verify {results}{lock}.",

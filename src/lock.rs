@@ -1733,6 +1733,12 @@ pub(crate) fn walk_ext(dir: &Path, ext: &str, out: &mut Vec<PathBuf>) -> std::io
     Ok(())
 }
 
+/// `path` with `/` between folders, as Stoic prints paths on every platform:
+/// a command it prints then pastes into any shell, Windows' too.
+pub fn slashed(path: &Path) -> String {
+    path.display().to_string().replace('\\', "/")
+}
+
 /// `path` as the lock stores it: relative to `base`, climbing with `../` when
 /// it lies outside, with `/` separators on every platform. Both are resolved
 /// against the current folder and symlinks first, so `specs/a.stoic` locked

@@ -374,8 +374,8 @@ pub fn other_locks(lock: &Lock, lock_path: &Path) -> Vec<OtherLock> {
 }
 
 /// What `lock` at `lock_path` (as given on the command line) covers, as
-/// paths from the current folder: its roots, then its files outside them.
-/// What [`relock_command`] relocks.
+/// paths from the current folder with `/` between folders on every platform:
+/// its roots, then its files outside them. What [`relock_command`] relocks.
 pub fn relock_paths(lock: &Lock, lock_path: &Path) -> Vec<String> {
     let lock_dir = lock_path
         .parent()
@@ -385,11 +385,11 @@ pub fn relock_paths(lock: &Lock, lock_path: &Path) -> Vec<String> {
     let mut args: Vec<String> = lock
         .roots
         .iter()
-        .map(|r| normalize(&lock_dir.join(r)).display().to_string())
+        .map(|r| crate::lock::slashed(&normalize(&lock_dir.join(r))))
         .collect();
     for (f, abs) in lock.files.iter().zip(locked_files(lock, lock_dir)) {
         if !roots.iter().any(|r| abs.starts_with(r)) {
-            args.push(normalize(&lock_dir.join(&f.path)).display().to_string());
+            args.push(crate::lock::slashed(&normalize(&lock_dir.join(&f.path))));
         }
     }
     args
@@ -398,12 +398,13 @@ pub fn relock_paths(lock: &Lock, lock_path: &Path) -> Vec<String> {
 /// The command that relocks `lock` at `lock_path` (as given on the command
 /// line) with what it covers: its roots, then its files outside them, as
 /// paths from the current folder, and `--lock` unless it's the default
-/// `stoic.lock`. `stoic lock spec --lock spec/stoic.lock`.
+/// `stoic.lock`. `stoic lock spec --lock spec/stoic.lock`. Its paths have `/`
+/// between folders on every platform, so it pastes into any shell.
 pub fn relock_command(lock: &Lock, lock_path: &Path) -> String {
     let mut args = relock_paths(lock, lock_path);
     if lock_path != Path::new("stoic.lock") {
         args.push("--lock".into());
-        args.push(lock_path.display().to_string());
+        args.push(crate::lock::slashed(lock_path));
     }
     format!("stoic lock {}", args.join(" "))
 }
