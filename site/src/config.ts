@@ -8,7 +8,8 @@ export const site = {
   contact: 'emir@stoic-lang.org',
   sponsor: 'https://github.com/sponsors/stoic-lang', // TODO: GitHub Sponsors account
   collective: 'https://opencollective.com/stoic', // TODO: Open Collective
-  install: 'cargo install --git https://github.com/stoic-lang/stoic stoic',
+  // The shell installer from the latest GitHub release (cargo-dist): no Rust needed.
+  install: "curl --proto '=https' --tlsv1.2 -LsSf https://github.com/stoic-lang/stoic/releases/latest/download/stoic-lang-installer.sh | sh",
   license: 'Free and open source',
   // Analytics is off unless one of these is set at build time (see README).
   analytics: {
