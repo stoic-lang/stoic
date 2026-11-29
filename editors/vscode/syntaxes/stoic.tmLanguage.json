@@ -1,0 +1,433 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "scopeName": "source.stoic",
+  "name": "Stoic",
+  "patterns": [{"include": "#comment"}, {"include": "#close-tag"}, {"include": "#open-tag"}],
+  "repository": {
+    "comment": {
+      "patterns": [{"include": "#kept-comment"}, {"include": "#plain-comment"}]
+    },
+    "kept-comment": {
+      "comment": "<!--! ... -->: a kept comment, shown to the implementer; ordinary comments stay private",
+      "name": "comment.block.documentation.stoic",
+      "begin": "<!--!",
+      "end": "-->",
+      "beginCaptures": {"0": {"name": "punctuation.definition.comment.begin.stoic"}},
+      "endCaptures": {"0": {"name": "punctuation.definition.comment.end.stoic"}}
+    },
+    "plain-comment": {
+      "name": "comment.block.stoic",
+      "begin": "<!--",
+      "end": "-->",
+      "beginCaptures": {"0": {"name": "punctuation.definition.comment.begin.stoic"}},
+      "endCaptures": {"0": {"name": "punctuation.definition.comment.end.stoic"}}
+    },
+    "close-tag": {
+      "name": "meta.tag.close.stoic",
+      "match": "(</)\\s*([\\p{L}_][\\p{L}\\p{N}_]*)?\\s*(>)",
+      "captures": {
+        "1": {"name": "punctuation.definition.tag.begin.stoic"},
+        "2": {"name": "entity.name.tag.stoic"},
+        "3": {"name": "punctuation.definition.tag.end.stoic"}
+      }
+    },
+    "open-tag": {
+      "name": "meta.tag.stoic",
+      "begin": "(<)([\\p{L}_][\\p{L}\\p{N}_]*)",
+      "beginCaptures": {
+        "1": {"name": "punctuation.definition.tag.begin.stoic"},
+        "2": {"name": "entity.name.tag.stoic"}
+      },
+      "end": "(/>)|(>)|(?=<[\\p{L}_/])",
+      "endCaptures": {
+        "1": {"name": "punctuation.definition.tag.end.self-closing.stoic"},
+        "2": {"name": "punctuation.definition.tag.end.stoic"}
+      },
+      "patterns": [
+        {"include": "#comment"},
+        {"include": "#element-strictness"},
+        {"include": "#repeat"},
+        {"include": "#element-note"},
+        {"include": "#element-name"},
+        {"include": "#element-reuse"},
+        {"include": "#event"},
+        {"include": "#field"},
+        {"include": "#checked-expectation"},
+        {"include": "#expectation"},
+        {"include": "#given"},
+        {"include": "#binding"},
+        {"include": "#stray-string"},
+        {"include": "#unterminated-string"}
+      ]
+    },
+    "element-strictness": {
+      "comment": "<form!>, <form?>: strictness, right after the tag",
+      "match": "\\G[!?]",
+      "captures": {"0": {"patterns": [{"include": "#strictness"}]}}
+    },
+    "strictness": {
+      "comment": "`!` strict, `?` can bend: touching the name it marks",
+      "patterns": [
+        {"name": "storage.modifier.strictness.strict.stoic", "match": "!"},
+        {"name": "storage.modifier.strictness.soft.stoic", "match": "\\?"}
+      ]
+    },
+    "repeat": {
+      "comment": "`*` right after the tag (or its marker or note): one per entry of the parent's data",
+      "name": "keyword.operator.repeat.stoic",
+      "match": "(?<=[\\p{L}\\p{N}_\"'!?])\\*"
+    },
+    "element-note": {
+      "comment": "<button\"pill shaped\">, <row*\"zebra stripes\">: a note on the element",
+      "match": "(?<=[\\p{L}\\p{N}_*!?])(?:\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*')",
+      "captures": {"0": {"patterns": [{"include": "#note-string"}]}}
+    },
+    "element-name": {
+      "comment": "`:name` makes the element reusable",
+      "match": "(:)([\\p{L}_][\\p{L}\\p{N}_]*)",
+      "captures": {"1": {"name": "punctuation.separator.name.stoic"}, "2": {"name": "entity.name.type.stoic"}}
+    },
+    "element-reuse": {
+      "comment": "`->ref` pulls in another element: ->like, ->ui.buttons.like, ->my-ui.\"buttons v2\".like",
+      "match": "(->)((?:[\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*|\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*')(?:\\.(?:[\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*|\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*'))*)?",
+      "captures": {
+        "1": {"name": "keyword.operator.reuse.stoic"},
+        "2": {"name": "meta.reference.stoic", "patterns": [{"include": "#ref-parts"}]}
+      }
+    },
+    "ref-parts": {
+      "patterns": [
+        {"name": "punctuation.accessor.stoic", "match": "\\."},
+        {"include": "#string-reference"},
+        {"name": "entity.name.type.reference.stoic", "match": "[\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*"}
+      ]
+    },
+    "string-reference": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.reference.stoic",
+          "match": "\"(?:[^\"\\\\]|\\\\.)*\"",
+          "captures": {"0": {"patterns": [{"include": "#escape"}]}}
+        },
+        {
+          "name": "string.quoted.single.reference.stoic",
+          "match": "'(?:[^'\\\\]|\\\\.)*'",
+          "captures": {"0": {"patterns": [{"include": "#escape"}]}}
+        }
+      ]
+    },
+    "binding": {
+      "comment": "`=x`, `=\"employees\"`, `=forms.signup`: what the element is bound to",
+      "match": "(=)(?!>)\\s*(?:(\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*')|([\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*(?:\\.[\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*)*))",
+      "captures": {
+        "1": {"name": "keyword.operator.assignment.binding.stoic"},
+        "2": {"name": "string.quoted.binding.stoic", "patterns": [{"include": "#escape"}]},
+        "3": {
+          "name": "variable.other.binding.stoic",
+          "patterns": [{"name": "punctuation.accessor.stoic", "match": "\\."}]
+        }
+      }
+    },
+    "event": {
+      "comment": "@click, @&submit, @~hover, @~+click, @~-click, @*, @-click (removal), @submit! / @hover? (strictness), with a note and a handler",
+      "match": "(@)(-)?((?:&|~[+-]?)*)([\\p{L}_][\\p{L}\\p{N}_]*|\\*)?([!?])?(\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*')?(?:(=)(?!>)(\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*'|[\\p{L}_][\\p{L}\\p{N}_]*))?",
+      "captures": {
+        "1": {"name": "keyword.operator.event.stoic"},
+        "2": {"name": "keyword.operator.removal.stoic"},
+        "3": {"patterns": [{"include": "#modifier"}]},
+        "4": {"name": "entity.other.attribute-name.event.stoic"},
+        "5": {"patterns": [{"include": "#strictness"}]},
+        "6": {"patterns": [{"include": "#note-string"}]},
+        "7": {"name": "keyword.operator.assignment.handler.stoic"},
+        "8": {"patterns": [{"include": "#handler"}]}
+      }
+    },
+    "modifier": {
+      "patterns": [
+        {"name": "storage.modifier.background.stoic", "match": "&"},
+        {"name": "storage.modifier.animation.quick.stoic", "match": "~\\+"},
+        {"name": "storage.modifier.animation.slow.stoic", "match": "~-"},
+        {"name": "storage.modifier.animation.stoic", "match": "~"}
+      ]
+    },
+    "handler": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.handler.stoic",
+          "match": "\"(?:[^\"\\\\]|\\\\.)*\"",
+          "captures": {"0": {"patterns": [{"include": "#escape"}]}}
+        },
+        {
+          "name": "string.quoted.single.handler.stoic",
+          "match": "'(?:[^'\\\\]|\\\\.)*'",
+          "captures": {"0": {"patterns": [{"include": "#escape"}]}}
+        },
+        {"name": "entity.name.function.handler.stoic", "match": "[\\p{L}_][\\p{L}\\p{N}_]*"}
+      ]
+    },
+    "field": {
+      "comment": "#name (! | ?)? note? (=value)? (args)? (=value)? (->\"transform\" | ->field)?; #-name removes a field",
+      "name": "meta.field.stoic",
+      "begin": "(#)(-)?([\\p{L}_][\\p{L}\\p{N}_]*)([!?])?",
+      "beginCaptures": {
+        "1": {"name": "keyword.operator.field.stoic"},
+        "2": {"name": "keyword.operator.removal.stoic"},
+        "3": {"name": "variable.other.field.stoic"},
+        "4": {"patterns": [{"include": "#strictness"}]}
+      },
+      "end": "(?=[\\s/>@#<]|$)",
+      "patterns": [
+        {
+          "match": "\\G(?:\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*')",
+          "captures": {"0": {"patterns": [{"include": "#note-string"}]}}
+        },
+        {"include": "#field-value"},
+        {"include": "#args"},
+        {"include": "#field-transform"},
+        {"include": "#stray-string"},
+        {"include": "#unterminated-string"}
+      ]
+    },
+    "field-value": {
+      "comment": "#react=\"^19\" is a value; #database=db.users refers to an element",
+      "match": "(=)(?!>)(?:(\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*')(?!\\.)|((?:[\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*|\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*')(?:\\.(?:[\\p{L}\\p{N}_]+(?:-[\\p{L}\\p{N}_]+)*|\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*'))*))",
+      "captures": {
+        "1": {"name": "keyword.operator.assignment.value.stoic"},
+        "2": {"name": "string.quoted.value.stoic", "patterns": [{"include": "#escape"}]},
+        "3": {"name": "variable.other.reference.stoic", "patterns": [{"include": "#ref-parts"}]}
+      }
+    },
+    "field-transform": {
+      "comment": "#name->\"lowercased\" is a transform; #lastname->firstname inherits firstname's rules",
+      "match": "(->)(?:(\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*')|([\\p{L}_][\\p{L}\\p{N}_]*))?",
+      "captures": {
+        "1": {"name": "keyword.operator.transform.stoic"},
+        "2": {"name": "string.quoted.transform.stoic", "patterns": [{"include": "#escape"}]},
+        "3": {"name": "variable.other.field.inherited.stoic"}
+      }
+    },
+    "args": {
+      "name": "meta.args.stoic",
+      "begin": "\\(",
+      "end": "\\)|(?=[@#]|/>|<[\\p{L}_/])",
+      "beginCaptures": {"0": {"name": "punctuation.section.args.begin.stoic"}},
+      "endCaptures": {"0": {"name": "punctuation.section.args.end.stoic"}},
+      "patterns": [
+        {"include": "#verdict"},
+        {"include": "#literal-example"},
+        {"include": "#or-value"},
+        {"include": "#example"},
+        {"include": "#checked-expectation"},
+        {"include": "#given"},
+        {"include": "#limit"},
+        {"include": "#forbid"},
+        {"include": "#actions"},
+        {"include": "#capability"},
+        {"include": "#rule"},
+        {"name": "punctuation.separator.comma.stoic", "match": ","},
+        {"include": "#unterminated-string"}
+      ]
+    },
+    "example": {
+      "comment": "+\"ada\" must be accepted, -\"a b\" rejected: each one is a test",
+      "patterns": [
+        {
+          "name": "markup.inserted.example.stoic",
+          "match": "(\\+)\\s*(\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*')",
+          "captures": {
+            "1": {"name": "punctuation.definition.inserted.stoic"},
+            "2": {"name": "string.quoted.example.stoic", "patterns": [{"include": "#escape"}]}
+          }
+        },
+        {
+          "name": "markup.deleted.example.stoic",
+          "match": "(-)\\s*(\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*')",
+          "captures": {
+            "1": {"name": "punctuation.definition.deleted.stoic"},
+            "2": {"name": "string.quoted.example.stoic", "patterns": [{"include": "#escape"}]}
+          }
+        }
+      ]
+    },
+    "verdict": {
+      "comment": "+=>=\"{ ok: true }\", -=>=\"{ ok: false }\": what each accepted (rejected) example reports, a checked value; `+=>`/`-=>` is one token",
+      "patterns": [
+        {
+          "name": "markup.inserted.verdict.stoic",
+          "match": "(\\+=>)\\s*(=)\\s*(\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*')?",
+          "captures": {
+            "1": {"name": "punctuation.definition.inserted.stoic"},
+            "2": {"name": "keyword.operator.expectation.checked.stoic"},
+            "3": {"name": "string.quoted.expectation.checked.stoic", "patterns": [{"include": "#escape"}]}
+          }
+        },
+        {
+          "name": "markup.deleted.verdict.stoic",
+          "match": "(-=>)\\s*(=)\\s*(\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*')?",
+          "captures": {
+            "1": {"name": "punctuation.definition.deleted.stoic"},
+            "2": {"name": "keyword.operator.expectation.checked.stoic"},
+            "3": {"name": "string.quoted.expectation.checked.stoic", "patterns": [{"include": "#escape"}]}
+          }
+        }
+      ]
+    },
+    "literal-example": {
+      "comment": "+=1, -=-1.5, -=1e3, -=NaN: an example that is a value, not text; the value touches the `=`",
+      "patterns": [
+        {
+          "name": "markup.inserted.example.literal.stoic",
+          "match": "(\\+=)(?:((?:[+-]?(?:[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?|Infinity)|true|false|null|NaN))(?![\\p{L}\\p{N}_.+-])|([\\p{L}\\p{N}_.+-]*))",
+          "captures": {
+            "1": {"name": "punctuation.definition.inserted.stoic"},
+            "2": {"patterns": [
+              {"name": "constant.numeric.example.stoic", "match": "[+-]?(?:[0-9][0-9.eE+-]*|Infinity)"},
+              {"name": "constant.language.example.stoic", "match": "true|false|null|NaN"}
+            ]},
+            "3": {"name": "invalid.illegal.literal.stoic"}
+          }
+        },
+        {
+          "name": "markup.deleted.example.literal.stoic",
+          "match": "(\\-=)(?:((?:[+-]?(?:[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?|Infinity)|true|false|null|NaN))(?![\\p{L}\\p{N}_.+-])|([\\p{L}\\p{N}_.+-]*))",
+          "captures": {
+            "1": {"name": "punctuation.definition.deleted.stoic"},
+            "2": {"patterns": [
+              {"name": "constant.numeric.example.stoic", "match": "[+-]?(?:[0-9][0-9.eE+-]*|Infinity)"},
+              {"name": "constant.language.example.stoic", "match": "true|false|null|NaN"}
+            ]},
+            "3": {"name": "invalid.illegal.literal.stoic"}
+          }
+        }
+      ]
+    },
+    "or-value": {
+      "comment": "|null, |0: a value the field also takes, whatever its limits say; the value touches the `|`",
+      "name": "meta.or-value.stoic",
+      "match": "(\\|)(?:((?:[+-]?(?:[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?|Infinity)|true|false|null|NaN))(?![\\p{L}\\p{N}_.+-])|([\\p{L}\\p{N}_.+-]*))",
+      "captures": {
+        "1": {"name": "keyword.operator.or.stoic"},
+        "2": {"patterns": [
+          {"name": "constant.numeric.or.stoic", "match": "[+-]?(?:[0-9][0-9.eE+-]*|Infinity)"},
+          {"name": "constant.language.or.stoic", "match": "true|false|null|NaN"}
+        ]},
+        "3": {"name": "invalid.illegal.literal.stoic"}
+      }
+    },
+    "limit": {
+      "comment": ">1, >=3, <=32, =4",
+      "match": "(>=|<=|>|<|=)\\s*([0-9]+)?",
+      "captures": {
+        "1": {"name": "keyword.operator.comparison.stoic"},
+        "2": {"name": "constant.numeric.stoic"}
+      }
+    },
+    "forbid": {
+      "comment": "!\" \": must not contain",
+      "match": "(!)\\s*(\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*')?",
+      "captures": {
+        "1": {"name": "keyword.operator.negation.stoic"},
+        "2": {"name": "string.quoted.rule.stoic", "patterns": [{"include": "#escape"}]}
+      }
+    },
+    "actions": {
+      "comment": "[add, remove\"soft delete\", update]: actions",
+      "name": "meta.actions.stoic",
+      "begin": "\\[",
+      "end": "\\]|(?=[)@#]|/>|<[\\p{L}_/])",
+      "beginCaptures": {"0": {"name": "punctuation.section.actions.begin.stoic"}},
+      "endCaptures": {"0": {"name": "punctuation.section.actions.end.stoic"}},
+      "patterns": [
+        {
+          "match": "([\\p{L}_][\\p{L}\\p{N}_]*)(\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*')?",
+          "captures": {
+            "1": {"name": "support.function.action.stoic"},
+            "2": {"patterns": [{"include": "#note-string"}]}
+          }
+        },
+        {"name": "punctuation.separator.comma.stoic", "match": ","},
+        {"include": "#stray-string"},
+        {"include": "#unterminated-string"}
+      ]
+    },
+    "capability": {
+      "comment": "sort, filter\"by region\", primary: free words, with an optional note",
+      "match": "([\\p{L}_][\\p{L}\\p{N}_]*)(\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*')?",
+      "captures": {
+        "1": {"name": "support.function.capability.stoic"},
+        "2": {"patterns": [{"include": "#note-string"}]}
+      }
+    },
+    "rule": {
+      "comment": "(\"email\"): a quoted rule, passed through verbatim",
+      "patterns": [
+        {"name": "constant.numeric.stoic", "match": "\\b[0-9]+\\b"},
+        {
+          "name": "string.quoted.double.rule.stoic",
+          "match": "\"(?:[^\"\\\\]|\\\\.)*\"",
+          "captures": {"0": {"patterns": [{"include": "#escape"}]}}
+        },
+        {
+          "name": "string.quoted.single.rule.stoic",
+          "match": "'(?:[^'\\\\]|\\\\.)*'",
+          "captures": {"0": {"patterns": [{"include": "#escape"}]}}
+        }
+      ]
+    },
+    "given": {
+      "comment": "^\"ada signed up\": a step before a test's action, in plain words",
+      "match": "(\\^)\\s*(\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*')?",
+      "captures": {
+        "1": {"name": "keyword.operator.given.stoic"},
+        "2": {"name": "string.quoted.given.stoic", "patterns": [{"include": "#escape"}]}
+      }
+    },
+    "checked-expectation": {
+      "comment": "=>=\"{ ok: true }\", =>total=\"1800\": an exact value the test reports back, compared by stoic verify",
+      "match": "(=>)\\s*(?:([\\p{L}_][\\p{L}\\p{N}_]*)\\s*)?(=)(?!>)\\s*(\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*')?",
+      "captures": {
+        "1": {"name": "keyword.operator.expectation.stoic"},
+        "2": {"name": "entity.name.label.expectation.stoic"},
+        "3": {"name": "keyword.operator.expectation.checked.stoic"},
+        "4": {"name": "string.quoted.expectation.checked.stoic", "patterns": [{"include": "#escape"}]}
+      }
+    },
+    "expectation": {
+      "comment": "=>\"account exists\" must happen, =>!\"error shown\" must not",
+      "match": "(=>!?)\\s*(\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*')?",
+      "captures": {
+        "1": {
+          "name": "keyword.operator.expectation.stoic",
+          "patterns": [{"name": "keyword.operator.expectation.negated.stoic", "match": "!"}]
+        },
+        "2": {"name": "string.quoted.expectation.stoic", "patterns": [{"include": "#escape"}]}
+      }
+    },
+    "note-string": {
+      "comment": "a quoted string touching the word before it fine-tunes that word",
+      "patterns": [
+        {
+          "name": "string.quoted.double.note.stoic",
+          "match": "\"(?:[^\"\\\\]|\\\\.)*\"",
+          "captures": {"0": {"patterns": [{"include": "#escape"}]}}
+        },
+        {
+          "name": "string.quoted.single.note.stoic",
+          "match": "'(?:[^'\\\\]|\\\\.)*'",
+          "captures": {"0": {"patterns": [{"include": "#escape"}]}}
+        }
+      ]
+    },
+    "stray-string": {
+      "comment": "<button \"x\">: a string that isn't touching a word is an error",
+      "name": "invalid.illegal.stray-string.stoic",
+      "match": "\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^'\\\\]|\\\\.)*'"
+    },
+    "unterminated-string": {
+      "comment": "strings don't span lines",
+      "name": "invalid.illegal.unterminated-string.stoic",
+      "match": "[\"'].*$"
+    },
+    "escape": {"name": "constant.character.escape.stoic", "match": "\\\\."}
+  }
+}

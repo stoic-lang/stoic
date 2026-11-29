@@ -1,0 +1,17 @@
+{
+  "grammars": [
+    {
+      "name": "stoic",
+      "camelcase": "Stoic",
+      "scope": "source.stoic",
+      "path": ".",
+      "file-types": ["stoic"],
+      "highlights": "queries/highlights.scm"
+    }
+  ],
+  "metadata": {
+    "version": "0.1.0",
+    "license": "MIT OR Apache-2.0",
+    "description": "Stoic spec grammar for tree-sitter"
+  }
+}
