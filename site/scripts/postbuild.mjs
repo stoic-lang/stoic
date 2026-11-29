@@ -92,6 +92,8 @@ writeFileSync(
 /github        ${repo}  302
 /source        ${repo}  302
 /install       /docs/#install  302
+/install.sh    https://github.com/stoic-lang/stoic/releases/latest/download/stoic-lang-installer.sh  302
+/install.ps1   https://github.com/stoic-lang/stoic/releases/latest/download/stoic-lang-installer.ps1  302
 /start         /docs/  302
 /agent         /docs/start-with-an-agent/  302
 /syntax        /docs/glyphs/  301

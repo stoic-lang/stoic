@@ -91,6 +91,7 @@ em, .em { font-style: italic; }
 .num { font-variant-numeric: tabular-nums lining-nums; }
 code, kbd, samp { font-family: var(--font-mono); font-size: 0.9em; }
 :not(pre) > code {
+  overflow-wrap: anywhere;
   padding: 0.08em 0.3em;
   border-radius: var(--r-1);
   background: var(--bg-2);

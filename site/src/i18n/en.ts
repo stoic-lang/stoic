@@ -31,7 +31,7 @@ export const en = {
     forAgents: 'For agents',
     markdown: 'Read as Markdown',
     copyForAgent: 'Copy for your agent',
-    copyPage: 'Copy page as Markdown',
+    copyPage: 'Copy as Markdown',
     openIn: (name: string) => `Open in ${name}`,
     edit: 'Edit this page',
     prev: 'Previous',

@@ -310,7 +310,7 @@ const letters = t.hero.title.map((word) =>
     margin-top: var(--space-xl); align-items: end;
   }
   .lede { grid-column: 1 / span 6; max-width: 34ch; color: var(--fg); }
-  .ctas { min-width: 0; grid-column: 8 / -1; display: grid; gap: var(--space-s); justify-items: start; }
+  .ctas { min-width: 0; grid-column: 8 / -1; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-s); justify-items: start; }
   .row { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
   .free { font-size: var(--step-n1); color: var(--fg-2); }
   .agent-start { font-size: var(--step-0); color: var(--fg-2); }

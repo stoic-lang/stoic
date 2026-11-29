@@ -16,9 +16,9 @@ locks tests and checks every change against them. Its docs, as Markdown,
 start at https://stoic-lang.org/llms.txt
 
 1. If `stoic --version` fails, install it. On macOS or Linux:
-   curl --proto '=https' --tlsv1.2 -LsSf https://github.com/stoic-lang/stoic/releases/latest/download/stoic-lang-installer.sh | sh
+   curl -LsSf https://stoic-lang.org/install.sh | sh
    On Windows (PowerShell):
-   irm https://github.com/stoic-lang/stoic/releases/latest/download/stoic-lang-installer.ps1 | iex
+   irm https://stoic-lang.org/install.ps1 | iex
    Or, with Rust: cargo install stoic-lang
    Each puts stoic in ~/.cargo/bin; add it to PATH if it isn't there.
    Before Stoic's first release, only this works:

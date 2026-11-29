@@ -143,8 +143,9 @@ const agentPrompt = `Read ${new URL(twinHref(page.slug), site.url).href} (the St
   .toc a { display: block; padding: 0.2em 0 0.2em var(--space-xs); margin-left: -1px; border-left: 1px solid transparent; text-decoration: none; color: var(--fg-2); font-size: var(--step-n1); line-height: 1.35; transition: color var(--d-1) var(--ease-out), border-color var(--d-2) var(--ease-out); }
   .toc a:hover { color: var(--fg); }
   .toc a[data-on] { color: var(--fg); border-color: var(--ok); }
-  .agentbox { display: grid; gap: var(--space-xs); justify-items: start; padding: var(--space-s); border: var(--hairline) solid var(--rule); border-radius: var(--r-3); font-size: var(--step-n1); }
+  .agentbox { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); justify-items: start; padding: var(--space-s); border: var(--hairline) solid var(--rule); border-radius: var(--r-3); font-size: var(--step-n1); }
   .agentbox a { color: var(--link); }
+  .agentbox .btn { justify-self: stretch; white-space: normal; }
   .btn.small { font-size: var(--step-n1); padding: 0.5em 0.8em; }
 
   @media (max-width: 79.99em) {
