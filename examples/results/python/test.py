@@ -58,5 +58,6 @@ def _():
     assert "ada" in accounts, "no account for ada"
 
 
-with open("results.txt", "w") as f:
+# newline="\n": results.txt ends its lines in "\n" on Windows too.
+with open("results.txt", "w", newline="\n") as f:
     f.write("\n".join(lines) + "\n")
