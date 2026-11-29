@@ -117,8 +117,7 @@ Between `@` and the event: `~` is an animation (`~+` quick, `~-` slow) and `&` r
 `+"…"` must be accepted and `-"…"` rejected. `+=1` and `-=1.5` are values rather than text. Each example is a test, with an ID like `signup_username_rejects_ad`. `+=>="…"` and `-=>="…"` say what accepting and rejecting reports, as checked values.
 
 ```stoic
-<form:signup #username(>=3, +"ada", -"ad",
-  +=>="'ok'", -=>="'TOO_SHORT'") />
+<form:signup #username(>=3, +"ada", -"ad", +=>="'ok'", -=>="'TOO_SHORT'") />
 ```
 
 ## Given

@@ -26,8 +26,13 @@ export const domains = [
     label: 'Infrastructure',
     file: 'infra.stoic',
     blurb: 'Services, limits and what happens when things fail. Reuse with ->, and say what to leave out.',
-    source: `<service:api=container #image="ghcr.io/acme/api" #replicas(>=3, <=10) #region("eu-west-1")
-  @deploy="roll out one zone at a time" @crash="restart and page oncall" />
+    source: `<service:api=container
+  #image="ghcr.io/acme/api"
+  #replicas(>=3, <=10)
+  #region("eu-west-1")
+  @deploy="roll out one zone at a time"
+  @crash="restart and page oncall"
+/>
 <service:worker->api @-crash #replicas(>=1, <=4) @&message="process jobs from the queue" />`,
   },
   {
@@ -47,9 +52,11 @@ export const domains = [
     file: 'cart.stoic',
     blurb: 'Methods, their errors in check order, and examples that are tests, each reporting a value verify compares.',
     source: `<module!:cart #file="cart.mjs" #export="createCart(catalog)">
-  <method:add @call="add(sku, qty = 1)" #errors="UNKNOWN_SKU, then QTY"
-    #qty("an integer", ^"on a fresh cart, add('apple', value)", >=1, <=99,
-      +=1, +=99, -=0, -=100, +=>="{ ok: true }", -=>="{ ok: false, error: 'QTY' }") />
+  <method:add
+    @call="add(sku, qty = 1)"
+    #errors="UNKNOWN_SKU, then QTY"
+    #qty(>=1, <=99, +=1, +=99, -=0, -=100, +=>="{ ok: true }", -=>="{ ok: false, error: 'QTY' }")
+  />
 </module>`,
   },
   {

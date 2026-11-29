@@ -39,8 +39,14 @@ Tables, relations and the rules on each column. `#user=users` refers to the `use
 Services, their limits, and what happens when things fail. `->` reuses a service; `@-crash` leaves out what the copy shouldn't inherit.
 
 ```stoic title=infra.stoic
-<service:api=container #image="ghcr.io/acme/api" #replicas(>=3, <=10) #cpu(<=2) #region("eu-west-1")
-  @deploy="roll out one zone at a time" @crash="restart and page oncall" />
+<service:api=container
+  #image="ghcr.io/acme/api"
+  #replicas(>=3, <=10)
+  #cpu(<=2)
+  #region("eu-west-1")
+  @deploy="roll out one zone at a time"
+  @crash="restart and page oncall"
+/>
 <service:worker->api @-crash #replicas(>=1, <=4) @&message="process jobs from the queue" />
 <queue:jobs #retention(<=7) #consumers=worker />
 ```
@@ -64,9 +70,22 @@ This is where Stoic is strictest, because it's where agents write the most code.
 ```stoic title=cart.stoic
 <!--! Every method returns { ok: true, … } or exactly { ok: false, error }. A failed call changes nothing. -->
 <module!:cart #file="cart.mjs" #export="createCart(catalog)">
-  <method:add @call="add(sku, qty = 1): add qty to sku's line" #errors="UNKNOWN_SKU, then QTY"
-    #qty("an integer", ^"on a fresh cart, add('apple', value)", >=1, <=99,
-      +=1, +=99, -=0, -=100, +=>="{ ok: true }", -=>="{ ok: false, error: 'QTY' }") />
+  <method:add
+    @call="add(sku, qty = 1): add qty to sku's line"
+    #errors="UNKNOWN_SKU, then QTY"
+    #qty(
+      "an integer",
+      ^"on a fresh cart, add('apple', value)",
+      >=1,
+      <=99,
+      +=1,
+      +=99,
+      -=0,
+      -=100,
+      +=>="{ ok: true }",
+      -=>="{ ok: false, error: 'QTY' }"
+    )
+  />
 </module>
 <test:merge_cap=add ^"add('apple', 98)" @call="'apple', 2" =>="{ ok: false, error: 'QTY' }" />
 ```

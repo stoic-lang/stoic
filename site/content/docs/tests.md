@@ -13,9 +13,21 @@ A spec without tests is a wish. In Stoic the spec defines the tests, the impleme
 `+"…"` on a field must be accepted and `-"…"` rejected. Each one becomes a test with a stable ID. A `^"…"` among the field's arguments says how each example is tried.
 
 ```stoic
-<form:signup #username(^"submit the form with value", >=3, <=20, !" ",
-  +"ada", -"ad", -"a b", +"twenty_chars_exactly", -"twenty_one_characters",
-  +=>="'ok'", -=>="'INVALID'") />
+<form:signup
+  #username(
+    ^"submit the form with value",
+    >=3,
+    <=20,
+    !" ",
+    +"ada",
+    -"ad",
+    -"a b",
+    +"twenty_chars_exactly",
+    -"twenty_one_characters",
+    +=>="'ok'",
+    -=>="'INVALID'"
+  )
+/>
 ```
 
 Text and values are different things: `+"1"` is the text "1" and `+=1` is the number. The kind is part of the test.
@@ -26,8 +38,13 @@ Any element with expectations is a test. It's bound to what it tests (`=signup`)
 
 ```stoic
 <form:signup #username(>=3) #email("email") @submit="create account" />
-<test:ada_signs_up=signup #username="ada" #email="ada@acme.com" @submit
-  =>"welcome email queued" =>account="'created'" />
+<test:ada_signs_up=signup
+  #username="ada"
+  #email="ada@acme.com"
+  @submit
+  =>"welcome email queued"
+  =>account="'created'"
+/>
 ```
 
 ## Checked values
@@ -44,8 +61,12 @@ So the test body no longer decides what's right. If someone edits it to agree wi
 
 ```stoic
 <method:checkout @call="checkout(cart)" />
-<test:spring_sale=checkout ^"SPRING20 applied to a 9000 cart" @call
-  =>total="7200" =>"shows the discount line" />
+<test:spring_sale=checkout
+  ^"SPRING20 applied to a 9000 cart"
+  @call
+  =>total="7200"
+  =>"shows the discount line"
+/>
 ```
 
 ## Givens
@@ -54,8 +75,12 @@ So the test body no longer decides what's right. If someone edits it to agree wi
 
 ```stoic
 <method:refund @call="refund(paymentId, amount)" />
-<test:no_double_refund=refund ^"a payment of 5000" ^"refund(p, 5000) succeeded"
-  @call="p, 1" =>="{ ok: false, error: 'ALREADY_REFUNDED' }" />
+<test:no_double_refund=refund
+  ^"a payment of 5000"
+  ^"refund(p, 5000) succeeded"
+  @call="p, 1"
+  =>="{ ok: false, error: 'ALREADY_REFUNDED' }"
+/>
 ```
 
 ## Or-values
@@ -63,8 +88,7 @@ So the test body no longer decides what's right. If someone edits it to agree wi
 Sometimes a field takes one value its limits don't describe: `null`, `-1`, `"auto"`. Say it after `|`, and give it an example.
 
 ```stoic
-<config:job #retries(>=1, <=5, |null, +=1, +=5, +=null, -=0, -=6,
-  +=>="true", -=>="false") />
+<config:job #retries(>=1, <=5, |null, +=1, +=5, +=null, -=0, -=6, +=>="true", -=>="false") />
 ```
 
 ## No rule without a witness

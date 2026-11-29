@@ -240,6 +240,19 @@ run('install_line', () => {
   observe('install_line', 'downloads', [...new Set(commands.flatMap((c) => c.match(/https:\/\/\S+/g) ?? []))]);
   observe('install_line', 'cargo', commands.some((c) => /\bcargo\b/.test(c)));
 });
+run('examples_formatted', () => {
+  // the source of every example that compiles, as the page shows it, against what `stoic fmt` writes
+  const unformatted = [];
+  for (const p of pages) {
+    [...p.html.matchAll(/<figure class="rosetta[^"]*" data-stoic="rosetta" data-compiled="ok"[\s\S]*?<pre class="ro-code"[^>]*><code>([\s\S]*?)<\/code><\/pre>/g)].forEach((m, i) => {
+      const source = unescape(m[1].replace(/<[^>]+>/g, '')) + '\n';
+      const formatted = execFileSync(stoic, ['fmt', '-'], { input: source, encoding: 'utf8' });
+      if (formatted !== source) unformatted.push(`${p.url}#${i}`);
+    });
+  }
+  observe('examples_formatted', 'unformatted', unformatted);
+});
+
 run('llms_txt_leads', () => {
   const llms = readFileSync(path.join(dist, 'llms.txt'), 'utf8');
   const first = /\]\(([^)]+)\)/.exec(llms)?.[1];
