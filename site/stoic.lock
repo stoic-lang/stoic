@@ -6,7 +6,7 @@
   "files": [
     {
       "path": "spec/site.stoic",
-      "spec": "ca1e997ea1bbcbb0d2b4a79d2bd59b54553a31e71713100bb9817988071a7d66",
+      "spec": "e53295c12eeb4dce9bf62724b3b6f63247add5eb779927761cf69082c3d2ee15",
       "rest": "29950a961ed6e75930418c5007296006bb220aef452500fd6fa127d90af9a645"
     }
   ],
@@ -1157,6 +1157,21 @@
       "checks": [
         {
           "label": "uncompiled",
+          "value": "[]"
+        }
+      ]
+    },
+    {
+      "id": "examples_formatted",
+      "file": "spec/site.stoic",
+      "target": "web",
+      "hash": "5423e8fdf4d201d6c5f17159f0e28ffcef179e3b498a5e61e36cec54c544f347",
+      "own": "b0e331280df584bbc4c8830e537b16993c147fe04652efb9f505a361e9363c39",
+      "skeleton": "08309bb98481cc681fbe2447631844cdb44b6e594ac783a54d15b694fc1f63c1",
+      "summary": "test of `web`: given nothing; on audit with \"every Stoic example block that compiles\"; expect `unformatted` exactly \"[]\" (reported back and compared); expect \"each is exactly what stoic fmt writes for it\" (not checked)",
+      "checks": [
+        {
+          "label": "unformatted",
           "value": "[]"
         }
       ]

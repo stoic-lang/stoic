@@ -402,6 +402,11 @@
   =>uncompiled="[]"
   =>"each one carries the compiler's own prose"
 />
+<test:examples_formatted=web
+  @audit="every Stoic example block that compiles"
+  =>unformatted="[]"
+  =>"each is exactly what stoic fmt writes for it"
+/>
 
 <!-- agents -->
 <test:markdown_twins=web @audit="every /docs/ page has /docs/<slug>.md beside it" =>missing="[]" />
