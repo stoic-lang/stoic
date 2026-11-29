@@ -15,6 +15,7 @@ USAGE:
     stoic [PATH...] [--format prose|spec|json]
                                               compile each file (or every .stoic file under the
                                               folders), or stdin when PATH is omitted or `-`
+                                              (omitted on a terminal: print this help)
     stoic tests PATH... [--format prose|json] list the tests the files (or folders of them) define,
                                               by the ID each must be named
     stoic lock PATH... [--lock LOCK] [--force-unlock] [--per-test] [--as NAME]
@@ -1224,6 +1225,12 @@ fn compile(o: Opts) -> ExitCode {
         return compile_each(&o);
     }
     let file = o.positional.first().map(String::as_str);
+    // A bare `stoic` typed at a prompt would wait silently for a spec on
+    // the terminal: say how to use it instead (`stoic -` still reads one).
+    if file.is_none() && std::io::IsTerminal::is_terminal(&std::io::stdin()) {
+        print!("{USAGE}");
+        return ExitCode::SUCCESS;
+    }
     let (name, src) = match file {
         None | Some("-") => {
             let mut s = String::new();

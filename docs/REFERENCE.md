@@ -50,7 +50,7 @@ cargo install --git https://github.com/stoic-lang/stoic stoic  # or, in a clone:
 stoic FILE.stoic                 # prose (default)
 stoic FILE.stoic --format spec   # bullet tree
 stoic FILE.stoic --format json   # resolved model, for tooling: {"elements": [...], "comments": [...]}
-stoic < FILE.stoic               # stdin
+stoic < FILE.stoic               # stdin (a bare `stoic` on a terminal prints the usage instead)
 stoic spec/*.stoic               # several files (or a folder), each after a `==> FILE <==` line
 stoic --version                  # or -V
 stoic tests FILE.stoic           # list the tests FILE defines, by ID

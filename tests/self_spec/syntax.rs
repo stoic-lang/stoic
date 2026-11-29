@@ -1,7 +1,7 @@
 //! The tests `spec/syntax.stoic` defines: what compiles, what errors, test
 //! IDs and summaries, examples and their given steps, kept comments.
 
-use crate::support::{Project, R, Run, observe, same};
+use crate::support::{self, Project, R, Run, observe, same};
 
 /// `compiling S`: `stoic -` with S and a newline on stdin, plus `extra` args.
 fn compile_with(src: &str, extra: &[&str]) -> Run {
@@ -12,6 +12,41 @@ fn compile_with(src: &str, extra: &[&str]) -> Run {
 
 fn compile(src: &str) -> Run {
     compile_with(src, &[])
+}
+
+/// `stoic` with no arguments in `p`, its stdin a pseudo-terminal that
+/// script(1) gives it, whose own input ends at once: stdout with the
+/// terminal's `\r` and echoed control characters dropped, or `None` when it
+/// hasn't exited within 10 seconds (it is then killed).
+fn bare_on_a_terminal(p: &Project) -> Option<String> {
+    let mut c = support::command("script");
+    if cfg!(target_os = "linux") {
+        c.args(["-qec", &format!("'{}'", support::bin()), "/dev/null"]);
+    } else {
+        c.args(["-q", "/dev/null", support::bin()]);
+    }
+    let mut child = c
+        .current_dir(&p.dir)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .expect("run script");
+    let exited = support::wait_for(std::time::Duration::from_secs(10), || {
+        child.try_wait().ok().flatten().is_some()
+    });
+    if !exited {
+        let _ = child.kill();
+        let _ = child.wait();
+        return None;
+    }
+    let mut out = String::new();
+    std::io::Read::read_to_string(child.stdout.as_mut()?, &mut out).ok()?;
+    Some(
+        out.chars()
+            .filter(|c| *c == '\n' || !c.is_control())
+            .collect(),
+    )
 }
 
 /// `listing S`: `stoic tests a.stoic` with a.stoic holding S.
@@ -267,6 +302,27 @@ spec_tests! {
         // Each run's first diagnostic location: ` --> PATH:LINE:COL`.
         let at = |o: &Run| o.line("-->").map(|l| l["-->".len()..].trim().to_string());
         observe("locations", &array([at(&file)?, at(&stdin)?]))
+    }
+    fn syn_bare_on_a_terminal() {
+        let p = Project::new();
+        let usage = p.stoic(&["--help"]).stdout;
+        let first = usage.lines().next().unwrap_or_default();
+        let terminal = bare_on_a_terminal(&p).ok_or("bare stoic still waits on a terminal")?;
+        // After what the terminal echoed of its input ending (`^D`, on macOS).
+        let line = terminal
+            .lines()
+            .find_map(|l| l.find("stoic: ").map(|i| &l[i..]))
+            .unwrap_or_default();
+        observe("terminal", line)?;
+        same("the usage's first line", line, first)?;
+        ensure!(
+            terminal.contains(usage.lines().last().unwrap_or_default()),
+            "not the whole usage:\n{terminal}"
+        );
+        let piped = p.stoic_stdin(&[], "<a />\n");
+        piped.exit(0)?;
+        observe("piped", &stdout_lines(&piped))?;
+        piped.out_is(&["An a."])
     }
     fn syn_unclosed_warns() {
         let o = compile("<a>");
