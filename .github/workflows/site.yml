@@ -43,6 +43,8 @@ jobs:
       - name: Build, test and verify
         env:
           STOIC_BIN: ${{ github.workspace }}/target/release/stoic
+          # Cloudflare Web Analytics (cookieless); the beacon token is public, it ships in every page.
+          PUBLIC_CF_BEACON_TOKEN: ${{ vars.PUBLIC_CF_BEACON_TOKEN }}
         run: |
           export PATH="$GITHUB_WORKSPACE/target/release:$PATH"
           pnpm build

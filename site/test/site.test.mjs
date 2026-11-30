@@ -372,6 +372,9 @@ run('no_third_party', () => {
       if (href && /^https?:/.test(href)) hosts.add(new URL(href).host);
     }
   }
+  // the one analytics provider chosen at build time, if any, is the only host allowed
+  if (process.env.PUBLIC_CF_BEACON_TOKEN) hosts.delete('static.cloudflareinsights.com');
+  if (process.env.PUBLIC_PLAUSIBLE_DOMAIN) hosts.delete('plausible.io');
   observe('no_third_party', 'hosts', [...hosts].sort());
 });
 
