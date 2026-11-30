@@ -484,7 +484,7 @@
 <test:landing_js_budget=weight @measure =>within="true" />
 <test:css_budget=weight @measure =>within="true" />
 <test:no_third_party=web
-  @audit="every src and stylesheet href"
+  @audit="every src and stylesheet href, except the one analytics provider chosen at build time (Cloudflare Web Analytics or Plausible, cookieless), when one is"
   =>hosts="[]"
-  =>"analytics is opt-in at deploy time and not part of the build"
+  =>"analytics is opt-in at build time; without it, the build loads nothing from another host"
 />

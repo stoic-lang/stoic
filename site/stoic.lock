@@ -6,7 +6,7 @@
   "files": [
     {
       "path": "spec/site.stoic",
-      "spec": "65a68a7ca828e9d7fda50491fdb08108ac60d540744add1d146d3b070369667e",
+      "spec": "309502415e74c8eb3093789d5b9319668de76970314d2211f787aec9c099252d",
       "rest": "29950a961ed6e75930418c5007296006bb220aef452500fd6fa127d90af9a645"
     }
   ],
@@ -1469,10 +1469,10 @@
       "id": "no_third_party",
       "file": "spec/site.stoic",
       "target": "web",
-      "hash": "80b35b34aa1427c3ee861d680bb15903fe2c50d349f433e3aaa5602e74ee3122",
-      "own": "4dd3700bb9625ff8747e9737f167cbeeb005a501b80cc677af6b08c343458d6f",
-      "skeleton": "0ad06899afb70eabfa03799d0296de9a4366027e9dab328be1129568a23c711d",
-      "summary": "test of `web`: given nothing; on audit with \"every src and stylesheet href\"; expect `hosts` exactly \"[]\" (reported back and compared); expect \"analytics is opt-in at deploy time and not part of the build\" (not checked)",
+      "hash": "4970ae5861c3198f3ed617f5d1d63fc90b84b82d79022994c085be80e5cedf16",
+      "own": "549fb522ac4aba7f59cf03abdf272a78b6b60b0aa3213dd07c4ee5f59811ce7c",
+      "skeleton": "25c1fbce8c38f1f9267630d7340dfdd4ea0d9f5c1d3cd31bdc67ec3715c69068",
+      "summary": "test of `web`: given nothing; on audit with \"every src and stylesheet href, except the one analytics provider chosen at build time (Cloudflare Web Analytics or Plausible, cookieless), when one is\"; expect `hosts` exactly \"[]\" (reported back and compared); expect \"analytics is opt-in at build time; without it, the build loads nothing from another host\" (not checked)",
       "checks": [
         {
           "label": "hosts",
